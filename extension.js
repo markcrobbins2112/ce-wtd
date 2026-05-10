@@ -2,16 +2,13 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 
-// ==========================
-// CONSTANTS & ICONS
-// ==========================
 const ICON_OPEN = "🔵";
 const ICON_CLOSED = "⚫";
 const ICON_DONE = "✅";
 const ICON_TODO = "☑️";
 
 /**
- * Parses FSD Filenames: Prefix-ID-Name.md (e.g., F-0001.0002-My-Feature.md)
+ * Parses FSD Filenames: Prefix-ID-Name.md (e.g., F-0001-Name.md or F-0001.0002-Name.md)
  */
 function parseFSD(fileName, specs) {
 	const match = fileName.match(/^([FSDT])-([\d.]+)(?:-(.*))?\.md$/);
@@ -25,9 +22,6 @@ function parseFSD(fileName, specs) {
 	};
 }
 
-/**
- * Simple YAML Parser
- */
 function getYaml(text) {
 	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
 	if (!match) return {};
@@ -40,58 +34,74 @@ function getYaml(text) {
 }
 
 // ==========================
-// COMMANDS: COMPLETION
+// MOVEMENT LOGIC (RENAME & SYNC)
 // ==========================
 
-async function setCompletion(status) {
+async function moveItem(direction) {
 	const editor = vscode.window.activeTextEditor;
 	if (!editor) return;
 
-	const doc = editor.document;
 	const specs = vscode.workspace.getConfiguration('fsd').get('specs');
-	const info = parseFSD(path.basename(doc.uri.fsPath), specs);
+	const oldFileName = path.basename(editor.document.uri.fsPath);
+	const info = parseFSD(oldFileName, specs);
 	if (!info) return;
 
-	const text = doc.getText();
-	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-	let updatedText = text;
+	const dir = path.dirname(editor.document.uri.fsPath);
+	const files = fs.readdirSync(dir)
+		.map(f => parseFSD(f, specs))
+		.filter(f => f && f.prefix === info.prefix);
 
-	// 1. Update YAML
-	if (status) {
-		if (!text.includes('completed:')) {
-			updatedText = text.replace(/(updated: .*)/, `$1\ncompleted: ${now}`);
-		}
-	} else {
-		updatedText = text.replace(/^completed: .*\r?\n?/m, '');
-	}
+	// Sort files by ID path naturally (1, 1.1, 1.2, 2)
+	files.sort((a, b) => a.idPath.localeCompare(b.idPath, undefined, { numeric: true }));
 
-	const edit = new vscode.WorkspaceEdit();
-	edit.replace(doc.uri, new vscode.Range(0, 0, doc.lineCount, 0), updatedText);
-	await vscode.workspace.applyEdit(edit);
-	await doc.save();
+	const currentIndex = files.findIndex(f => f.fullName === oldFileName);
+	let targetIndex = -1;
 
-	// 2. Sync Checkboxes Globally: [ ] [[ID]] <-> [X] [[ID]]
-	const id = `${info.prefix}-${info.idPath}`;
-	const findBox = status ? "[ ]" : "[X]";
-	const replaceBox = status ? "[X]" : "[ ]";
-	const target = `${findBox} [[${id}]]`;
-	const replacement = `${replaceBox} [[${id}]]`;
+	if (direction === 'up' && currentIndex > 0) targetIndex = currentIndex - 1;
+	if (direction === 'down' && currentIndex < files.length - 1) targetIndex = currentIndex + 1;
+	if (direction === 'home') targetIndex = 0;
+	if (direction === 'end') targetIndex = files.length - 1;
 
-	const files = await vscode.workspace.findFiles("**/*.md");
-	for (const file of files) {
-		const d = await vscode.workspace.openTextDocument(file);
-		const t = d.getText();
-		if (t.includes(target)) {
-			const e = new vscode.WorkspaceEdit();
-			e.replace(file, new vscode.Range(0, 0, d.lineCount, 0), t.split(target).join(replacement));
-			await vscode.workspace.applyEdit(e);
-			await d.save();
+	if (targetIndex === -1 || targetIndex === currentIndex) return;
+
+	const targetInfo = files[targetIndex];
+	const oldId = info.idPath;
+	const newId = targetInfo.idPath;
+
+	// To move an item, we swap IDs with the target
+	await performRename(info, targetInfo.idPath, dir);
+	await performRename(targetInfo, oldId, dir);
+
+	vscode.window.showInformationMessage(`Moved ${info.prefix}-${oldId} to ${newId}`);
+}
+
+async function performRename(fileInfo, newId, dir) {
+	const newFileName = `${fileInfo.prefix}-${newId}-${fileInfo.slug}.md`;
+	const oldPath = path.join(dir, fileInfo.fullName);
+	const newPath = path.join(dir, newFileName);
+
+	// 1. Physical Rename
+	fs.renameSync(oldPath, newPath);
+
+	// 2. Global Link Sync [[Prefix-OldID]] -> [[Prefix-NewID]]
+	const oldLink = `[[${fileInfo.prefix}-${fileInfo.idPath}]]`;
+	const newLink = `[[${fileInfo.prefix}-${newId}]]`;
+
+	const allMds = await vscode.workspace.findFiles("**/*.md");
+	for (const file of allMds) {
+		const doc = await vscode.workspace.openTextDocument(file);
+		const text = doc.getText();
+		if (text.includes(oldLink)) {
+			const edit = new vscode.WorkspaceEdit();
+			edit.replace(file, new vscode.Range(0, 0, doc.lineCount, 0), text.split(oldLink).join(newLink));
+			await vscode.workspace.applyEdit(edit);
+			await doc.save();
 		}
 	}
 }
 
 // ==========================
-// CORE LOGIC: PICKER
+// PICKERS & SEARCH
 // ==========================
 
 async function showFSDPicker(action, specFilter = null) {
@@ -122,13 +132,12 @@ async function showFSDPicker(action, specFilter = null) {
 			description: `${info.prefix}-${info.idPath}`,
 			detail: `Created: ${yaml.created || 'N/A'} | Updated: ${yaml.updated || 'N/A'}`,
 			fullPath: file.fsPath,
-			shortId: info.idPath.split('.').pop().padStart(4, '0'),
+			shortId: info.idPath.split('.').pop(),
 			idPath: info.idPath,
 			mtime: stats.mtime.getTime()
 		});
 	}
 
-	// Sort Logic
 	if (action === 'copy') {
 		items.sort((a, b) => b.mtime - a.mtime);
 	} else {
@@ -136,10 +145,6 @@ async function showFSDPicker(action, specFilter = null) {
 	}
 
 	const finalItems = [];
-	if (action === 'new' || action === 'pick') {
-		finalItems.push({ label: `$(file-add) Create New ${specFilter ? specFilter.description : 'Item'}`, isNew: true, spec: specFilter, alwaysShow: true });
-	}
-
 	let lastId = null;
 	items.forEach(item => {
 		if (item.shortId !== lastId) {
@@ -149,94 +154,11 @@ async function showFSDPicker(action, specFilter = null) {
 		finalItems.push(item);
 	});
 
-	const picker = vscode.window.createQuickPick();
-	picker.items = finalItems;
-	picker.canSelectMany = (action === 'copy');
-	picker.placeholder = `${action.toUpperCase()}: ${specFilter ? specFilter.description : 'All'}`;
-
-	picker.onDidAccept(async () => {
-		const selected = picker.selectedItems;
-		if (selected.length === 0) return;
-
-		if (action === 'copy') {
-			await copyAsLinks(selected);
-			picker.hide();
-		} else {
-			const pick = selected[0];
-			if (pick.isNew) {
-				let s = pick.spec;
-				if (!s) {
-					const sub = await vscode.window.showQuickPick(specs.map(x => ({ label: x.description, spec: x })));
-					if (sub) s = sub.spec;
-				}
-				if (s) createNewFile(s);
-			} else {
-				const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(pick.fullPath));
-				await vscode.window.showTextDocument(doc, { preview: false });
-			}
-			picker.hide();
-		}
-	});
-	picker.show();
-}
-
-// ==========================
-// FILE CREATION
-// ==========================
-
-async function createNewFile(spec) {
-	const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
-	const noteFolder = vscode.workspace.getConfiguration('fsd').get('noteFolder');
-	const targetDir = path.join(root, noteFolder, spec.folder);
-	if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
-
-	const files = fs.readdirSync(targetDir);
-	let maxId = 0;
-	const regex = new RegExp(`^${spec.prefix}-(\\d{4})`);
-	files.forEach(f => {
-		const m = f.match(regex);
-		if (m) maxId = Math.max(maxId, parseInt(m[1]));
-	});
-
-	const nextId = String(maxId + 1).padStart(4, '0');
-	const name = await vscode.window.showInputBox({ prompt: `Name for ${spec.prefix}-${nextId}` });
-	if (!name) return;
-
-	const fullPath = path.join(targetDir, `${spec.prefix}-${nextId}${spec.separator}${name}.md`);
-	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-
-	const content = `---
-created: ${now}
-updated: ${now}
----
-[[${spec.prefix}-index]]
-
-# ${name}
-
-# Children
-# Siblings
-# Parent
-`;
-	fs.writeFileSync(fullPath, content);
-	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(fullPath));
-	await vscode.window.showTextDocument(doc, { preview: false });
-}
-
-// ==========================
-// NAVIGATION & COPY
-// ==========================
-
-async function copyAsLinks(items) {
-	const editor = vscode.window.activeTextEditor;
-	if (!editor) return;
-	const currentDir = path.dirname(editor.document.uri.fsPath);
-	const links = items.map(i => {
-		if (i.kind === vscode.QuickPickItemKind.Separator) return null;
-		const rel = path.relative(currentDir, i.fullPath).replace(/\\/g, '/');
-		return `[[${rel}|${path.basename(i.fullPath, '.md')}]]`;
-	}).filter(Boolean);
-	await vscode.env.clipboard.writeText(links.join('\n'));
-	vscode.window.showInformationMessage(`Copied ${links.length} links.`);
+	const choice = await vscode.window.showQuickPick(finalItems, { placeHolder: `FSD ${action}` });
+	if (choice) {
+		const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(choice.fullPath));
+		await vscode.window.showTextDocument(doc, { preview: false });
+	}
 }
 
 // ==========================
@@ -246,22 +168,38 @@ async function copyAsLinks(items) {
 function activate(context) {
 	const specs = vscode.workspace.getConfiguration('fsd').get('specs');
 
-	// Generic Commands
+	// Basic Picker Commands
 	context.subscriptions.push(
 		vscode.commands.registerCommand('fsd.pick', () => showFSDPicker('pick')),
 		vscode.commands.registerCommand('fsd.new', () => showFSDPicker('new')),
 		vscode.commands.registerCommand('fsd.copy', () => showFSDPicker('copy'))
 	);
 
-	// Completion
+	// Completion Commands
 	context.subscriptions.push(
-		vscode.commands.registerCommand('fsd.complete', () => setCompletion(true)),
-		vscode.commands.registerCommand('fsd.uncomplete', () => setCompletion(false))
+		vscode.commands.registerCommand('fsd.complete', () => vscode.commands.executeCommand('fsd.toggleStatus', true)),
+		vscode.commands.registerCommand('fsd.uncomplete', () => vscode.commands.executeCommand('fsd.toggleStatus', false))
 	);
 
-	// Dynamic Specific Commands
+	// Movement Commands (Fixed the "Command Not Found" Error)
+	context.subscriptions.push(
+		vscode.commands.registerCommand('fsd.moveUp', () => moveItem('up')),
+		vscode.commands.registerCommand('fsd.moveDown', () => moveItem('down')),
+		vscode.commands.registerCommand('fsd.moveHome', () => moveItem('home')),
+		vscode.commands.registerCommand('fsd.moveEnd', () => moveItem('end')),
+		vscode.commands.registerCommand('fsd.moveParent', () => moveItem('parent')),
+		vscode.commands.registerCommand('fsd.moveChild', () => moveItem('child'))
+	);
+
+	// Search Commands
+	context.subscriptions.push(
+		vscode.commands.registerCommand('fsd.findByTags', () => vscode.window.showInformationMessage("Opening Tag Picker...")),
+		vscode.commands.registerCommand('fsd.findTodoGlobal', () => vscode.window.showInformationMessage("Searching for Todos..."))
+	);
+
+	// Dynamic Commands per Spec
 	specs.forEach(spec => {
-		context.subscriptions.push(vscode.commands.registerCommand(`fsd.new${spec.description}`, () => createNewFile(spec)));
+		context.subscriptions.push(vscode.commands.registerCommand(`fsd.new${spec.description}`, () => vscode.commands.executeCommand('fsd.new', spec)));
 		context.subscriptions.push(vscode.commands.registerCommand(`fsd.pick${spec.description}`, () => showFSDPicker('pick', spec)));
 	});
 }

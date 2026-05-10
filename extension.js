@@ -33,13 +33,15 @@ function writePreserveMtime(filePath, content) {
  * Parsed FSD object from filename
  */
 function parseFSD(fileName, specs) {
+	// Regex looks for: Prefix - ID (digits/dots) - optional slug .md
 	const match = fileName.match(/^([FSDT])-([\d.]+)(?:-(.*))?\.md$/);
 	if (!match) return null;
+
 	const prefix = match[1];
 	return {
 		prefix,
 		idPath: match[2], // e.g. "0001.0002"
-		slug: (match[3] || "").replace('.md', ''),
+		slug: (match[3] || ""),
 		fullName: fileName,
 		spec: specs.find(s => s.prefix === prefix)
 	};
@@ -66,7 +68,10 @@ function getYaml(text) {
 async function performRename(fileInfo, newId, dir) {
 	const specs = vscode.workspace.getConfiguration('fsd').get('specs');
 	const oldPath = path.join(dir, fileInfo.fullName);
-	const newFileName = `${fileInfo.prefix}-${newId}-${fileInfo.slug}.md`;
+
+	// Ensure we don't end up with "F-0001-.md" if slug is empty
+	const slugPart = fileInfo.slug ? `-${fileInfo.slug}` : "";
+	const newFileName = `${fileInfo.prefix}-${newId}${slugPart}.md`;
 	const newPath = path.join(dir, newFileName);
 
 	if (oldPath === newPath) return;
@@ -79,7 +84,9 @@ async function performRename(fileInfo, newId, dir) {
 	}));
 
 	// 2. Physical Rename
-	fs.renameSync(oldPath, newPath);
+	if (fs.existsSync(oldPath)) {
+		fs.renameSync(oldPath, newPath);
+	}
 
 	// 3. Re-open tabs
 	for (const t of tabs) {
@@ -89,17 +96,14 @@ async function performRename(fileInfo, newId, dir) {
 
 	// 4. Update Wikilinks in all MD files (Global)
 	const oldLinkPrefix = `[[${fileInfo.prefix}-${fileInfo.idPath}`;
-	const newLinkPrefix = `[[${fileInfo.prefix}-${newId}`;
-	const allMds = await vscode.workspace.findFiles("**/*.md");
-
-	// Matches [[Prefix-ID followed by | or ]]
 	const regex = new RegExp(`\\[\\[${fileInfo.prefix}-${fileInfo.idPath}(?=[\\|\\]\\]])`, 'g');
+	const allMds = await vscode.workspace.findFiles("**/*.md");
 
 	for (const uri of allMds) {
 		if (uri.fsPath === newPath) continue;
 		const original = fs.readFileSync(uri.fsPath, 'utf8');
 		if (original.includes(oldLinkPrefix)) {
-			const updated = original.replace(regex, `${fileInfo.prefix}-${newId}`);
+			const updated = original.replace(regex, `[[${fileInfo.prefix}-${newId}`);
 			writePreserveMtime(uri.fsPath, updated);
 		}
 	}
@@ -142,7 +146,6 @@ async function executeAction(action, specFilter) {
 		});
 	}
 
-	// Sort: Inverted label for New/Pick, Mtime for Copy
 	if (action === 'copy') items.sort((a, b) => b.mtime - a.mtime);
 	else items.sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
 
@@ -209,21 +212,21 @@ async function createNewFile(spec, parentInfo = null) {
 	const targetDir = path.join(root, noteFolder, spec.folder);
 	if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
 
-	// Calculate Next ID
 	const files = fs.readdirSync(targetDir);
 	let nextId = "0001";
 
 	if (parentInfo) {
-		// Subitem logic: F-0001 -> F-0001.0001
 		const children = files.filter(f => f.startsWith(`${parentInfo.prefix}-${parentInfo.idPath}.`));
 		let maxSub = 0;
 		children.forEach(f => {
-			const parts = parseFSD(f, [spec]).idPath.split('.');
-			maxSub = Math.max(maxSub, parseInt(parts.pop()));
+			const inf = parseFSD(f, [spec]);
+			if (inf) {
+				const parts = inf.idPath.split('.');
+				maxSub = Math.max(maxSub, parseInt(parts.pop()));
+			}
 		});
 		nextId = `${parentInfo.idPath}.${String(maxSub + 1).padStart(4, '0')}`;
 	} else {
-		// Root item logic: F-0001
 		let maxId = 0;
 		files.forEach(f => {
 			const inf = parseFSD(f, [spec]);
@@ -274,11 +277,23 @@ async function moveItem(dir) {
 	const oldId = info.idPath;
 	const targetId = target.idPath;
 
-	const tempId = "TEMP9999";
+	// FIX: Use numeric Temp ID so parseFSD doesn't return null
+	const tempId = "999999";
+
+	// 1. Rename Current to Temp
 	await performRename(info, tempId, folder);
+
+	// 2. Rename Target to Old ID
 	await performRename(target, oldId, folder);
-	const tempInfo = parseFSD(`${info.prefix}-${tempId}-${info.slug}.md`, specs);
-	await performRename(tempInfo, targetId, folder);
+
+	// 3. Rename Temp to Target ID
+	const slugPart = info.slug ? `-${info.slug}` : "";
+	const tempFileName = `${info.prefix}-${tempId}${slugPart}.md`;
+	const tempInfo = parseFSD(tempFileName, specs);
+
+	if (tempInfo) {
+		await performRename(tempInfo, targetId, folder);
+	}
 }
 
 // ==========================
@@ -289,10 +304,9 @@ async function findByTags(selectedTags = []) {
 	const noteFolder = vscode.workspace.getConfiguration('fsd').get('noteFolder');
 	const files = await vscode.workspace.findFiles(`**/${noteFolder}/**/*.md`);
 
-	const tagStats = new Map(); // tag -> { total, matchCount, done, todo, fileUris }
+	const tagStats = new Map();
 	const filteredFiles = [];
 
-	// 1. Filter files based on currently selected tags
 	for (const uri of files) {
 		const content = fs.readFileSync(uri.fsPath, 'utf8');
 		const yaml = getYaml(content);
@@ -302,7 +316,6 @@ async function findByTags(selectedTags = []) {
 		if (matchesAllSelected) filteredFiles.push({ uri, tags, yaml });
 	}
 
-	// 2. Build stats from filtered subset
 	filteredFiles.forEach(f => {
 		f.tags.forEach(tag => {
 			if (!tagStats.has(tag)) tagStats.set(tag, { total: 0, matchCount: 0, done: 0, todo: 0 });
@@ -359,7 +372,6 @@ function activate(context) {
 
 	cmds.forEach(([id, fn]) => context.subscriptions.push(vscode.commands.registerCommand(id, fn)));
 
-	// Hierarchy commands
 	context.subscriptions.push(vscode.commands.registerCommand('fsd.newSubitem', async () => {
 		const ed = vscode.window.activeTextEditor;
 		if (!ed) return;
@@ -386,7 +398,6 @@ async function toggleCompletion(status) {
 	await vscode.workspace.applyEdit(edit);
 	await doc.save();
 
-	// Sync [ ] [[Link]] globally (preserved mtime)
 	const allMds = await vscode.workspace.findFiles("**/*.md");
 	const findBox = status ? "[ ]" : "[X]";
 	const replaceBox = status ? "[X]" : "[ ]";

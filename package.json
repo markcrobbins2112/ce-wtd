@@ -1,0 +1,145 @@
+{
+	"name": "features-specs-docs",
+	"version": "0.0.3",
+	"description": "Features, Specs and Docs for Markdown",
+	"author": "markrobbins",
+	"publisher": "markrobbins",
+	"engines": {
+		"vscode": "^1.85.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"main": "extension.js",
+	"files": [
+		"extension.js",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"package": "vsce package",
+		"install-vsix": "code --install-extension *.vsix"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/markchristianrobbins/features-specs-docs.git"
+	},
+	"keywords": [
+		"markdown",
+		"specs",
+		"features",
+		"wikilink",
+		"docs"
+	],
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^22.15.3",
+		"@types/vscode": "^1.85.0",
+		"@vscode/vsce": "^3.6.2"
+	},
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"contributes": {
+		"configuration": {
+			"title": "FSD Settings",
+			"properties": {
+				"fsd.noteFolder": {
+					"type": "string",
+					"default": "notes"
+				},
+				"fsd.specs": {
+					"type": "array",
+					"default": [
+						{
+							"prefix": "F",
+							"separator": "-",
+							"description": "Feature",
+							"folder": "features",
+							"icon": "🍿"
+						},
+						{
+							"prefix": "S",
+							"separator": "-",
+							"description": "Spec",
+							"folder": "specs",
+							"icon": "🔬"
+						},
+						{
+							"prefix": "D",
+							"separator": "-",
+							"description": "Doc",
+							"folder": "docs",
+							"icon": "📝"
+						},
+						{
+							"prefix": "T",
+							"separator": "-",
+							"description": "Task",
+							"folder": "tasks",
+							"icon": "🔨"
+						}
+					]
+				}
+			}
+		},
+		"commands": [
+			{
+				"command": "fsd.pick",
+				"title": "FSD: Pick"
+			},
+			{
+				"command": "fsd.new",
+				"title": "FSD: New"
+			},
+			{
+				"command": "fsd.copy",
+				"title": "FSD: Copy"
+			},
+			{
+				"command": "fsd.complete",
+				"title": "FSD: Complete item"
+			},
+			{
+				"command": "fsd.uncomplete",
+				"title": "FSD: Uncomplete item"
+			},
+			{
+				"command": "fsd.moveUp",
+				"title": "FSD: Move Up"
+			},
+			{
+				"command": "fsd.moveDown",
+				"title": "FSD: Move Down"
+			},
+			{
+				"command": "fsd.moveHome",
+				"title": "FSD: Move Home"
+			},
+			{
+				"command": "fsd.moveEnd",
+				"title": "FSD: Move End"
+			},
+			{
+				"command": "fsd.moveParent",
+				"title": "FSD: Move to Parent"
+			},
+			{
+				"command": "fsd.moveChild",
+				"title": "FSD: Move to Child"
+			},
+			{
+				"command": "fsd.findTodoGlobal",
+				"title": "FSD: Find Todo (Global)"
+			},
+			{
+				"command": "fsd.findByTags",
+				"title": "FSD: Find by Tags"
+			}
+		]
+	},
+	"bugs": {
+		"url": "https://github.com/markchristianrobbins/features-specs-docs/issues"
+	},
+	"homepage": "https://github.com/markchristianrobbins/features-specs-docs#readme"
+}

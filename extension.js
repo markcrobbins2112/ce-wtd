@@ -55,25 +55,29 @@ function getYaml(text) {
 // ==========================
 
 /**
- * Renames file and explicitly manages tabs to prevent "ghost" editors.
+ * Renames file and manages tabs.
+ * Returns the state of closed tabs so they can be passed to subsequent renames.
  */
-async function performRename(fileInfo, newId, dir) {
+async function performRename(fileInfo, newId, dir, overrideTabs = null) {
 	const oldPath = path.join(dir, fileInfo.fullName);
 	const slugPart = fileInfo.slug ? `-${fileInfo.slug}` : "";
 	const newFileName = `${fileInfo.prefix}-${newId}${slugPart}.md`;
 	const newPath = path.join(dir, newFileName);
 
-	if (oldPath === newPath) return;
+	if (oldPath === newPath) return [];
 
 	// 1. Identify and Close old tabs
 	const oldUriStr = vscode.Uri.file(oldPath).toString();
-	const tabsToReopen = [];
+	const tabsToReopen = overrideTabs || [];
 
-	for (const group of vscode.window.tabGroups.all) {
-		for (const tab of group.tabs) {
-			if (tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === oldUriStr) {
-				tabsToReopen.push({ viewColumn: group.viewColumn, isPinned: tab.isPinned });
-				await vscode.window.tabGroups.close(tab); // Close the "ghost" tab
+	// If no override tabs provided, look for currently open ones
+	if (!overrideTabs) {
+		for (const group of vscode.window.tabGroups.all) {
+			for (const tab of group.tabs) {
+				if (tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === oldUriStr) {
+					tabsToReopen.push({ viewColumn: group.viewColumn, isPinned: tab.isPinned });
+					await vscode.window.tabGroups.close(tab);
+				}
 			}
 		}
 	}
@@ -83,7 +87,8 @@ async function performRename(fileInfo, newId, dir) {
 		fs.renameSync(oldPath, newPath);
 	}
 
-	// 3. Re-open tabs for the NEW path (Skip reopening for the TEMP file)
+	// 3. Re-open tabs for the NEW path
+	// Skip reopening if it's the temporary swap ID (999999)
 	if (!newId.includes('999999')) {
 		for (const t of tabsToReopen) {
 			const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(newPath));
@@ -108,6 +113,8 @@ async function performRename(fileInfo, newId, dir) {
 			writePreserveMtime(uri.fsPath, updated);
 		}
 	}
+
+	return tabsToReopen; // Return captured tabs for the next step in the move swap
 }
 
 // ==========================
@@ -262,22 +269,21 @@ async function moveItem(dir) {
 	const oldId = info.idPath;
 	const targetId = target.idPath;
 
-	// Use numeric Temp ID
 	const tempId = "999999";
 
-	// 1. Rename Current to Temp
-	await performRename(info, tempId, folder);
+	// 1. Rename Current to Temp (Capture tabs, but don't reopen yet)
+	const currentFileTabs = await performRename(info, tempId, folder);
 
-	// 2. Rename Target to Old ID
+	// 2. Rename Target to Old ID (Migrate target's tabs immediately)
 	await performRename(target, oldId, folder);
 
-	// 3. Rename Temp to Target ID
+	// 3. Rename Temp to Target ID (Re-open the initial tabs here)
 	const slugPart = info.slug ? `-${info.slug}` : "";
 	const tempFileName = `${info.prefix}-${tempId}${slugPart}.md`;
 	const tempInfo = parseFSD(tempFileName, specs);
 
 	if (tempInfo) {
-		await performRename(tempInfo, targetId, folder);
+		await performRename(tempInfo, targetId, folder, currentFileTabs);
 	}
 }
 

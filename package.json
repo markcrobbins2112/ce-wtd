@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.28",
+	"version": "0.0.30",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -12,8 +12,10 @@
 		"Other"
 	],
 	"main": "extension.js",
+	"icon": "icon.jpg",
 	"files": [
 		"extension.js",
+		"icon.jpg",
 		"README.md",
 		"LICENSE"
 	],

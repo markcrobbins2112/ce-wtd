@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.24",
+	"version": "0.0.25",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -56,72 +56,72 @@
 		"commands": [
 			{
 				"command": "wtd.types",
-				"title": "WTD: 📑 Types Menu",
-				"category": "xWTD"
+				"title": "List: 📑 Types",
+				"category": "WTD"
 			},
 			{
 				"command": "wtd.cycleNext",
-				"title": "WTD: Cycle Mode Forward",
+				"title": "Picker: Cycle Mode Forward",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.cyclePrev",
-				"title": "WTD: Cycle Mode Backward",
+				"title": "Picker: Cycle Mode Backward",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.cycleHome",
-				"title": "WTD: Mode Home",
+				"title": "Picker: Mode New",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.cycleEnd",
-				"title": "WTD: Mode End",
+				"title": "Picker: Mode Retitle",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeNew",
-				"title": "WTD: Mode New",
+				"title": "Picker: Mode New",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeOpen",
-				"title": "WTD: Mode Open",
+				"title": "Picker: Mode Open",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeCopy",
-				"title": "WTD: Mode Copy",
+				"title": "Picker: Mode Copy",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeInject",
-				"title": "WTD: Mode Inject",
+				"title": "Picker: Mode Inject",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeDone",
-				"title": "WTD: Mode Done",
+				"title": "Picker: Mode Done",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeUndone",
-				"title": "WTD: Mode Undone",
+				"title": "Picker: Mode Undone",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.modeRetitle",
-				"title": "WTD: Mode Retitle",
+				"title": "Picker: Mode Retitle",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.selToggle",
-				"title": "WTD: Toggle Single/Multi Select",
+				"title": "Picker: Toggle Multi Select",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.update",
-				"title": "WTD: 🔄 Update All Hierarchies",
+				"title": "Update: 🔄 Update All Hierarchies",
 				"category": "WTD"
 			}
 		],

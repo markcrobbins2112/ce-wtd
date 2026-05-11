@@ -8,6 +8,7 @@ const os = require('os');
 // ==========================
 const MODES = ['New', 'Open', 'Copy', 'Inject', 'Done', 'Undone', 'Retitle'];
 const MODE_ICONS = { New: '✨', Open: '📖', Copy: '📋', Inject: '💉', Done: '✅', Undone: '☑️', Retitle: '🖋️' };
+const MULTI_SUPPORTED_MODES = ['Open', 'Copy', 'Inject', 'Done', 'Undone'];
 const ICON_DONE = "✅", ICON_TODO = "☑️";
 
 const SPECS = [
@@ -37,7 +38,9 @@ const SPECS = [
 	{ prefix: 'X', name: 'Xtensions', icon: '🧩', desc: 'Extensions' },
 	{ prefix: 'Y', name: 'Why', icon: '⛎', desc: 'Human Questions' },
 	{ prefix: 'Z', name: 'Zone', icon: '🏈', desc: 'Divisions' }
-].map(s => ({ ...s, folder: s.name.toLowerCase(), separator: '-' }));
+].map(s => {
+	return { ...s, folder: s.name.toLowerCase(), separator: '-' };
+});
 
 let activePicker = null;
 
@@ -45,7 +48,16 @@ let activePicker = null;
 // PROGRAMMATIC BINDING SETUP
 // ==========================
 
-function setupUserKeybindings() {
+async function setupUserKeybindings() {
+	const answer = await vscode.window.showInformationMessage(
+		"WTD: Would you like to inject user keybindings into your keybindings.json file?",
+		"Yes", "No"
+	);
+
+	if (answer !== "Yes") {
+		return;
+	}
+
 	const platform = process.platform;
 	let configPath = '';
 
@@ -57,7 +69,9 @@ function setupUserKeybindings() {
 		configPath = path.join(os.homedir(), '.config', 'Code', 'User', 'keybindings.json');
 	}
 
-	if (!fs.existsSync(configPath)) return;
+	if (!fs.existsSync(configPath)) {
+		return;
+	}
 
 	const newBindings = [
 		{ "command": "wtd.cycleNext", "key": "alt+right", "when": "wtdPickerVisible" },
@@ -79,14 +93,13 @@ function setupUserKeybindings() {
 		let bindings = [];
 
 		if (content) {
-			// Strip comments if they exist (common in keybindings.json)
 			const cleanJson = content.replace(/\/\/.*/g, '');
 			bindings = JSON.parse(cleanJson);
 		}
 
 		let added = false;
 		newBindings.forEach(nb => {
-			if (!bindings.find(b => b.command === nb.command)) {
+			if (!bindings.find(b => { return b.command === nb.command; })) {
 				bindings.push(nb);
 				added = true;
 			}
@@ -117,12 +130,17 @@ function getNoteDir() {
 }
 
 function getAllMdFiles(dir, fileList = []) {
-	if (!dir || !fs.existsSync(dir)) return fileList;
+	if (!dir || !fs.existsSync(dir)) {
+		return fileList;
+	}
 	const files = fs.readdirSync(dir);
 	files.forEach(file => {
 		const filePath = path.join(dir, file);
-		if (fs.statSync(filePath).isDirectory()) getAllMdFiles(filePath, fileList);
-		else if (file.endsWith('.md')) fileList.push(filePath);
+		if (fs.statSync(filePath).isDirectory()) {
+			getAllMdFiles(filePath, fileList);
+		} else if (file.endsWith('.md')) {
+			fileList.push(filePath);
+		}
 	});
 	return fileList;
 }
@@ -133,19 +151,23 @@ function slugify(text) {
 
 function parseFile(fileName) {
 	const match = fileName.match(/^([A-Z])-([\d.]+)(?:-(.*))?\.md$/);
-	if (match) return { prefix: match[1], idPath: match[2], slug: match[3] || "", fullName: fileName.replace('.md', ''), spec: SPECS.find(s => s.prefix === match[1]) };
-	const indexMatch = fileName.match(/^([A-Z])-index\.md$/);
-	if (indexMatch) return { isIndex: true, prefix: indexMatch[1], idPath: "", slug: "index", fullName: fileName.replace('.md', ''), spec: SPECS.find(s => s.prefix === indexMatch[1]) };
+	if (match) {
+		return { prefix: match[1], idPath: match[2], slug: match[3] || "", fullName: fileName.replace('.md', ''), spec: SPECS.find(s => { return s.prefix === match[1]; }) };
+	}
 	return null;
 }
 
 function getYaml(text) {
 	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-	if (!match) return {};
+	if (!match) {
+		return {};
+	}
 	const yaml = {};
 	match[1].split(/\r?\n/).forEach(line => {
 		const parts = line.split(':');
-		if (parts.length >= 2) yaml[parts[0].trim()] = parts.slice(1).join(':').trim();
+		if (parts.length >= 2) {
+			yaml[parts[0].trim()] = parts.slice(1).join(':').trim();
+		}
 	});
 	return yaml;
 }
@@ -172,7 +194,9 @@ async function toggleCompletion(fullPath, status) {
 	const replace = `${status ? "[X]" : "[ ]"} [[${info.prefix}-${info.idPath}]]`;
 	for (const f of allFiles) {
 		let content = fs.readFileSync(f, 'utf8');
-		if (content.includes(target)) writePreserveMtime(f, content.split(target).join(replace));
+		if (content.includes(target)) {
+			writePreserveMtime(f, content.split(target).join(replace));
+		}
 	}
 	vscode.window.setStatusBarMessage(`WTD: ${status ? 'Done' : 'Undone'} - ${info.idPath}`, 3000);
 }
@@ -204,26 +228,30 @@ async function showMainMenu(context) {
 	setWtdContext(true);
 
 	const stats = SPECS.map(s => {
-		const tFiles = files.filter(f => parseFile(path.basename(f))?.prefix === s.prefix);
-		const yamlData = tFiles.map(f => ({ yaml: getYaml(fs.readFileSync(f, 'utf8')), stat: fs.statSync(f) }));
-		const done = yamlData.filter(y => y.yaml.completed).length;
-		const lastUpd = yamlData.length ? new Date(Math.max(...yamlData.map(y => y.stat.mtime))).toISOString().slice(0, 10) : 'N/A';
-		const firstCreated = yamlData.length ? yamlData.reduce((a, b) => (a.yaml.created < b.yaml.created ? a : b)).yaml.created?.slice(0, 10) : 'N/A';
+		const tFiles = files.filter(f => { return parseFile(path.basename(f))?.prefix === s.prefix; });
+		const yamlData = tFiles.map(f => { return { yaml: getYaml(fs.readFileSync(f, 'utf8')), stat: fs.statSync(f) }; });
+		const done = yamlData.filter(y => { return y.yaml.completed; }).length;
+		const lastUpd = yamlData.length ? new Date(Math.max(...yamlData.map(y => { return y.stat.mtime; }))).toISOString().slice(0, 10) : 'N/A';
+		const firstCreated = yamlData.length ? yamlData.reduce((a, b) => { return (a.yaml.created < b.yaml.created ? a : b); }).yaml.created?.slice(0, 10) : 'N/A';
 		return { spec: s, total: tFiles.length, done, todo: tFiles.length - done, lastUpd, firstCreated };
 	});
 
-	const items = stats.map(s => [
-		{ label: `${s.total} ${ICON_DONE}${s.done} ${ICON_TODO}${s.todo}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `${s.spec.prefix} ${s.spec.name}`, description: s.spec.desc, detail: `${s.lastUpd} | ${s.firstCreated}`, spec: s.spec }
-	]).flat();
+	const items = stats.map(s => {
+		return [
+			{ label: `${s.total} ${ICON_DONE}${s.done} ${ICON_TODO}${s.todo}`, kind: vscode.QuickPickItemKind.Separator },
+			{ label: `${s.spec.prefix} ${s.spec.name}`, description: s.spec.desc, detail: `${s.lastUpd} | ${s.firstCreated}`, spec: s.spec }
+		];
+	}).flat();
 
-	const pick = await vscode.window.showQuickPick(items, { placeHolder: "WTD: Select Category", onDidHide: () => setWtdContext(false) });
-	if (pick && pick.spec) showTypePicker(pick.spec, context);
+	const pick = await vscode.window.showQuickPick(items, { placeHolder: "WTD: Select Category", onDidHide: () => { setWtdContext(false); } });
+	if (pick && pick.spec) {
+		showTypePicker(pick.spec, context);
+	}
 }
 
 async function showTypePicker(spec, context) {
 	const noteDir = getNoteDir();
-	if (!noteDir) return;
+	if (!noteDir) { return; }
 	setWtdContext(true);
 
 	let mode = context.workspaceState.get('wtdMode', 'Open');
@@ -236,45 +264,83 @@ async function showTypePicker(spec, context) {
 		const items = [];
 		const userInput = quickPick.value.trim(), targetSlug = slugify(userInput);
 
-		items.push({ label: `$(sync) MODE: ${mode.toUpperCase()} ${MODE_ICONS[mode]}`, description: `Selection: ${multiSelect ? 'MULTIPLE 👥' : 'SINGLE 👤'}`, isModeItem: true, alwaysShow: true });
+		const isMultiSupported = MULTI_SUPPORTED_MODES.includes(mode);
+		const currentSelectionText = multiSelect ? 'MULTIPLE 👥' : 'SINGLE 👤';
 
-		let typeFiles = files.filter(f => parseFile(path.basename(f))?.prefix === spec.prefix)
-			.map(f => ({ path: f, info: parseFile(path.basename(f)), yaml: getYaml(fs.readFileSync(f, 'utf8')), stat: fs.statSync(f) }))
-			.sort((a, b) => b.stat.mtime - a.stat.mtime);
+		items.push({
+			label: `$(sync) MODE: ${mode.toUpperCase()} ${MODE_ICONS[mode]}`,
+			description: isMultiSupported ? `Selection: ${currentSelectionText}` : "",
+			detail: `[Alt+L/R Cycle]${isMultiSupported ? ' | [Alt+1 Toggle Multi]' : ''}`,
+			isModeItem: true,
+			alwaysShow: true
+		});
 
-		const collision = targetSlug && typeFiles.find(f => f.info.slug === targetSlug);
-		if (!collision && userInput && mode === 'New') items.push({ label: `$(plus) Create New: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput });
-		if (!collision && userInput && mode === 'Retitle') items.push({ label: `$(edit) Retitle Selected to: "${userInput}"`, isRetitleAction: true, alwaysShow: true, val: userInput });
+		let typeFiles = files.filter(f => { return parseFile(path.basename(f))?.prefix === spec.prefix; })
+			.map(f => { return { path: f, info: parseFile(path.basename(f)), yaml: getYaml(fs.readFileSync(f, 'utf8')), stat: fs.statSync(f) }; })
+			.sort((a, b) => { return b.stat.mtime - a.stat.mtime; });
+
+		const collision = targetSlug && typeFiles.find(f => { return f.info.slug === targetSlug; });
+		if (!collision && userInput && mode === 'New') {
+			items.push({ label: `$(plus) Create New: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput });
+		}
+		if (!collision && userInput && mode === 'Retitle') {
+			items.push({ label: `$(edit) Retitle Selected to: "${userInput}"`, isRetitleAction: true, alwaysShow: true, val: userInput });
+		}
 
 		items.push({ label: `${spec.name}`, kind: vscode.QuickPickItemKind.Separator });
 
 		typeFiles.forEach(f => {
-			if (mode === 'Done' && f.yaml.completed) return;
-			if (mode === 'Undone' && !f.yaml.completed) return;
-			items.push({ label: `${spec.icon}${f.yaml.completed ? ICON_DONE : ICON_TODO} ${f.yaml.title || f.info.slug || f.info.idPath}`, detail: f.yaml.tags || "", fullPath: f.path, info: f.info, isFile: true, isCompleted: !!f.yaml.completed });
+			if (mode === 'Done' && f.yaml.completed) { return; }
+			if (mode === 'Undone' && !f.yaml.completed) { return; }
+			items.push({
+				label: `${spec.icon}${f.yaml.completed ? ICON_DONE : ICON_TODO} ${f.yaml.title || f.info.slug || f.info.idPath}`,
+				detail: f.yaml.tags || "",
+				fullPath: f.path,
+				info: f.info,
+				isFile: true,
+				isCompleted: !!f.yaml.completed
+			});
 		});
 
+		// Fix UI behavior: Reset canSelectMany before setting items to ensure checkboxes render correctly
+		quickPick.canSelectMany = multiSelect && isMultiSupported;
 		quickPick.items = items;
-		quickPick.canSelectMany = multiSelect && ['Open', 'Copy', 'Inject', 'Done', 'Undone'].includes(mode);
 
 		if (focusFirst && items.length > 2) {
 			quickPick.activeItems = [items[2]];
 		}
 	};
 
-	quickPick.onDidChangeValue(() => refresh());
+	quickPick.onDidChangeValue(() => { refresh(); });
 	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
 
 	quickPick.updateState = (newMode, multiToggle = false) => {
-		if (newMode) mode = newMode;
-		if (multiToggle) multiSelect = !multiSelect;
+		if (newMode) {
+			mode = newMode;
+		}
+		if (multiToggle) {
+			// Only allow toggle if supported by current mode
+			if (MULTI_SUPPORTED_MODES.includes(mode)) {
+				multiSelect = !multiSelect;
+			} else {
+				multiSelect = false;
+			}
+		}
 		refresh(true);
 		quickPick.placeholder = `[${spec.icon} ${spec.name}] Mode: ${mode}`;
 	};
 
 	quickPick.onDidAccept(async () => {
-		const selected = quickPick.canSelectMany ? quickPick.selectedItems : [quickPick.activeItems[0]];
-		if (!selected.length || selected[0].isModeItem) return;
+		const selected = quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems;
+		if (!selected.length) { return; }
+
+		// Logic for Mode cycling via Enter
+		if (selected[0].isModeItem) {
+			const idx = MODES.indexOf(mode);
+			const nextMode = MODES[(idx + 1) % MODES.length];
+			quickPick.updateState(nextMode);
+			return;
+		}
 
 		if (selected[0].isNewAction) {
 			await createNewFile(spec, selected[0].val);
@@ -283,7 +349,7 @@ async function showTypePicker(spec, context) {
 		}
 
 		for (const item of selected) {
-			if (!item.isFile) continue;
+			if (!item.isFile) { continue; }
 			const link = `[[${path.basename(item.fullPath, '.md')}]]`;
 			if (mode === 'Open' || (mode === 'New' && slugify(quickPick.value) === item.info.slug)) {
 				await toggleCompletion(item.fullPath, !item.isCompleted);
@@ -295,7 +361,7 @@ async function showTypePicker(spec, context) {
 				vscode.window.showInformationMessage(`Copied: ${link}`);
 			} else if (mode === 'Inject') {
 				const ed = vscode.window.activeTextEditor;
-				if (ed) await ed.edit(e => e.insert(ed.selection.active, link + '\n'));
+				if (ed) { await ed.edit(e => { e.insert(ed.selection.active, link + '\n'); }); }
 			} else if (mode === 'Done') {
 				await toggleCompletion(item.fullPath, true);
 			} else if (mode === 'Undone') {
@@ -308,9 +374,9 @@ async function showTypePicker(spec, context) {
 			}
 		}
 
-		if (['Copy', 'Done', 'Undone', 'Retitle', 'Inject'].includes(mode)) {
+		if (['Copy', 'Done', 'Undone', 'Retitle', 'Inject'].includes(mode) && !quickPick.canSelectMany) {
 			refresh();
-		} else {
+		} else if (!quickPick.canSelectMany) {
 			quickPick.hide();
 		}
 	});
@@ -322,23 +388,29 @@ async function showTypePicker(spec, context) {
 async function createNewFile(spec, rawName, parentInfo = null) {
 	const noteDir = getNoteDir();
 	const targetDir = path.join(noteDir, spec.folder);
-	if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+	if (!fs.existsSync(targetDir)) {
+		fs.mkdirSync(targetDir, { recursive: true });
+	}
 
 	const slugName = slugify(rawName), files = fs.readdirSync(targetDir);
 	let nextId = "0001";
 
 	if (parentInfo) {
 		let maxSub = 0;
-		files.filter(f => f.startsWith(`${parentInfo.prefix}-${parentInfo.idPath}.`)).forEach(f => {
+		files.filter(f => { return f.startsWith(`${parentInfo.prefix}-${parentInfo.idPath}.`); }).forEach(f => {
 			const m = f.match(new RegExp(`^${parentInfo.prefix}-${parentInfo.idPath}\\.(\\d+)`));
-			if (m) maxSub = Math.max(maxSub, parseInt(m[1]));
+			if (m) {
+				maxSub = Math.max(maxSub, parseInt(m[1]));
+			}
 		});
 		nextId = `${parentInfo.idPath}.${String(maxSub + 1).padStart(4, '0')}`;
 	} else {
 		let maxId = 0;
 		files.forEach(f => {
 			const m = f.match(new RegExp(`^${spec.prefix}-(\\d+)-`));
-			if (m) maxId = Math.max(maxId, parseInt(m[1]));
+			if (m) {
+				maxId = Math.max(maxId, parseInt(m[1]));
+			}
 		});
 		nextId = String(maxId + 1).padStart(4, '0');
 	}
@@ -360,35 +432,50 @@ function activate(context) {
 
 	const setMode = (m) => {
 		context.workspaceState.update('wtdMode', m);
-		if (activePicker) activePicker.updateState(m);
-		else vscode.window.setStatusBarMessage(`WTD Mode: ${m}`, 2000);
+		if (activePicker) {
+			activePicker.updateState(m);
+		} else {
+			vscode.window.setStatusBarMessage(`WTD Mode: ${m}`, 2000);
+		}
 	};
 
 	const cycle = (dir) => {
 		let m = context.workspaceState.get('wtdMode', 'Open'), idx = MODES.indexOf(m);
-		if (dir === 'home') idx = 0; else if (dir === 'end') idx = MODES.length - 1; else idx = (idx + (dir === 'next' ? 1 : -1) + MODES.length) % MODES.length;
+		if (dir === 'home') {
+			idx = 0;
+		} else if (dir === 'end') {
+			idx = MODES.length - 1;
+		} else {
+			idx = (idx + (dir === 'next' ? 1 : -1) + MODES.length) % MODES.length;
+		}
 		setMode(MODES[idx]);
 	};
 
 	const cmds = [
-		['wtd.types', () => showMainMenu(context)],
-		['wtd.cycleNext', () => cycle('next')],
-		['wtd.cyclePrev', () => cycle('prev')],
-		['wtd.cycleHome', () => cycle('home')],
-		['wtd.cycleEnd', () => cycle('end')],
-		['wtd.modeNew', () => setMode('New')],
-		['wtd.modeOpen', () => setMode('Open')],
-		['wtd.modeCopy', () => setMode('Copy')],
-		['wtd.modeInject', () => setMode('Inject')],
-		['wtd.modeDone', () => setMode('Done')],
-		['wtd.modeUndone', () => setMode('Undone')],
-		['wtd.modeRetitle', () => setMode('Retitle')],
-		['wtd.selToggle', () => activePicker?.updateState(null, true)],
-		['wtd.setupBindings', () => setupUserKeybindings()]
+		['wtd.types', () => { showMainMenu(context); }],
+		['wtd.cycleNext', () => { cycle('next'); }],
+		['wtd.cyclePrev', () => { cycle('prev'); }],
+		['wtd.cycleHome', () => { cycle('home'); }],
+		['wtd.cycleEnd', () => { cycle('end'); }],
+		['wtd.modeNew', () => { setMode('New'); }],
+		['wtd.modeOpen', () => { setMode('Open'); }],
+		['wtd.modeCopy', () => { setMode('Copy'); }],
+		['wtd.modeInject', () => { setMode('Inject'); }],
+		['wtd.modeDone', () => { setMode('Done'); }],
+		['wtd.modeUndone', () => { setMode('Undone'); }],
+		['wtd.modeRetitle', () => { setMode('Retitle'); }],
+		['wtd.selToggle', () => { activePicker?.updateState(null, true); }],
+		['wtd.setupBindings', () => { setupUserKeybindings(); }],
+		['wtd.update', () => { /* placeholder */ }]
 	];
 
-	SPECS.forEach(s => cmds.push([`wtd.${s.name.toLowerCase()}`, () => showTypePicker(s, context)]));
-	cmds.forEach(([id, fn]) => context.subscriptions.push(vscode.commands.registerCommand(id, fn)));
+	SPECS.forEach(s => {
+		cmds.push([`wtd.${s.name.toLowerCase()}`, () => { showTypePicker(s, context); }]);
+	});
+
+	cmds.forEach(([id, fn]) => {
+		context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+	});
 }
 
 exports.activate = activate;

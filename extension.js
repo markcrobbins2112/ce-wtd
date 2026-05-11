@@ -76,7 +76,6 @@ async function setupUserKeybindings(context) {
 	try {
 		const raw = fs.readFileSync(configPath, 'utf8');
 		const currentBindings = JSON.parse(raw.replace(/\/\/.*/g, ''));
-
 		const missing = newBindings.filter(nb => {
 			return !currentBindings.some(cb => { return cb.command === nb.command; });
 		});
@@ -84,7 +83,7 @@ async function setupUserKeybindings(context) {
 		if (missing.length === 0) { return; }
 
 		const answer = await vscode.window.showInformationMessage(
-			`WTD: Detected ${missing.length} missing keybindings. Inject them into user settings?`,
+			`WTD: Detected ${missing.length} missing user keybindings. Inject them?`,
 			"Yes", "No"
 		);
 
@@ -121,10 +120,14 @@ function getAllMdFiles(dir, fileList = []) {
 	return fileList;
 }
 
+function slugify(text) {
+	return text.toString().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+}
+
 function parseFile(fileName) {
 	const match = fileName.match(/^([A-Z])-([\d.]+)(?:-(.*))?\.md$/);
 	if (!match) { return null; }
-	return { prefix: match[1], idPath: match[2], slug: match[3] || "", fullName: fileName.replace('.md', ''), spec: SPECS.find(s => { return s.prefix === match[1]; }) };
+	return { prefix: match[1], idPath: match[2], slug: (match[3] || "").replace('.md', ''), fullName: fileName, spec: SPECS.find(s => { return s.prefix === match[1]; }) };
 }
 
 function getYaml(text) {
@@ -168,26 +171,44 @@ async function showMainMenu(context) {
 	const openPaths = new Set(vscode.window.tabGroups.all.flatMap(g => { return g.tabs; }).map(t => { return t.input?.uri?.fsPath; }));
 	setWtdContext(true);
 
-	const items = SPECS.map(s => {
+	// Stats for "ALL"
+	const allYaml = files.map(f => { return getFileStats(f); });
+	const allDone = allYaml.filter(d => { return d.completed; }).length;
+	const allNewest = allYaml.length ? new Date(Math.max(...allYaml.map(d => { return d.mtime; }))).toISOString().slice(0, 10) : 'N/A';
+	const allOldest = allYaml.length ? allYaml.reduce((a, b) => { return (a.yaml.created || '9999') < (b.yaml.created || '9999') ? a : b; }).yaml.created?.slice(0, 10) : 'N/A';
+
+	const items = [
+		{ label: `${files.length} ${ICON_DONE}${allDone} ${ICON_TODO}${files.length - allDone}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `🌐 ALL ITEMS`, description: "View every file across all types", detail: `Update: ${allNewest} | Created: ${allOldest}`, isAll: true }
+	];
+
+	SPECS.forEach(s => {
 		const tFiles = files.filter(f => { return parseFile(path.basename(f))?.prefix === s.prefix; });
-		if (tFiles.length === 0) { return [{ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: "No items", spec: s }]; }
+		if (tFiles.length === 0) {
+			items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: "No items", spec: s });
+		} else {
+			const data = tFiles.map(f => { return getFileStats(f); });
+			const done = data.filter(d => { return d.completed; }).length;
+			const newest = new Date(Math.max(...data.map(d => { return d.mtime; }))).toISOString().slice(0, 10);
+			const oldest = data.reduce((a, b) => { return (a.yaml.created || '9999') < (b.yaml.created || '9999') ? a : b; }).yaml.created?.slice(0, 10) : 'N/A';
 
-		const data = tFiles.map(f => { return getFileStats(f); });
-		const done = data.filter(d => { return d.completed; }).length;
-		const newest = new Date(Math.max(...data.map(d => { return d.mtime; }))).toISOString().slice(0, 10);
-		const oldest = data.reduce((a, b) => { return a.created < b.created ? a : b; }).created.slice(0, 10);
+			items.push({ label: `${tFiles.length} ${ICON_DONE}${done} ${ICON_TODO}${tFiles.length - done}`, kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: `Update: ${newest} | Created: ${oldest}`, spec: s });
+		}
+	});
 
-		return [
-			{ label: `${tFiles.length} ${ICON_DONE}${done} ${ICON_TODO}${tFiles.length - done}`, kind: vscode.QuickPickItemKind.Separator },
-			{ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: `${newest} | ${oldest}`, spec: s }
-		];
-	}).flat();
+	const pick = await vscode.window.showQuickPick(items, {
+		placeHolder: "WTD: Select Category",
+		onDidHide: () => { setWtdContext(false); }
+	});
 
-	const pick = await vscode.window.showQuickPick(items, { placeHolder: "WTD: Select Category", onDidHide: () => { setWtdContext(false); } });
-	if (pick && pick.spec) { showTypePicker(pick.spec, context, openPaths); }
+	if (pick) {
+		if (pick.isAll) { showTypePicker({ name: "All", icon: "🌐", prefix: "*" }, context, openPaths, true); }
+		else if (pick.spec) { showTypePicker(pick.spec, context, openPaths, false); }
+	}
 }
 
-async function showTypePicker(spec, context, openPaths) {
+async function showTypePicker(spec, context, openPaths, isAllMode) {
 	const noteDir = getNoteDir();
 	if (!noteDir) { return; }
 	setWtdContext(true);
@@ -198,46 +219,57 @@ async function showTypePicker(spec, context, openPaths) {
 	activePicker = quickPick;
 
 	const refresh = (focusFirst = false) => {
-		const files = getAllMdFiles(noteDir);
+		const allFiles = getAllMdFiles(noteDir);
 		const items = [];
 		const isMultiSupported = MULTI_SUPPORTED_MODES.includes(mode);
 
-		// Prompt Hint
-		let prompt = `Modes: alt+N|O|C|I|D|U|R alt+←→Home|End`;
-		if (isMultiSupported) { prompt += ` | multi: alt+1`; }
-		quickPick.placeholder = prompt;
+		// Prompt Hint Text
+		let hint = `Modes: alt+N|O|C|I|D|U|R alt+←→Home|End`;
+		if (isMultiSupported) { hint += ` | multi: alt+1`; }
+		quickPick.placeholder = hint;
 
-		// Mode Switcher
+		// Mode Switcher Item
 		items.push({ label: getModeSeparator(mode), kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: "", description: `$(sync) Mode: ${MODE_ICONS[mode]} ${mode}`, detail: `[Alt+L/R Cycle]${isMultiSupported ? ' | [Alt+1 Toggle Multi]' : ''}`, isModeItem: true, alwaysShow: true });
+		items.push({
+			label: "",
+			description: `$(sync) Mode: ${MODE_ICONS[mode]} ${mode}`,
+			detail: `[Alt+L/R Cycle]${isMultiSupported ? ' | [Alt+1 Toggle Multi]' : ''}`,
+			isModeItem: true,
+			alwaysShow: true
+		});
 
-		const typeFiles = files.filter(f => { return parseFile(path.basename(f))?.prefix === spec.prefix; })
-			.map(f => {
-				const info = parseFile(path.basename(f));
-				const stats = getFileStats(f);
-				// Calculate child stats
-				const children = files.filter(cf => { return path.basename(cf).startsWith(`${info.prefix}-${info.idPath}.`); });
-				const childData = children.map(cf => { return getFileStats(cf); });
-				const cDone = childData.filter(cd => { return cd.completed; }).length;
+		// Filter files
+		let typeFiles = allFiles.filter(f => {
+			const info = parseFile(path.basename(f));
+			return info && (isAllMode || info.prefix === spec.prefix);
+		}).map(f => {
+			const info = parseFile(path.basename(f));
+			const stats = getFileStats(f);
+			const children = allFiles.filter(cf => { return path.basename(cf).startsWith(`${info.prefix}-${info.idPath}.`); });
+			const childData = children.map(cf => { return getFileStats(cf); });
+			const cDone = childData.filter(cd => { return cd.completed; }).length;
+			return { path: f, info, stats, childStats: { total: children.length, done: cDone, todo: children.length - cDone } };
+		}).sort((a, b) => { return b.stats.mtime - a.stats.mtime; });
 
-				return { path: f, info, stats, childStats: { total: children.length, done: cDone, todo: children.length - cDone } };
-			})
-			.sort((a, b) => { return b.stats.mtime - a.stats.mtime; });
-
-		// Logic Actions
+		// Logic for Create/Retitle
 		const userInput = quickPick.value.trim();
 		const collision = userInput && typeFiles.find(f => { return f.info.slug === slugify(userInput); });
-		if (!collision && userInput && mode === 'New') { items.push({ label: `$(plus) Create New: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput }); }
-		if (!collision && userInput && mode === 'Retitle') { items.push({ label: `$(edit) Retitle Selected to: "${userInput}"`, isRetitleAction: true, alwaysShow: true, val: userInput }); }
+		if (!collision && userInput && mode === 'New' && !isAllMode) {
+			items.push({ label: `$(plus) Create New: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput });
+		}
+		if (!collision && userInput && mode === 'Retitle') {
+			items.push({ label: `$(edit) Retitle Selected to: "${userInput}"`, isRetitleAction: true, alwaysShow: true, val: userInput });
+		}
 
 		typeFiles.forEach(f => {
 			if (mode === 'Done' && f.stats.completed) { return; }
 			if (mode === 'Undone' && !f.stats.completed) { return; }
 
+			const fileSpec = f.info.spec || spec;
 			if (f.childStats.total > 0) {
-				items.push({ label: `${f.childStats.total} ${ICON_DONE}${f.childStats.done} ${ICON_TODO}${f.childStats.todo} ${spec.name} ${spec.icon}`, kind: vscode.QuickPickItemKind.Separator });
+				items.push({ label: `${f.childStats.total} ${ICON_DONE}${f.childStats.done} ${ICON_TODO}${f.childStats.todo} ${fileSpec.name} ${fileSpec.icon}`, kind: vscode.QuickPickItemKind.Separator });
 			} else {
-				items.push({ label: `${spec.name} ${spec.icon}`, kind: vscode.QuickPickItemKind.Separator });
+				items.push({ label: `${fileSpec.name} ${fileSpec.icon}`, kind: vscode.QuickPickItemKind.Separator });
 			}
 
 			items.push({
@@ -283,8 +315,8 @@ async function showTypePicker(spec, context, openPaths) {
 		for (const item of selected) {
 			if (!item.isFile) { continue; }
 			if (mode === 'Open' || (mode === 'New' && slugify(quickPick.value) === item.info.slug)) {
-				const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(item.fullPath));
-				await vscode.window.showTextDocument(doc, { preview: false });
+				await toggleStatus(item.fullPath, !item.isCompleted);
+				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(item.fullPath)));
 				quickPick.hide();
 			} else if (mode === 'Copy') {
 				vscode.env.clipboard.writeText(`[[${path.basename(item.fullPath, '.md')}]]`);
@@ -295,7 +327,7 @@ async function showTypePicker(spec, context, openPaths) {
 			} else if (mode === 'Done') { await toggleStatus(item.fullPath, true); }
 			else if (mode === 'Undone') { await toggleStatus(item.fullPath, false); }
 			else if (mode === 'Retitle' && quickPick.value) { await retitleFile(item.fullPath, item.info, quickPick.value.trim()); }
-			else if (mode === 'New') { await createNewFile(spec, quickPick.value.trim(), item.info); quickPick.hide(); }
+			else if (mode === 'New') { await createNewFile(item.info.spec, quickPick.value.trim(), item.info); quickPick.hide(); }
 		}
 		if (['Copy', 'Done', 'Undone', 'Retitle', 'Inject'].includes(mode) && !quickPick.canSelectMany) { refresh(); }
 		else if (!quickPick.canSelectMany) { quickPick.hide(); }
@@ -309,9 +341,7 @@ async function showTypePicker(spec, context, openPaths) {
 // FILE OPERATIONS
 // ==========================
 
-function slugify(t) { return t.toLowerCase().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-').replace(/^-+/, '').replace(/-+$/, ''); }
-
-async function toggleStatus(fp, status) {
+function toggleStatus(fp, status) {
 	let content = fs.readFileSync(fp, 'utf8');
 	const info = parseFile(path.basename(fp));
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
@@ -384,7 +414,7 @@ function activate(context) {
 		['wtd.modeRetitle', () => { setMode('Retitle'); }],
 		['wtd.selToggle', () => { activePicker?.updateState(null, true); }]
 	];
-	SPECS.forEach(s => { cmds.push([`wtd.${s.name.toLowerCase()}`, () => { showTypePicker(s, context, new Set()); }]); });
+	SPECS.forEach(s => { cmds.push([`wtd.${s.name.toLowerCase()}`, () => { showTypePicker(s, context, new Set(), false); }]); });
 	cmds.forEach(([id, fn]) => { context.subscriptions.push(vscode.commands.registerCommand(id, fn)); });
 }
 

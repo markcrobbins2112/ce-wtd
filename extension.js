@@ -23,7 +23,7 @@ const SPECS = [
 // ==========================
 
 function getNoteDir() {
-	const config = vscode.workspace.getConfiguration('fsd');
+	const config = vscode.workspace.getConfiguration('wtd');
 	const noteFolder = config.get('noteFolder') || "notes";
 	const root = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
 	return root ? path.join(root, noteFolder) : null;
@@ -49,28 +49,143 @@ function writePreserveMtime(filePath, content) {
 	fs.utimesSync(filePath, stat.atime, stat.mtime);
 }
 
-function parseFSD(fileName) {
+function parseFile(fileName) {
+	// Standard WTD: F-0001-slug.md
 	const match = fileName.match(/^([FSDT])-([\d.]+)(?:-(.*))?\.md$/);
-	if (!match) return null;
-	const prefix = match[1];
-	return {
-		prefix,
-		idPath: match[2],
-		slug: (match[3] || ""),
-		fullName: fileName,
-		spec: SPECS.find(s => s.prefix === prefix)
-	};
+	if (match) {
+		const prefix = match[1];
+		return {
+			isIndex: false,
+			prefix,
+			idPath: match[2],
+			slug: (match[3] || ""),
+			fullName: fileName.replace('.md', ''),
+			spec: SPECS.find(s => s.prefix === prefix)
+		};
+	}
+	// Index file: F-index.md
+	const indexMatch = fileName.match(/^([FSDT])-index\.md$/);
+	if (indexMatch) {
+		return {
+			isIndex: true,
+			prefix: indexMatch[1],
+			idPath: "",
+			slug: "index",
+			fullName: fileName.replace('.md', ''),
+			spec: SPECS.find(s => s.prefix === indexMatch[1])
+		};
+	}
+	return null;
 }
 
-function getYaml(text) {
-	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-	if (!match) return {};
-	const yaml = {};
-	match[1].split(/\r?\n/).forEach(line => {
-		const parts = line.split(':');
-		if (parts.length >= 2) yaml[parts[0].trim()] = parts.slice(1).join(':').trim();
+// ==========================
+// HIERARCHY UPDATE LOGIC
+// ==========================
+
+function updateSection(content, header, targetLinks) {
+	// Regex matches from "# Header" until the next "#" or end of file
+	const headerRegex = new RegExp(`(^# ${header}\\s*)([\\s\\S]*?)(?=\\n# |$)`, 'm');
+	let match = content.match(headerRegex);
+
+	let sectionHeader = `# ${header}\n`;
+	let sectionBody = "";
+
+	if (match) {
+		sectionHeader = match[1];
+		sectionBody = match[2];
+	}
+
+	targetLinks.forEach(linkName => {
+		const info = parseFile(linkName + ".md");
+		if (!info) return;
+
+		// Search for existing link to this ID (e.g. [[F-0001]]) in the block
+		const escapedId = (info.prefix + "-" + info.idPath).replace(/\./g, '\\.');
+		const lineRegex = new RegExp(`^.*\\[\\[${escapedId}[\\|\\]\\-].*$`, 'm');
+
+		if (sectionBody.match(lineRegex)) {
+			// Update the link part, preserve the rest of the line (notes/bullets)
+			sectionBody = sectionBody.replace(lineRegex, (line) => {
+				return line.replace(/\[\[.*?\]\]/, `[[${linkName}]]`);
+			});
+		} else {
+			// Add new link
+			sectionBody = sectionBody.trim() + `\n- [[${linkName}]]`;
+		}
 	});
-	return yaml;
+
+	const finalSection = `${sectionHeader.trim()}\n${sectionBody.trim()}\n`;
+
+	if (match) {
+		return content.replace(headerRegex, finalSection);
+	} else {
+		return content.trim() + `\n\n` + finalSection;
+	}
+}
+
+async function runUpdate() {
+	const noteDir = getNoteDir();
+	if (!noteDir) return;
+
+	const files = getAllMdFiles(noteDir).map(p => ({
+		path: p,
+		info: parseFile(path.basename(p))
+	})).filter(f => f.info);
+
+	for (const file of files) {
+		const info = file.info;
+		let content = fs.readFileSync(file.path, 'utf8');
+
+		let parentLinks = [];
+		let siblingLinks = [];
+		let childrenLinks = [];
+
+		if (info.isIndex) {
+			// Index siblings: other indices
+			siblingLinks = SPECS.filter(s => s.prefix !== info.prefix).map(s => `${s.prefix}-index`);
+			// Index children: root level files of same prefix
+			childrenLinks = files.filter(f => !f.info.isIndex && f.info.prefix === info.prefix && !f.info.idPath.includes('.'))
+				.map(f => f.info.fullName);
+		} else {
+			const segments = info.idPath.split('.');
+
+			// Parent
+			if (segments.length === 1) {
+				parentLinks = [`${info.prefix}-index`];
+			} else {
+				const parentId = segments.slice(0, -1).join('.');
+				const parentFile = files.find(f => f.info.prefix === info.prefix && f.info.idPath === parentId);
+				if (parentFile) parentLinks = [parentFile.info.fullName];
+			}
+
+			// Siblings
+			const parentPath = segments.slice(0, -1).join('.');
+			siblingLinks = files.filter(f => {
+				if (f.info.isIndex || f.info.fullName === info.fullName || f.info.prefix !== info.prefix) return false;
+				const fSegments = f.info.idPath.split('.');
+				const fParentPath = fSegments.slice(0, -1).join('.');
+				return fSegments.length === segments.length && fParentPath === parentPath;
+			}).map(f => f.info.fullName);
+
+			// Children
+			childrenLinks = files.filter(f => {
+				if (f.info.isIndex || f.info.prefix !== info.prefix) return false;
+				const fSegments = f.info.idPath.split('.');
+				const fParentPath = fSegments.slice(0, -1).join('.');
+				return fSegments.length === segments.length + 1 && fParentPath === info.idPath;
+			}).map(f => f.info.fullName);
+		}
+
+		let newContent = content;
+		newContent = updateSection(newContent, "Parent", parentLinks);
+		newContent = updateSection(newContent, "Siblings", siblingLinks);
+		newContent = updateSection(newContent, "Children", childrenLinks);
+
+		if (newContent !== content) {
+			writePreserveMtime(file.path, newContent);
+		}
+	}
+	vscode.window.showInformationMessage("WTD Hierarchy Updated.");
 }
 
 // ==========================
@@ -78,7 +193,7 @@ function getYaml(text) {
 // ==========================
 
 async function performRename(fileInfo, newId, dir, overrideTabs = null) {
-	const oldPath = path.join(dir, fileInfo.fullName);
+	const oldPath = path.join(dir, fileInfo.fullName + ".md");
 	const slugPart = fileInfo.slug ? `-${fileInfo.slug}` : "";
 	const newFileName = `${fileInfo.prefix}-${newId}${slugPart}.md`;
 	const newPath = path.join(dir, newFileName);
@@ -108,6 +223,7 @@ async function performRename(fileInfo, newId, dir, overrideTabs = null) {
 		}
 	}
 
+	// Update wikilinks in all files
 	const searchDir = getNoteDir();
 	const allMdPaths = getAllMdFiles(searchDir);
 	const escapedOldId = fileInfo.idPath.replace(/\./g, '\\.');
@@ -125,45 +241,8 @@ async function performRename(fileInfo, newId, dir, overrideTabs = null) {
 }
 
 // ==========================
-// COMMAND HANDLERS
+// FILE ACTIONS
 // ==========================
-
-async function executeAction(action, prefixFilter = null) {
-	const noteDir = getNoteDir();
-	if (!noteDir) return;
-
-	const files = getAllMdFiles(noteDir);
-	const openFiles = new Set(vscode.window.tabGroups.all.flatMap(g => g.tabs).map(t => t.input?.uri?.fsPath?.toLowerCase()));
-
-	let items = [];
-	for (const filePath of files) {
-		const info = parseFSD(path.basename(filePath));
-		if (!info || (prefixFilter && info.prefix !== prefixFilter)) continue;
-		const yaml = getYaml(fs.readFileSync(filePath, 'utf8'));
-		items.push({
-			label: `${TYPE_ICONS[info.prefix] || ""}${yaml.completed ? ICON_DONE : ICON_TODO}${openFiles.has(filePath.toLowerCase()) ? ICON_OPEN : ICON_CLOSED} ${info.slug || info.idPath}`,
-			description: `${info.prefix}-${info.idPath}`,
-			fullPath: filePath,
-			id: info.idPath,
-			prefix: info.prefix,
-			info: info
-		});
-	}
-
-	items.sort((a, b) => action === 'copy' ? b.id.localeCompare(a.id) : a.id.localeCompare(b.id, undefined, { numeric: true }));
-
-	const pick = await vscode.window.showQuickPick(items, { placeHolder: `Select item to ${action}` });
-	if (!pick) return null;
-
-	if (action === 'copy') {
-		vscode.env.clipboard.writeText(`[[${path.basename(pick.fullPath, '.md')}]]`);
-		vscode.window.showInformationMessage(`Copied link.`);
-	} else {
-		const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(pick.fullPath));
-		await vscode.window.showTextDocument(doc, { preview: false });
-	}
-	return pick.info;
-}
 
 async function createNewFile(spec, parentInfo = null) {
 	const noteDir = getNoteDir();
@@ -174,11 +253,10 @@ async function createNewFile(spec, parentInfo = null) {
 	let nextId = "0001";
 
 	if (parentInfo) {
-		// Child Logic: Parent-ID.0001
 		const children = files.filter(f => f.startsWith(`${parentInfo.prefix}-${parentInfo.idPath}.`));
 		let maxSub = 0;
 		children.forEach(f => {
-			const inf = parseFSD(f);
+			const inf = parseFile(f);
 			if (inf) {
 				const parts = inf.idPath.split('.');
 				maxSub = Math.max(maxSub, parseInt(parts.pop()));
@@ -186,10 +264,9 @@ async function createNewFile(spec, parentInfo = null) {
 		});
 		nextId = `${parentInfo.idPath}.${String(maxSub + 1).padStart(4, '0')}`;
 	} else {
-		// Root Logic: 0001
 		let maxId = 0;
 		files.forEach(f => {
-			const inf = parseFSD(f);
+			const inf = parseFile(f);
 			if (inf && !inf.idPath.includes('.')) maxId = Math.max(maxId, parseInt(inf.idPath));
 		});
 		nextId = String(maxId + 1).padStart(4, '0');
@@ -200,57 +277,23 @@ async function createNewFile(spec, parentInfo = null) {
 
 	const fullPath = path.join(targetDir, `${spec.prefix}-${nextId}${spec.separator}${name}.md`);
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-	fs.writeFileSync(fullPath, `---\ncreated: ${now}\nupdated: ${now}\n---\n[[${spec.prefix}-index]]\n\n# ${name}`);
+	fs.writeFileSync(fullPath, `---\ncreated: ${now}\nupdated: ${now}\n---\n# Children\n# Siblings\n# Parent`);
 
 	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(fullPath));
 	await vscode.window.showTextDocument(doc, { preview: false });
+	runUpdate(); // Run update to link parent/siblings
 }
-
-// ==========================
-// SPECIAL LOGIC COMMANDS
-// ==========================
-
-async function handleNewAnother() {
-	const editor = vscode.window.activeTextEditor;
-	const info = editor ? parseFSD(path.basename(editor.document.uri.fsPath)) : null;
-
-	if (info) {
-		// Sibling of current type
-		createNewFile(info.spec, null);
-	} else {
-		const pick = await vscode.window.showQuickPick(SPECS.map(s => ({ label: s.description, spec: s })));
-		if (pick) createNewFile(pick.spec);
-	}
-}
-
-async function handleNewSubitem() {
-	const editor = vscode.window.activeTextEditor;
-	const info = editor ? parseFSD(path.basename(editor.document.uri.fsPath)) : null;
-
-	if (info) {
-		// Child of current file
-		createNewFile(info.spec, info);
-	} else {
-		// Prompt to pick ANY file as a parent
-		const parentInfo = await executeAction('pick');
-		if (parentInfo) createNewFile(parentInfo.spec, parentInfo);
-	}
-}
-
-// ==========================
-// MOVEMENT
-// ==========================
 
 async function moveItem(dir) {
 	const editor = vscode.window.activeTextEditor;
 	if (!editor) return;
-	const info = parseFSD(path.basename(editor.document.uri.fsPath));
+	const info = parseFile(path.basename(editor.document.uri.fsPath));
 	if (!info) return;
 
 	const folder = path.dirname(editor.document.uri.fsPath);
 	const siblings = fs.readdirSync(folder)
-		.map(f => parseFSD(f))
-		.filter(f => f && f.prefix === info.prefix && f.idPath.split('.').length === info.idPath.split('.').length)
+		.map(f => parseFile(f))
+		.filter(f => f && !f.isIndex && f.prefix === info.prefix && f.idPath.split('.').length === info.idPath.split('.').length)
 		.sort((a, b) => a.idPath.localeCompare(b.idPath, undefined, { numeric: true }));
 
 	const idx = siblings.findIndex(s => s.fullName === info.fullName);
@@ -267,8 +310,10 @@ async function moveItem(dir) {
 
 	const currentFileTabs = await performRename(info, tempId, folder);
 	await performRename(target, oldId, folder);
-	const tempInfo = parseFSD(`${info.prefix}-${tempId}${info.slug ? '-' + info.slug : ""}.md`);
+	const tempInfo = parseFile(`${info.prefix}-${tempId}${info.slug ? '-' + info.slug : ""}.md`);
 	if (tempInfo) await performRename(tempInfo, targetId, folder, currentFileTabs);
+
+	runUpdate(); // Final hierarchy sync
 }
 
 // ==========================
@@ -277,66 +322,32 @@ async function moveItem(dir) {
 
 function activate(context) {
 	const cmds = [
-		// New Commands
-		['fsd.newFeature', () => createNewFile(SPECS[0])],
-		['fsd.newSpec', () => createNewFile(SPECS[1])],
-		['fsd.newDoc', () => createNewFile(SPECS[2])],
-		['fsd.newTask', () => createNewFile(SPECS[3])],
-		['fsd.newAnother', () => handleNewAnother()],
-		['fsd.newSubitem', () => handleNewSubitem()],
-
-		// Copy Commands
-		['fsd.copyFeature', () => executeAction('copy', 'F')],
-		['fsd.copySpec', () => executeAction('copy', 'S')],
-		['fsd.copyDoc', () => executeAction('copy', 'D')],
-		['fsd.copyTask', () => executeAction('copy', 'T')],
-		['fsd.copyAnother', () => {
+		['wtd.newFeature', () => createNewFile(SPECS[0])],
+		['wtd.newSpec', () => createNewFile(SPECS[1])],
+		['wtd.newDoc', () => createNewFile(SPECS[2])],
+		['wtd.newTask', () => createNewFile(SPECS[3])],
+		['wtd.newAnother', async () => {
 			const ed = vscode.window.activeTextEditor;
-			const info = ed ? parseFSD(path.basename(ed.document.uri.fsPath)) : null;
-			executeAction('copy', info ? info.prefix : null);
+			const info = ed ? parseFile(path.basename(ed.document.uri.fsPath)) : null;
+			if (info && !info.isIndex) createNewFile(info.spec);
+			else {
+				const pick = await vscode.window.showQuickPick(SPECS.map(s => ({ label: s.description, spec: s })));
+				if (pick) createNewFile(pick.spec);
+			}
 		}],
-
-		// Utilities
-		['fsd.pick', () => executeAction('pick')],
-		['fsd.moveUp', () => moveItem('up')],
-		['fsd.moveDown', () => moveItem('down')],
-		['fsd.moveHome', () => moveItem('home')],
-		['fsd.moveEnd', () => moveItem('end')],
-		['fsd.complete', () => toggleCompletion(true)],
-		['fsd.uncomplete', () => toggleCompletion(false)]
+		['wtd.newSubitem', async () => {
+			const ed = vscode.window.activeTextEditor;
+			const info = ed ? parseFile(path.basename(ed.document.uri.fsPath)) : null;
+			if (info && !info.isIndex) createNewFile(info.spec, info);
+		}],
+		['wtd.moveUp', () => moveItem('up')],
+		['wtd.moveDown', () => moveItem('down')],
+		['wtd.moveHome', () => moveItem('home')],
+		['wtd.moveEnd', () => moveItem('end')],
+		['wtd.update', () => runUpdate()]
 	];
 
 	cmds.forEach(([id, fn]) => context.subscriptions.push(vscode.commands.registerCommand(id, fn)));
-}
-
-async function toggleCompletion(status) {
-	const ed = vscode.window.activeTextEditor;
-	if (!ed) return;
-	const info = parseFSD(path.basename(ed.document.uri.fsPath));
-	if (!info) return;
-
-	const text = ed.document.getText();
-	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-	let updatedText = status
-		? text.replace(/(updated: .*)/, `$1\ncompleted: ${now}`)
-		: text.replace(/^completed: .*\r?\n?/m, '');
-
-	const edit = new vscode.WorkspaceEdit();
-	edit.replace(ed.document.uri, new vscode.Range(0, 0, ed.document.lineCount, 0), updatedText);
-	await vscode.workspace.applyEdit(edit);
-	await ed.document.save();
-
-	const searchDir = getNoteDir();
-	const allMds = getAllMdFiles(searchDir);
-	const target = `${status ? "[ ]" : "[X]"} [[${info.prefix}-${info.idPath}]]`;
-	const replacement = `${status ? "[X]" : "[ ]"} [[${info.prefix}-${info.idPath}]]`;
-
-	for (const filePath of allMds) {
-		const original = fs.readFileSync(filePath, 'utf8');
-		if (original.includes(target)) {
-			writePreserveMtime(filePath, original.split(target).join(replacement));
-		}
-	}
 }
 
 exports.activate = activate;

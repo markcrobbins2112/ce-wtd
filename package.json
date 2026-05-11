@@ -1,6 +1,7 @@
 {
-	"name": "features-specs-docs-tasks",
-	"version": "0.0.14",
+	"name": "wtd",
+	"version": "0.0.16",
+	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
 	"publisher": "markrobbins",
@@ -45,11 +46,11 @@
 		"configuration": {
 			"title": "FSD Settings",
 			"properties": {
-				"fsd.noteFolder": {
+				"wtd.noteFolder": {
 					"type": "string",
 					"default": "notes"
 				},
-				"fsd.specs": {
+				"wtd.specs": {
 					"type": "array",
 					"default": [
 						{
@@ -86,56 +87,56 @@
 		},
 		"commands": [
 			{
-				"command": "fsd.pick",
-				"title": "FSD: Pick"
+				"command": "wtd.pick",
+				"title": "WTD: Pick"
 			},
 			{
-				"command": "fsd.new",
-				"title": "FSD: New"
+				"command": "wtd.new",
+				"title": "WTD: New"
 			},
 			{
-				"command": "fsd.copy",
-				"title": "FSD: Copy"
+				"command": "wtd.copy",
+				"title": "WTD: Copy"
 			},
 			{
-				"command": "fsd.complete",
-				"title": "FSD: Complete item"
+				"command": "wtd.complete",
+				"title": "WTD: Complete item"
 			},
 			{
-				"command": "fsd.uncomplete",
-				"title": "FSD: Uncomplete item"
+				"command": "wtd.uncomplete",
+				"title": "WTD: Uncomplete item"
 			},
 			{
-				"command": "fsd.moveUp",
-				"title": "FSD: Move Up"
+				"command": "wtd.moveUp",
+				"title": "WTD: Move Up"
 			},
 			{
-				"command": "fsd.moveDown",
-				"title": "FSD: Move Down"
+				"command": "wtd.moveDown",
+				"title": "WTD: Move Down"
 			},
 			{
-				"command": "fsd.moveHome",
-				"title": "FSD: Move Home"
+				"command": "wtd.moveHome",
+				"title": "WTD: Move Home"
 			},
 			{
-				"command": "fsd.moveEnd",
-				"title": "FSD: Move End"
+				"command": "wtd.moveEnd",
+				"title": "WTD: Move End"
 			},
 			{
-				"command": "fsd.moveParent",
-				"title": "FSD: Move to Parent"
+				"command": "wtd.moveParent",
+				"title": "WTD: Move to Parent"
 			},
 			{
-				"command": "fsd.moveChild",
-				"title": "FSD: Move to Child"
+				"command": "wtd.moveChild",
+				"title": "WTD: Move to Child"
 			},
 			{
-				"command": "fsd.findTodoGlobal",
-				"title": "FSD: Find Todo (Global)"
+				"command": "wtd.findTodoGlobal",
+				"title": "WTD: Find Todo (Global)"
 			},
 			{
-				"command": "fsd.findByTags",
-				"title": "FSD: Find by Tags"
+				"command": "wtd.findByTags",
+				"title": "WTD: Find by Tags"
 			}
 		]
 	},

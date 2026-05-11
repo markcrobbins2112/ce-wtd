@@ -1,7 +1,7 @@
 {
-	"name": "features-specs-docs",
-	"version": "0.0.12",
-	"description": "Features, Specs and Docs for Markdown",
+	"name": "features-specs-docs-tasks",
+	"version": "0.0.14",
+	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
 	"publisher": "markrobbins",
 	"engines": {
@@ -27,6 +27,7 @@
 	"keywords": [
 		"markdown",
 		"specs",
+		"tasks",
 		"features",
 		"wikilink",
 		"docs"

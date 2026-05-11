@@ -69,10 +69,21 @@ function getAllMdFiles(dir, fileList = []) {
 	return fileList;
 }
 
-function writePreserveMtime(filePath, content) {
-	const stat = fs.statSync(filePath);
-	fs.writeFileSync(filePath, content, 'utf8');
-	fs.utimesSync(filePath, stat.atime, stat.mtime);
+function formatBytes(bytes) {
+	if (bytes === 0) return '0 B';
+	const k = 1024;
+	const sizes = ['B', 'KB', 'MB', 'GB'];
+	const i = Math.floor(Math.log(bytes) / Math.log(k));
+	return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function slugify(text) {
+	return text.toString().toLowerCase()
+		.replace(/\s+/g, '-')           // Replace spaces with -
+		.replace(/[^\w\-]+/g, '')       // Remove all non-word chars
+		.replace(/\-\-+/g, '-')         // Replace multiple - with single -
+		.replace(/^-+/, '')             // Trim - from start
+		.replace(/-+$/, '');            // Trim - from end
 }
 
 function parseFile(fileName) {
@@ -92,6 +103,12 @@ function getYaml(text) {
 		if (parts.length >= 2) yaml[parts[0].trim()] = parts.slice(1).join(':').trim();
 	});
 	return yaml;
+}
+
+function writePreserveMtime(filePath, content) {
+	const stat = fs.statSync(filePath);
+	fs.writeFileSync(filePath, content, 'utf8');
+	fs.utimesSync(filePath, stat.atime, stat.mtime);
 }
 
 // ==========================
@@ -147,31 +164,51 @@ async function runUpdate() {
 }
 
 // ==========================
-// PICKER LOGIC
+// PICKERS
 // ==========================
 
-/**
- * Top level menu listing all 26 Categories
- */
 async function showMainMenu(context) {
-	const items = SPECS.map(s => ({
-		label: `${s.icon} ${s.name}`,
-		description: s.desc,
-		spec: s
-	}));
+	const noteDir = getNoteDir();
+	const allFiles = noteDir ? getAllMdFiles(noteDir) : [];
 
-	const selection = await vscode.window.showQuickPick(items, {
-		placeHolder: "Select a Category"
+	const statsMap = SPECS.reduce((acc, s) => {
+		acc[s.prefix] = { total: 0, done: 0, todo: 0 };
+		return acc;
+	}, {});
+
+	allFiles.forEach(f => {
+		const info = parseFile(path.basename(f));
+		if (info && statsMap[info.prefix]) {
+			const yaml = getYaml(fs.readFileSync(f, 'utf8'));
+			statsMap[info.prefix].total++;
+			yaml.completed ? statsMap[info.prefix].done++ : statsMap[info.prefix].todo++;
+		}
 	});
 
-	if (selection) {
-		showTypePicker(selection.spec, context);
-	}
+	const items = [];
+	SPECS.forEach(s => {
+		const stats = statsMap[s.prefix];
+		if (stats.total > 0) {
+			items.push({ label: `${s.prefix} ${s.name} (${stats.total})`, kind: vscode.QuickPickItemKind.Separator });
+			items.push({
+				label: `${s.icon} ${s.name}`,
+				description: s.desc,
+				detail: `${ICON_DONE}${stats.done}  ${ICON_TODO}${stats.todo}`,
+				spec: s
+			});
+		} else {
+			items.push({
+				label: `${s.icon} ${s.name}`,
+				description: s.desc,
+				spec: s
+			});
+		}
+	});
+
+	const selection = await vscode.window.showQuickPick(items, { placeHolder: "Select a Category" });
+	if (selection && selection.spec) showTypePicker(selection.spec, context);
 }
 
-/**
- * Secondary menu listing files within a category + Mode switcher
- */
 async function showTypePicker(spec, context) {
 	const noteDir = getNoteDir();
 	if (!noteDir) return;
@@ -184,18 +221,13 @@ async function showTypePicker(spec, context) {
 
 		items.push({
 			label: `$(sync) MODE: ${currentMode.toUpperCase()} ${MODE_ICONS[currentMode]}`,
-			description: `Click to cycle mode`,
+			description: `Cycle mode`,
 			isModeSwitcher: true,
 			alwaysShow: true
 		});
 
 		if (currentMode === 'New') {
-			items.push({
-				label: `$(plus) Create New ${spec.name}`,
-				description: spec.desc,
-				isNewAction: true,
-				alwaysShow: true
-			});
+			items.push({ label: `$(plus) Create New ${spec.name}`, description: spec.desc, isNewAction: true, alwaysShow: true });
 		}
 
 		const typeFiles = files.filter(f => {
@@ -203,13 +235,23 @@ async function showTypePicker(spec, context) {
 			return info && info.prefix === spec.prefix;
 		});
 
+		// Add size separator
+		const totalSize = typeFiles.reduce((acc, f) => acc + fs.statSync(f).size, 0);
+		items.push({ label: `Files (${formatBytes(totalSize)})`, kind: vscode.QuickPickItemKind.Separator });
+
 		typeFiles.forEach(f => {
 			const info = parseFile(path.basename(f));
-			const yaml = getYaml(fs.readFileSync(f, 'utf8'));
+			const content = fs.readFileSync(f, 'utf8');
+			const yaml = getYaml(content);
+
+			// Label logic: Icon + Completion + (Title || FilenameRoot)
+			const statusIcon = yaml.completed ? ICON_DONE : ICON_TODO;
+			const displayTitle = yaml.title || info.slug || info.idPath;
+
 			items.push({
-				label: `${info.slug || info.idPath}`,
-				description: `${info.prefix}-${info.idPath}`,
-				detail: yaml.completed ? ICON_DONE : ICON_TODO,
+				label: `${spec.icon}${statusIcon} ${displayTitle}`,
+				description: "",
+				detail: yaml.tags || "",
 				fullPath: f,
 				isFile: true
 			});
@@ -267,6 +309,12 @@ async function createNewFile(spec, parentInfo = null) {
 	const targetDir = path.join(noteDir, spec.folder);
 	if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
 
+	const rawName = await vscode.window.showInputBox({
+		prompt: `[${spec.icon} ${spec.name}] - Name for ${spec.prefix}-...`
+	});
+	if (!rawName) return;
+
+	const slugName = slugify(rawName);
 	const files = fs.readdirSync(targetDir);
 	let nextId = "0001";
 
@@ -290,30 +338,23 @@ async function createNewFile(spec, parentInfo = null) {
 		nextId = String(maxId + 1).padStart(4, '0');
 	}
 
-	const name = await vscode.window.showInputBox({ prompt: `[${spec.icon} ${spec.name}] - Description for ${spec.prefix}-${nextId}` });
-	if (!name) return;
-
-	const fullPath = path.join(targetDir, `${spec.prefix}-${nextId}${spec.separator}${name}.md`);
+	const fileName = `${spec.prefix}-${nextId}${spec.separator}${slugName}.md`;
+	const fullPath = path.join(targetDir, fileName);
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-	fs.writeFileSync(fullPath, `---\ncreated: ${now}\nupdated: ${now}\n---\n# Children\n# Siblings\n# Parent`);
+
+	const content = `---\ntitle: ${rawName}\ncreated: ${now}\nupdated: ${now}\ntags: \n---\n# Children\n# Siblings\n# Parent`;
+
+	fs.writeFileSync(fullPath, content);
 	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(fullPath));
 	await vscode.window.showTextDocument(doc, { preview: false });
 	runUpdate();
 }
 
-// ==========================
-// ACTIVATION
-// ==========================
-
 function activate(context) {
-	// Register the master Types menu
 	context.subscriptions.push(vscode.commands.registerCommand('wtd.types', () => showMainMenu(context)));
-
-	// Register individual direct category commands
 	SPECS.forEach(spec => {
 		context.subscriptions.push(vscode.commands.registerCommand(`wtd.${spec.name.toLowerCase()}`, () => showTypePicker(spec, context)));
 	});
-
 	context.subscriptions.push(vscode.commands.registerCommand('wtd.update', () => runUpdate()));
 }
 

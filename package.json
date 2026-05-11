@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.23",
+	"version": "0.0.24",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -43,11 +43,21 @@
 		"onStartupFinished"
 	],
 	"contributes": {
+		"configuration": {
+			"title": "WTD",
+			"properties": {
+				"wtd.noteFolder": {
+					"type": "string",
+					"default": "notes",
+					"description": "Folder where markdown notes are stored."
+				}
+			}
+		},
 		"commands": [
 			{
 				"command": "wtd.types",
 				"title": "WTD: 📑 Types Menu",
-				"category": "WTD"
+				"category": "xWTD"
 			},
 			{
 				"command": "wtd.cycleNext",
@@ -105,13 +115,13 @@
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.selSingle",
-				"title": "WTD: Selection Single",
+				"command": "wtd.selToggle",
+				"title": "WTD: Toggle Single/Multi Select",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.selMulti",
-				"title": "WTD: Selection Multi",
+				"command": "wtd.update",
+				"title": "WTD: 🔄 Update All Hierarchies",
 				"category": "WTD"
 			}
 		],
@@ -172,13 +182,8 @@
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.selSingle",
+				"command": "wtd.selToggle",
 				"key": "alt+1",
-				"when": "wtdPickerVisible"
-			},
-			{
-				"command": "wtd.selMulti",
-				"key": "alt+2",
 				"when": "wtdPickerVisible"
 			}
 		]

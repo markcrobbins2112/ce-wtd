@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.17",
+	"version": "0.0.18",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -55,308 +55,143 @@
 		},
 		"commands": [
 			{
-				"command": "wtd.newPick",
-				"title": "WTD: New (Select Type...)",
+				"command": "wtd.types",
+				"title": "WTD: 📑 Types Menu",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.copyPick",
-				"title": "WTD: Copy Link (Select Type...)",
+				"command": "wtd.associates",
+				"title": "WTD: 😎 Associates",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.newAnother",
-				"title": "WTD: New Sibling",
+				"command": "wtd.bugs",
+				"title": "WTD: 🐞 Bugs",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.newSubitem",
-				"title": "WTD: New Sub-item",
+				"command": "wtd.classes",
+				"title": "WTD: 🏫 Classes",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.docs",
+				"title": "WTD: 📝 Docs",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.epics",
+				"title": "WTD: ⚜️ Epics",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.features",
+				"title": "WTD: 🍿 Features",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.givens",
+				"title": "WTD: 🧊 Givens",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.hacks",
+				"title": "WTD: 🪓 Hacks",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.instructions",
+				"title": "WTD: ✨ Instructions",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.jobs",
+				"title": "WTD: 🏃‍♂️ Jobs",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.keys",
+				"title": "WTD: ⌨️ Keys",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.libraries",
+				"title": "WTD: 📚 Libraries",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.modules",
+				"title": "WTD: 💠 Modules",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.next",
+				"title": "WTD: 🚀 Next",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.objects",
+				"title": "WTD: 🔰 Objects",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.products",
+				"title": "WTD: 📦 Products",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.queries",
+				"title": "WTD: ❓ Queries",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.repo",
+				"title": "WTD: 🤹‍♂️ Repo",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.specs",
+				"title": "WTD: 🔬 Specs",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.tasks",
+				"title": "WTD: 🔨 Tasks",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.usecases",
+				"title": "WTD: 🛤️ Usecases",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.versions",
+				"title": "WTD: 📇 Versions",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.workspaces",
+				"title": "WTD: 📐 Workspaces",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.xtensions",
+				"title": "WTD: 🧩 Xtensions",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.why",
+				"title": "WTD: ⛎ Why",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.zone",
+				"title": "WTD: 🏈 Zone",
 				"category": "WTD"
 			},
 			{
 				"command": "wtd.update",
-				"title": "WTD: Update All Hierarchies",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.moveUp",
-				"title": "WTD: Move Up",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.moveDown",
-				"title": "WTD: Move Down",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.moveHome",
-				"title": "WTD: Move Home",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.moveEnd",
-				"title": "WTD: Move End",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newAssociates",
-				"title": "WTD: New Associates",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyAssociates",
-				"title": "WTD: Copy Associates Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newBugs",
-				"title": "WTD: New Bugs",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyBugs",
-				"title": "WTD: Copy Bugs Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newClasses",
-				"title": "WTD: New Classes",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyClasses",
-				"title": "WTD: Copy Classes Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newDocs",
-				"title": "WTD: New Docs",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyDocs",
-				"title": "WTD: Copy Docs Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newEpics",
-				"title": "WTD: New Epics",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyEpics",
-				"title": "WTD: Copy Epics Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newFeatures",
-				"title": "WTD: New Features",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyFeatures",
-				"title": "WTD: Copy Features Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newGivens",
-				"title": "WTD: New Givens",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyGivens",
-				"title": "WTD: Copy Givens Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newHacks",
-				"title": "WTD: New Hacks",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyHacks",
-				"title": "WTD: Copy Hacks Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newInstructions",
-				"title": "WTD: New Instructions",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyInstructions",
-				"title": "WTD: Copy Instructions Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newJobs",
-				"title": "WTD: New Jobs",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyJobs",
-				"title": "WTD: Copy Jobs Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newKeys",
-				"title": "WTD: New Keys",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyKeys",
-				"title": "WTD: Copy Keys Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newLibraries",
-				"title": "WTD: New Libraries",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyLibraries",
-				"title": "WTD: Copy Libraries Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newModules",
-				"title": "WTD: New Modules",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyModules",
-				"title": "WTD: Copy Modules Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newNext",
-				"title": "WTD: New Next",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyNext",
-				"title": "WTD: Copy Next Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newObjects",
-				"title": "WTD: New Objects",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyObjects",
-				"title": "WTD: Copy Objects Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newProducts",
-				"title": "WTD: New Products",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyProducts",
-				"title": "WTD: Copy Products Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newQueries",
-				"title": "WTD: New Queries",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyQueries",
-				"title": "WTD: Copy Queries Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newRepo",
-				"title": "WTD: New Repo",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyRepo",
-				"title": "WTD: Copy Repo Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newSpecs",
-				"title": "WTD: New Specs",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copySpecs",
-				"title": "WTD: Copy Specs Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newTasks",
-				"title": "WTD: New Tasks",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyTasks",
-				"title": "WTD: Copy Tasks Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newUsecases",
-				"title": "WTD: New Usecases",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyUsecases",
-				"title": "WTD: Copy Usecases Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newVersions",
-				"title": "WTD: New Versions",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyVersions",
-				"title": "WTD: Copy Versions Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newWorkspaces",
-				"title": "WTD: New Workspaces",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyWorkspaces",
-				"title": "WTD: Copy Workspaces Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newXtensions",
-				"title": "WTD: New Xtensions",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyXtensions",
-				"title": "WTD: Copy Xtensions Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newWhy",
-				"title": "WTD: New Why",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyWhy",
-				"title": "WTD: Copy Why Link",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.newZone",
-				"title": "WTD: New Zone",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.copyZone",
-				"title": "WTD: Copy Zone Link",
+				"title": "WTD: 🔄 Update All Hierarchies",
 				"category": "WTD"
 			}
 		]

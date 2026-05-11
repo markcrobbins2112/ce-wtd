@@ -3,20 +3,47 @@ const path = require('path');
 const fs = require('fs');
 
 // ==========================
-// CONSTANTS & SPECS
+// CONFIGURATION & SPECS
 // ==========================
 const ICON_OPEN = "🔵";
 const ICON_CLOSED = "⚫";
 const ICON_DONE = "✅";
 const ICON_TODO = "☑️";
-const TYPE_ICONS = { F: "🍿", S: "🔬", D: "📝", T: "🔨" };
 
 const SPECS = [
-	{ prefix: 'F', folder: 'features', separator: '-', description: 'Feature' },
-	{ prefix: 'S', folder: 'specs', separator: '-', description: 'Spec' },
-	{ prefix: 'D', folder: 'docs', separator: '-', description: 'Doc' },
-	{ prefix: 'T', folder: 'tasks', separator: '-', description: 'Task' }
-];
+	{ prefix: 'A', name: 'Associates', icon: '😎', desc: 'Contacts, Owners, Managers' },
+	{ prefix: 'B', name: 'Bugs', icon: '🐞', desc: 'Defects, Deficiencies, Errors' },
+	{ prefix: 'C', name: 'Classes', icon: '🏫', desc: 'Coding Classes' },
+	{ prefix: 'D', name: 'Docs', icon: '📝', desc: 'Technical and User Docs' },
+	{ prefix: 'E', name: 'Epics', icon: '⚜️', desc: 'Series of Goals' },
+	{ prefix: 'F', name: 'Features', icon: '🍿', desc: 'Features of the Application' },
+	{ prefix: 'G', name: 'Givens', icon: '🧊', desc: 'Assumptions' },
+	{ prefix: 'H', name: 'Hacks', icon: '🪓', desc: 'Workarounds and Unsolvables' },
+	{ prefix: 'I', name: 'Instructions', icon: '✨', desc: 'Walkthroughs' },
+	{ prefix: 'J', name: 'Jobs', icon: '🏃‍♂️', desc: 'Threading, Batching, Agents' },
+	{ prefix: 'K', name: 'Keys', icon: '⌨️', desc: 'Keyboard' },
+	{ prefix: 'L', name: 'Libraries', icon: '📚', desc: 'Libraries Required/Potential' },
+	{ prefix: 'M', name: 'Modules', icon: '💠', desc: 'Code Modules' },
+	{ prefix: 'N', name: 'Next', icon: '🚀', desc: 'Next Steps, Roadmap' },
+	{ prefix: 'O', name: 'Objects', icon: '🔰', desc: 'Data, Output' },
+	{ prefix: 'P', name: 'Products', icon: '📦', desc: 'Product Flavors' },
+	{ prefix: 'Q', name: 'Queries', icon: '❓', desc: 'Code Queries' },
+	{ prefix: 'R', name: 'Repo', icon: '🤹‍♂️', desc: 'Repo, Checkins, Branches' },
+	{ prefix: 'S', name: 'Specs', icon: '🔬', desc: 'Software Specs' },
+	{ prefix: 'T', name: 'Tasks', icon: '🔨', desc: 'Developer Tasks' },
+	{ prefix: 'U', name: 'Usecases', icon: '🛤️', desc: 'Operational Paths' },
+	{ prefix: 'V', name: 'Versions', icon: '📇', desc: 'Build Versions' },
+	{ prefix: 'W', name: 'Workspaces', icon: '📐', desc: 'Platforms, Environments' },
+	{ prefix: 'X', name: 'Xtensions', icon: '🧩', desc: 'Extensions' },
+	{ prefix: 'Y', name: 'Why', icon: '⛎', desc: 'Human Questions' },
+	{ prefix: 'Z', name: 'Zone', icon: '🏈', desc: 'Divisions' }
+].map(s => ({
+	...s,
+	folder: s.name.toLowerCase(),
+	separator: '-'
+}));
+
+const TYPE_ICONS = SPECS.reduce((acc, s) => ({ ...acc, [s.prefix]: s.icon }), {});
 
 // ==========================
 // UTILITIES
@@ -50,8 +77,7 @@ function writePreserveMtime(filePath, content) {
 }
 
 function parseFile(fileName) {
-	// Standard WTD: F-0001-slug.md
-	const match = fileName.match(/^([FSDT])-([\d.]+)(?:-(.*))?\.md$/);
+	const match = fileName.match(/^([A-Z])-([\d.]+)(?:-(.*))?\.md$/);
 	if (match) {
 		const prefix = match[1];
 		return {
@@ -63,8 +89,7 @@ function parseFile(fileName) {
 			spec: SPECS.find(s => s.prefix === prefix)
 		};
 	}
-	// Index file: F-index.md
-	const indexMatch = fileName.match(/^([FSDT])-index\.md$/);
+	const indexMatch = fileName.match(/^([A-Z])-index\.md$/);
 	if (indexMatch) {
 		return {
 			isIndex: true,
@@ -78,12 +103,22 @@ function parseFile(fileName) {
 	return null;
 }
 
+function getYaml(text) {
+	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+	if (!match) return {};
+	const yaml = {};
+	match[1].split(/\r?\n/).forEach(line => {
+		const parts = line.split(':');
+		if (parts.length >= 2) yaml[parts[0].trim()] = parts.slice(1).join(':').trim();
+	});
+	return yaml;
+}
+
 // ==========================
 // HIERARCHY UPDATE LOGIC
 // ==========================
 
 function updateSection(content, header, targetLinks) {
-	// Regex matches from "# Header" until the next "#" or end of file
 	const headerRegex = new RegExp(`(^# ${header}\\s*)([\\s\\S]*?)(?=\\n# |$)`, 'm');
 	let match = content.match(headerRegex);
 
@@ -99,28 +134,20 @@ function updateSection(content, header, targetLinks) {
 		const info = parseFile(linkName + ".md");
 		if (!info) return;
 
-		// Search for existing link to this ID (e.g. [[F-0001]]) in the block
 		const escapedId = (info.prefix + "-" + info.idPath).replace(/\./g, '\\.');
 		const lineRegex = new RegExp(`^.*\\[\\[${escapedId}[\\|\\]\\-].*$`, 'm');
 
 		if (sectionBody.match(lineRegex)) {
-			// Update the link part, preserve the rest of the line (notes/bullets)
 			sectionBody = sectionBody.replace(lineRegex, (line) => {
 				return line.replace(/\[\[.*?\]\]/, `[[${linkName}]]`);
 			});
 		} else {
-			// Add new link
 			sectionBody = sectionBody.trim() + `\n- [[${linkName}]]`;
 		}
 	});
 
 	const finalSection = `${sectionHeader.trim()}\n${sectionBody.trim()}\n`;
-
-	if (match) {
-		return content.replace(headerRegex, finalSection);
-	} else {
-		return content.trim() + `\n\n` + finalSection;
-	}
+	return match ? content.replace(headerRegex, finalSection) : content.trim() + `\n\n` + finalSection;
 }
 
 async function runUpdate() {
@@ -136,20 +163,13 @@ async function runUpdate() {
 		const info = file.info;
 		let content = fs.readFileSync(file.path, 'utf8');
 
-		let parentLinks = [];
-		let siblingLinks = [];
-		let childrenLinks = [];
+		let parentLinks = [], siblingLinks = [], childrenLinks = [];
 
 		if (info.isIndex) {
-			// Index siblings: other indices
 			siblingLinks = SPECS.filter(s => s.prefix !== info.prefix).map(s => `${s.prefix}-index`);
-			// Index children: root level files of same prefix
-			childrenLinks = files.filter(f => !f.info.isIndex && f.info.prefix === info.prefix && !f.info.idPath.includes('.'))
-				.map(f => f.info.fullName);
+			childrenLinks = files.filter(f => !f.info.isIndex && f.info.prefix === info.prefix && !f.info.idPath.includes('.')).map(f => f.info.fullName);
 		} else {
 			const segments = info.idPath.split('.');
-
-			// Parent
 			if (segments.length === 1) {
 				parentLinks = [`${info.prefix}-index`];
 			} else {
@@ -158,34 +178,25 @@ async function runUpdate() {
 				if (parentFile) parentLinks = [parentFile.info.fullName];
 			}
 
-			// Siblings
-			const parentPath = segments.slice(0, -1).join('.');
 			siblingLinks = files.filter(f => {
 				if (f.info.isIndex || f.info.fullName === info.fullName || f.info.prefix !== info.prefix) return false;
-				const fSegments = f.info.idPath.split('.');
-				const fParentPath = fSegments.slice(0, -1).join('.');
-				return fSegments.length === segments.length && fParentPath === parentPath;
+				const fSegs = f.info.idPath.split('.');
+				return fSegs.length === segments.length && fSegs.slice(0, -1).join('.') === segments.slice(0, -1).join('.');
 			}).map(f => f.info.fullName);
 
-			// Children
 			childrenLinks = files.filter(f => {
 				if (f.info.isIndex || f.info.prefix !== info.prefix) return false;
-				const fSegments = f.info.idPath.split('.');
-				const fParentPath = fSegments.slice(0, -1).join('.');
-				return fSegments.length === segments.length + 1 && fParentPath === info.idPath;
+				const fSegs = f.info.idPath.split('.');
+				return fSegs.length === segments.length + 1 && fSegs.slice(0, -1).join('.') === info.idPath;
 			}).map(f => f.info.fullName);
 		}
 
-		let newContent = content;
-		newContent = updateSection(newContent, "Parent", parentLinks);
+		let newContent = updateSection(content, "Parent", parentLinks);
 		newContent = updateSection(newContent, "Siblings", siblingLinks);
 		newContent = updateSection(newContent, "Children", childrenLinks);
 
-		if (newContent !== content) {
-			writePreserveMtime(file.path, newContent);
-		}
+		if (newContent !== content) writePreserveMtime(file.path, newContent);
 	}
-	vscode.window.showInformationMessage("WTD Hierarchy Updated.");
 }
 
 // ==========================
@@ -223,7 +234,6 @@ async function performRename(fileInfo, newId, dir, overrideTabs = null) {
 		}
 	}
 
-	// Update wikilinks in all files
 	const searchDir = getNoteDir();
 	const allMdPaths = getAllMdFiles(searchDir);
 	const escapedOldId = fileInfo.idPath.replace(/\./g, '\\.');
@@ -272,7 +282,9 @@ async function createNewFile(spec, parentInfo = null) {
 		nextId = String(maxId + 1).padStart(4, '0');
 	}
 
-	const name = await vscode.window.showInputBox({ prompt: `Description for ${spec.prefix}-${nextId}` });
+	const name = await vscode.window.showInputBox({
+		prompt: `[${spec.icon} ${spec.name}] - Description for ${spec.prefix}-${nextId}`
+	});
 	if (!name) return;
 
 	const fullPath = path.join(targetDir, `${spec.prefix}-${nextId}${spec.separator}${name}.md`);
@@ -281,7 +293,42 @@ async function createNewFile(spec, parentInfo = null) {
 
 	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(fullPath));
 	await vscode.window.showTextDocument(doc, { preview: false });
-	runUpdate(); // Run update to link parent/siblings
+	runUpdate();
+}
+
+async function handleCopyAction(prefixFilter = null) {
+	const noteDir = getNoteDir();
+	if (!noteDir) return;
+
+	const files = getAllMdFiles(noteDir);
+	const openFiles = new Set(vscode.window.tabGroups.all.flatMap(g => g.tabs).map(t => t.input?.uri?.fsPath?.toLowerCase()));
+
+	let items = [];
+	for (const filePath of files) {
+		const info = parseFile(path.basename(filePath));
+		if (!info || (prefixFilter && info.prefix !== prefixFilter)) continue;
+
+		const yaml = getYaml(fs.readFileSync(filePath, 'utf8'));
+		items.push({
+			label: `${TYPE_ICONS[info.prefix] || ""}${yaml.completed ? ICON_DONE : ICON_TODO}${openFiles.has(filePath.toLowerCase()) ? ICON_OPEN : ICON_CLOSED} ${info.slug || info.idPath}`,
+			description: `${info.prefix}-${info.idPath}`,
+			fullPath: filePath
+		});
+	}
+
+	if (items.length === 0) {
+		vscode.window.showInformationMessage(`No files found for type: ${prefixFilter || 'All'}`);
+		return;
+	}
+
+	items.sort((a, b) => b.label.localeCompare(a.label)); // Sort reverse by label for visibility
+
+	const pick = await vscode.window.showQuickPick(items, { placeHolder: "Select a file to copy its Wikilink" });
+	if (pick) {
+		const link = `[[${path.basename(pick.fullPath, '.md')}]]`;
+		vscode.env.clipboard.writeText(link);
+		vscode.window.showInformationMessage(`Copied: ${link}`);
+	}
 }
 
 async function moveItem(dir) {
@@ -297,11 +344,7 @@ async function moveItem(dir) {
 		.sort((a, b) => a.idPath.localeCompare(b.idPath, undefined, { numeric: true }));
 
 	const idx = siblings.findIndex(s => s.fullName === info.fullName);
-	let targetIdx = -1;
-	if (dir === 'up') targetIdx = idx - 1;
-	if (dir === 'down') targetIdx = idx + 1;
-	if (dir === 'home') targetIdx = 0;
-	if (dir === 'end') targetIdx = siblings.length - 1;
+	let targetIdx = (dir === 'up') ? idx - 1 : (dir === 'down') ? idx + 1 : (dir === 'home') ? 0 : siblings.length - 1;
 
 	if (targetIdx < 0 || targetIdx >= siblings.length || targetIdx === idx) return;
 
@@ -312,8 +355,7 @@ async function moveItem(dir) {
 	await performRename(target, oldId, folder);
 	const tempInfo = parseFile(`${info.prefix}-${tempId}${info.slug ? '-' + info.slug : ""}.md`);
 	if (tempInfo) await performRename(tempInfo, targetId, folder, currentFileTabs);
-
-	runUpdate(); // Final hierarchy sync
+	runUpdate();
 }
 
 // ==========================
@@ -321,19 +363,27 @@ async function moveItem(dir) {
 // ==========================
 
 function activate(context) {
-	const cmds = [
-		['wtd.newFeature', () => createNewFile(SPECS[0])],
-		['wtd.newSpec', () => createNewFile(SPECS[1])],
-		['wtd.newDoc', () => createNewFile(SPECS[2])],
-		['wtd.newTask', () => createNewFile(SPECS[3])],
+	// Register Individual New/Copy commands for all 26 specs
+	SPECS.forEach(spec => {
+		context.subscriptions.push(vscode.commands.registerCommand(`wtd.new${spec.name}`, () => createNewFile(spec)));
+		context.subscriptions.push(vscode.commands.registerCommand(`wtd.copy${spec.name}`, () => handleCopyAction(spec.prefix)));
+	});
+
+	// Utility Commands
+	const utilityCmds = [
+		['wtd.newPick', async () => {
+			const pick = await vscode.window.showQuickPick(SPECS.map(s => ({ label: `${s.icon} ${s.name}`, description: s.desc, spec: s })), { placeHolder: "Pick a category to create" });
+			if (pick) createNewFile(pick.spec);
+		}],
+		['wtd.copyPick', async () => {
+			const pick = await vscode.window.showQuickPick(SPECS.map(s => ({ label: `${s.icon} ${s.name}`, description: s.desc, spec: s })), { placeHolder: "Pick a category to list links" });
+			if (pick) handleCopyAction(pick.spec.prefix);
+		}],
 		['wtd.newAnother', async () => {
 			const ed = vscode.window.activeTextEditor;
 			const info = ed ? parseFile(path.basename(ed.document.uri.fsPath)) : null;
 			if (info && !info.isIndex) createNewFile(info.spec);
-			else {
-				const pick = await vscode.window.showQuickPick(SPECS.map(s => ({ label: s.description, spec: s })));
-				if (pick) createNewFile(pick.spec);
-			}
+			else vscode.commands.executeCommand('wtd.newPick');
 		}],
 		['wtd.newSubitem', async () => {
 			const ed = vscode.window.activeTextEditor;
@@ -347,7 +397,7 @@ function activate(context) {
 		['wtd.update', () => runUpdate()]
 	];
 
-	cmds.forEach(([id, fn]) => context.subscriptions.push(vscode.commands.registerCommand(id, fn)));
+	utilityCmds.forEach(([id, fn]) => context.subscriptions.push(vscode.commands.registerCommand(id, fn)));
 }
 
 exports.activate = activate;

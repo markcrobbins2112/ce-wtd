@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.21",
+	"version": "0.0.23",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -43,16 +43,6 @@
 		"onStartupFinished"
 	],
 	"contributes": {
-		"configuration": {
-			"title": "WTD",
-			"properties": {
-				"wtd.noteFolder": {
-					"type": "string",
-					"default": "notes",
-					"description": "The root folder where your WTD markdown notes are stored."
-				}
-			}
-		},
 		"commands": [
 			{
 				"command": "wtd.types",
@@ -60,139 +50,136 @@
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.associates",
-				"title": "WTD: 😎 Associates",
+				"command": "wtd.cycleNext",
+				"title": "WTD: Cycle Mode Forward",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.bugs",
-				"title": "WTD: 🐞 Bugs",
+				"command": "wtd.cyclePrev",
+				"title": "WTD: Cycle Mode Backward",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.classes",
-				"title": "WTD: 🏫 Classes",
+				"command": "wtd.cycleHome",
+				"title": "WTD: Mode Home",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.docs",
-				"title": "WTD: 📝 Docs",
+				"command": "wtd.cycleEnd",
+				"title": "WTD: Mode End",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.epics",
-				"title": "WTD: ⚜️ Epics",
+				"command": "wtd.modeNew",
+				"title": "WTD: Mode New",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.features",
-				"title": "WTD: 🍿 Features",
+				"command": "wtd.modeOpen",
+				"title": "WTD: Mode Open",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.givens",
-				"title": "WTD: 🧊 Givens",
+				"command": "wtd.modeCopy",
+				"title": "WTD: Mode Copy",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.hacks",
-				"title": "WTD: 🪓 Hacks",
+				"command": "wtd.modeInject",
+				"title": "WTD: Mode Inject",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.instructions",
-				"title": "WTD: ✨ Instructions",
+				"command": "wtd.modeDone",
+				"title": "WTD: Mode Done",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.jobs",
-				"title": "WTD: 🏃‍♂️ Jobs",
+				"command": "wtd.modeUndone",
+				"title": "WTD: Mode Undone",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.keys",
-				"title": "WTD: ⌨️ Keys",
+				"command": "wtd.modeRetitle",
+				"title": "WTD: Mode Retitle",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.libraries",
-				"title": "WTD: 📚 Libraries",
+				"command": "wtd.selSingle",
+				"title": "WTD: Selection Single",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modules",
-				"title": "WTD: 💠 Modules",
+				"command": "wtd.selMulti",
+				"title": "WTD: Selection Multi",
 				"category": "WTD"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "wtd.cycleNext",
+				"key": "alt+right",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.next",
-				"title": "WTD: 🚀 Next",
-				"category": "WTD"
+				"command": "wtd.cyclePrev",
+				"key": "alt+left",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.objects",
-				"title": "WTD: 🔰 Objects",
-				"category": "WTD"
+				"command": "wtd.cycleHome",
+				"key": "alt+home",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.products",
-				"title": "WTD: 📦 Products",
-				"category": "WTD"
+				"command": "wtd.cycleEnd",
+				"key": "alt+end",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.queries",
-				"title": "WTD: ❓ Queries",
-				"category": "WTD"
+				"command": "wtd.modeNew",
+				"key": "alt+n",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.repo",
-				"title": "WTD: 🤹‍♂️ Repo",
-				"category": "WTD"
+				"command": "wtd.modeOpen",
+				"key": "alt+o",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.specs",
-				"title": "WTD: 🔬 Specs",
-				"category": "WTD"
+				"command": "wtd.modeCopy",
+				"key": "alt+c",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.tasks",
-				"title": "WTD: 🔨 Tasks",
-				"category": "WTD"
+				"command": "wtd.modeInject",
+				"key": "alt+i",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.usecases",
-				"title": "WTD: 🛤️ Usecases",
-				"category": "WTD"
+				"command": "wtd.modeDone",
+				"key": "alt+d",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.versions",
-				"title": "WTD: 📇 Versions",
-				"category": "WTD"
+				"command": "wtd.modeUndone",
+				"key": "alt+u",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.workspaces",
-				"title": "WTD: 📐 Workspaces",
-				"category": "WTD"
+				"command": "wtd.modeRetitle",
+				"key": "alt+r",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.xtensions",
-				"title": "WTD: 🧩 Xtensions",
-				"category": "WTD"
+				"command": "wtd.selSingle",
+				"key": "alt+1",
+				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.why",
-				"title": "WTD: ⛎ Why",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.zone",
-				"title": "WTD: 🏈 Zone",
-				"category": "WTD"
-			},
-			{
-				"command": "wtd.update",
-				"title": "WTD: 🔄 Update All Hierarchies",
-				"category": "WTD"
+				"command": "wtd.selMulti",
+				"key": "alt+2",
+				"when": "wtdPickerVisible"
 			}
 		]
 	},

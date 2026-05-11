@@ -5,8 +5,8 @@ const fs = require('fs');
 // ==========================
 // CONFIGURATION & SPECS
 // ==========================
-const MODES = ['Open', 'New', 'Copy', 'Inject'];
-const MODE_ICONS = { Open: '📖', New: '✨', Copy: '📋', Inject: '💉' };
+const MODES = ['Open', 'New', 'Copy', 'Inject', 'Retitle'];
+const MODE_ICONS = { Open: '📖', New: '✨', Copy: '📋', Inject: '💉', Retitle: '🖋️' };
 
 const SPECS = [
 	{ prefix: 'A', name: 'Associates', icon: '😎', desc: 'Contacts, Owners, Managers' },
@@ -35,11 +35,7 @@ const SPECS = [
 	{ prefix: 'X', name: 'Xtensions', icon: '🧩', desc: 'Extensions' },
 	{ prefix: 'Y', name: 'Why', icon: '⛎', desc: 'Human Questions' },
 	{ prefix: 'Z', name: 'Zone', icon: '🏈', desc: 'Divisions' }
-].map(s => ({
-	...s,
-	folder: s.name.toLowerCase(),
-	separator: '-'
-}));
+].map(s => ({ ...s, folder: s.name.toLowerCase(), separator: '-' }));
 
 const ICON_DONE = "✅";
 const ICON_TODO = "☑️";
@@ -78,12 +74,7 @@ function formatBytes(bytes) {
 }
 
 function slugify(text) {
-	return text.toString().toLowerCase()
-		.replace(/\s+/g, '-')
-		.replace(/[^\w\-]+/g, '')
-		.replace(/\-\-+/g, '-')
-		.replace(/^-+/, '')
-		.replace(/-+$/, '');
+	return text.toString().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-').replace(/^-+/, '').replace(/-+$/, '');
 }
 
 function parseFile(fileName) {
@@ -112,8 +103,50 @@ function writePreserveMtime(filePath, content) {
 }
 
 // ==========================
-// HIERARCHY
+// HIERARCHY & RENAMING
 // ==========================
+
+async function performRename(fileInfo, newId, dir, overrideTabs = null) {
+	const oldPath = path.join(dir, fileInfo.fullName + ".md");
+	const slugPart = fileInfo.slug ? `-${fileInfo.slug}` : "";
+	const newFileName = `${fileInfo.prefix}-${newId}${slugPart}.md`;
+	const newPath = path.join(dir, newFileName);
+	if (oldPath === newPath) return [];
+
+	const oldUriStr = vscode.Uri.file(oldPath).toString();
+	const tabsToReopen = overrideTabs || [];
+	if (!overrideTabs) {
+		for (const group of vscode.window.tabGroups.all) {
+			for (const tab of group.tabs) {
+				if (tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === oldUriStr) {
+					tabsToReopen.push({ viewColumn: group.viewColumn, isPinned: tab.isPinned });
+					await vscode.window.tabGroups.close(tab);
+				}
+			}
+		}
+	}
+	if (fs.existsSync(oldPath)) fs.renameSync(oldPath, newPath);
+	if (!newId.includes('999999')) {
+		for (const t of tabsToReopen) {
+			const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(newPath));
+			await vscode.window.showTextDocument(doc, { viewColumn: t.viewColumn, preview: false });
+		}
+	}
+	// Global Link Sync
+	const searchDir = getNoteDir();
+	const allMdPaths = getAllMdFiles(searchDir);
+	const escapedOldId = (fileInfo.prefix + "-" + fileInfo.idPath).replace(/\./g, '\\.');
+	const regex = new RegExp(`\\[\\[${escapedOldId}(?=[\\-|\\|\\.\\]\\]])`, 'g');
+	for (const filePath of allMdPaths) {
+		if (filePath === newPath) continue;
+		const original = fs.readFileSync(filePath, 'utf8');
+		if (original.includes(`[[${fileInfo.prefix}-${fileInfo.idPath}`)) {
+			const updated = original.replace(regex, `[[${fileInfo.prefix}-${newId}`);
+			if (updated !== original) writePreserveMtime(filePath, updated);
+		}
+	}
+	return tabsToReopen;
+}
 
 function updateSection(content, header, targetLinks) {
 	const headerRegex = new RegExp(`(^# ${header}\\s*)([\\s\\S]*?)(?=\\n# |$)`, 'm');
@@ -164,18 +197,13 @@ async function runUpdate() {
 }
 
 // ==========================
-// CORE PICKER LOGIC
+// PICKER LOGIC
 // ==========================
 
 async function showMainMenu(context) {
 	const noteDir = getNoteDir();
 	const allFiles = noteDir ? getAllMdFiles(noteDir) : [];
-
-	const statsMap = SPECS.reduce((acc, s) => {
-		acc[s.prefix] = { total: 0, done: 0, todo: 0 };
-		return acc;
-	}, {});
-
+	const statsMap = SPECS.reduce((acc, s) => { acc[s.prefix] = { total: 0, done: 0, todo: 0 }; return acc; }, {});
 	allFiles.forEach(f => {
 		const info = parseFile(path.basename(f));
 		if (info && statsMap[info.prefix]) {
@@ -184,23 +212,16 @@ async function showMainMenu(context) {
 			yaml.completed ? statsMap[info.prefix].done++ : statsMap[info.prefix].todo++;
 		}
 	});
-
 	const items = [];
 	SPECS.forEach(s => {
 		const stats = statsMap[s.prefix];
 		if (stats.total > 0) {
 			items.push({ label: `${s.prefix} ${s.name} (${stats.total})`, kind: vscode.QuickPickItemKind.Separator });
-			items.push({
-				label: `${s.icon} ${s.name}`,
-				description: s.desc,
-				detail: `${ICON_DONE}${stats.done}  ${ICON_TODO}${stats.todo}`,
-				spec: s
-			});
+			items.push({ label: `${s.icon} ${s.name}`, description: s.desc, detail: `${ICON_DONE}${stats.done}  ${ICON_TODO}${stats.todo}`, spec: s });
 		} else {
 			items.push({ label: `${s.icon} ${s.name}`, description: s.desc, spec: s });
 		}
 	});
-
 	const selection = await vscode.window.showQuickPick(items, { placeHolder: "Select a Category" });
 	if (selection && selection.spec) showTypePicker(selection.spec, context);
 }
@@ -208,70 +229,49 @@ async function showMainMenu(context) {
 async function showTypePicker(spec, context) {
 	const noteDir = getNoteDir();
 	if (!noteDir) return;
-
 	let currentMode = context.workspaceState.get('currentMode', 'Open');
 	const quickPick = vscode.window.createQuickPick();
 
 	const buildItems = (userInput = "") => {
 		const files = getAllMdFiles(noteDir);
 		const items = [];
+		const targetSlug = slugify(userInput);
 
 		// 1. Mode Switcher
-		items.push({
-			label: `$(sync) MODE: ${currentMode.toUpperCase()} ${MODE_ICONS[currentMode]}`,
-			description: `Click to cycle mode`,
-			isModeSwitcher: true,
-			alwaysShow: true
-		});
+		items.push({ label: `$(sync) MODE: ${currentMode.toUpperCase()} ${MODE_ICONS[currentMode]}`, description: `Click to cycle mode`, isModeSwitcher: true, alwaysShow: true });
 
-		// 2. Dynamic New Action
-		if (currentMode === 'New') {
-			const displayInput = userInput.trim() || "...";
-			items.push({
-				label: `$(plus) Create New ${spec.name}: "${displayInput}"`,
-				description: spec.desc,
-				isNewAction: true,
-				alwaysShow: true,
-				userInput: userInput.trim()
-			});
-		}
-
-		// 3. File list (Filtered by Category + Sorted by MTime Desc)
+		// 2. Category files (Sorted by MTime)
 		let typeFiles = files.filter(f => {
 			const info = parseFile(path.basename(f));
 			return info && info.prefix === spec.prefix;
-		}).map(f => ({ path: f, mtime: fs.statSync(f).mtime.getTime() }))
-			.sort((a, b) => b.mtime - a.mtime);
+		}).map(f => ({ path: f, info: parseFile(path.basename(f)), mtime: fs.statSync(f).mtime.getTime() })).sort((a, b) => b.mtime - a.mtime);
+
+		const collision = targetSlug && typeFiles.find(f => f.info.slug === targetSlug);
+
+		// 3. New / Retitle Action (Hidden if collision)
+		if (!collision && userInput.trim()) {
+			if (currentMode === 'New') {
+				items.push({ label: `$(plus) Create New ${spec.name}: "${userInput.trim()}"`, isNewAction: true, alwaysShow: true, userInput: userInput.trim() });
+			} else if (currentMode === 'Retitle') {
+				items.push({ label: `$(edit) Retitle Item to: "${userInput.trim()}"`, isRetitleAction: true, alwaysShow: true, userInput: userInput.trim() });
+			}
+		}
 
 		const totalSize = typeFiles.reduce((acc, f) => acc + fs.statSync(f.path).size, 0);
 		items.push({ label: `Files (${formatBytes(totalSize)})`, kind: vscode.QuickPickItemKind.Separator });
 
 		typeFiles.forEach(fObj => {
-			const info = parseFile(path.basename(fObj.path));
 			const yaml = getYaml(fs.readFileSync(fObj.path, 'utf8'));
-			const statusIcon = yaml.completed ? ICON_DONE : ICON_TODO;
-			const displayTitle = yaml.title || info.slug || info.idPath;
-
-			items.push({
-				label: `${spec.icon}${statusIcon} ${displayTitle}`,
-				description: "",
-				detail: yaml.tags || "",
-				fullPath: fObj.path,
-				isFile: true
-			});
+			const displayTitle = yaml.title || fObj.info.slug || fObj.info.idPath;
+			items.push({ label: `${spec.icon}${yaml.completed ? ICON_DONE : ICON_TODO} ${displayTitle}`, detail: yaml.tags || "", fullPath: fObj.path, isFile: true, info: fObj.info });
 		});
-
 		return items;
 	};
 
 	quickPick.items = buildItems();
-	quickPick.placeholder = `[${spec.icon} ${spec.name}] Mode: ${currentMode} - Type to name new item...`;
+	quickPick.placeholder = `[${spec.icon} ${spec.name}] Mode: ${currentMode}`;
 	quickPick.ignoreFocusOut = true;
-
-	// Update list dynamically when user types
-	quickPick.onDidChangeValue(value => {
-		quickPick.items = buildItems(value);
-	});
+	quickPick.onDidChangeValue(value => { quickPick.items = buildItems(value); });
 
 	quickPick.onDidAccept(async () => {
 		const selection = quickPick.selectedItems[0];
@@ -287,18 +287,11 @@ async function showTypePicker(spec, context) {
 		}
 
 		if (selection.isNewAction) {
-			if (!selection.userInput) {
-				vscode.window.showErrorMessage("Please type a name in the search bar first.");
-				return;
-			}
 			await createNewFile(spec, selection.userInput);
 			quickPick.hide();
-			return;
-		}
-
-		if (selection.isFile) {
+		} else if (selection.isFile) {
 			const link = `[[${path.basename(selection.fullPath, '.md')}]]`;
-			if (currentMode === 'Open') {
+			if (currentMode === 'Open' || (currentMode === 'New' && slugify(quickPick.value) === selection.info.slug)) {
 				const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(selection.fullPath));
 				await vscode.window.showTextDocument(doc, { preview: false });
 			} else if (currentMode === 'Copy') {
@@ -307,19 +300,20 @@ async function showTypePicker(spec, context) {
 				const editor = vscode.window.activeTextEditor;
 				if (editor) editor.edit(e => e.insert(editor.selection.active, link));
 			} else if (currentMode === 'New') {
-				if (!quickPick.value.trim()) {
-					vscode.window.showErrorMessage("Type a name in the search bar to create a sub-item.");
-					return;
-				}
-				const info = parseFile(path.basename(selection.fullPath));
-				await createNewFile(spec, quickPick.value.trim(), info);
+				await createNewFile(spec, quickPick.value.trim(), selection.info);
+			} else if (currentMode === 'Retitle') {
+				if (!quickPick.value.trim()) return;
+				await retitleFile(selection.fullPath, selection.info, quickPick.value.trim());
 			}
 			quickPick.hide();
 		}
 	});
-
 	quickPick.show();
 }
+
+// ==========================
+// FILE OPERATIONS
+// ==========================
 
 async function createNewFile(spec, rawName, parentInfo = null) {
 	const noteDir = getNoteDir();
@@ -354,16 +348,29 @@ async function createNewFile(spec, rawName, parentInfo = null) {
 	const fullPath = path.join(targetDir, fileName);
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 	const content = `---\ntitle: ${rawName}\ncreated: ${now}\nupdated: ${now}\ntags: \n---\n# Children\n# Siblings\n# Parent`;
-
 	fs.writeFileSync(fullPath, content);
 	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(fullPath));
 	await vscode.window.showTextDocument(doc, { preview: false });
 	runUpdate();
 }
 
-// ==========================
-// ACTIVATION
-// ==========================
+async function retitleFile(fullPath, info, newTitle) {
+	let content = fs.readFileSync(fullPath, 'utf8');
+	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+
+	// Update YAML title and updated date
+	content = content.replace(/^title: .*/m, `title: ${newTitle}`);
+	content = content.replace(/^updated: .*/m, `updated: ${now}`);
+	fs.writeFileSync(fullPath, content, 'utf8');
+
+	// Physical Rename (via performRename to sync links)
+	const newSlug = slugify(newTitle);
+	const dir = path.dirname(fullPath);
+	const updatedInfo = { ...info, slug: newSlug };
+	await performRename(info, info.idPath, dir); // This handles the slug change too
+	runUpdate();
+	vscode.window.showInformationMessage(`Item retitled to "${newTitle}"`);
+}
 
 function activate(context) {
 	context.subscriptions.push(vscode.commands.registerCommand('wtd.types', () => showMainMenu(context)));

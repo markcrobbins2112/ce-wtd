@@ -138,9 +138,9 @@ function parseFile(fileName) {
 		if (m) slug = m[3];
 	} else {
 		// Example: A-0001,A-0001-test-slug
-		// Slug is at the end of last part.
-		const dMatch = last.match(/-([^-]*)$/);
-		if (dMatch) slug = dMatch[1];
+		// Slug is everything after the lead ID in the last part.
+		const dMatch = last.match(/^([A-Z]-[\d.]+)-(.*)$/);
+		if (dMatch) slug = dMatch[2];
 	}
 
 	return {
@@ -182,6 +182,50 @@ function getFileStats(filePath) {
 		created: yaml.created || 'N/A',
 		completed: !!yaml.completed
 	};
+}
+
+function getFileItemDetail(info, stats, allFiles, openPaths) {
+	const children = allFiles.filter(cf => {
+		const cInfo = parseFile(path.basename(cf));
+		return cInfo && cInfo.hierarchy.length === info.hierarchy.length + 1 && cInfo.hierarchy.includes(info.hierarchy[0]);
+	});
+	const childData = children.map(cf => {
+		const cInfo = parseFile(path.basename(cf));
+		return {
+			stats: getFileStats(cf),
+			prefix: cInfo.prefix,
+			isOpen: openPaths.has(cf)
+		};
+	});
+	const cDone = childData.filter(cd => cd.stats.completed).length;
+	const typeStats = {};
+	childData.forEach(cd => {
+		if (!typeStats[cd.prefix]) {
+			typeStats[cd.prefix] = { total: 0, done: 0, todo: 0, open: 0 };
+		}
+		typeStats[cd.prefix].total++;
+		if (cd.stats.completed) typeStats[cd.prefix].done++;
+		else typeStats[cd.prefix].todo++;
+		if (cd.isOpen) typeStats[cd.prefix].open++;
+	});
+
+	const typeIcons = Object.entries(typeStats).map(([p, s]) => {
+		const spec = SPECS.find(sp => sp.prefix === p);
+		const icon = spec ? spec.icon : p;
+		let text = `${icon}${s.total}/${s.done}/${s.todo}`;
+		if (s.open > 0) text += `/${s.open}`;
+		return text;
+	}).join(" ");
+
+	let gaugeText = "";
+	if (children.length > 0) {
+		const pct = Math.round((cDone / children.length) * 100);
+		const filled = Math.floor(pct / 10);
+		const gauge = "🔲".repeat(filled) + "◼️".repeat(10 - filled);
+		gaugeText = ` Children: ${children.length} ${typeIcons} ${gauge} ${pct}%`;
+	}
+
+	return `${stats.updated} | ${stats.created}${gaugeText}`;
 }
 
 // ==========================
@@ -231,7 +275,7 @@ async function showMainMenu(context) {
 	}
 }
 
-async function showTypePicker(spec, context, openPaths, isAllMode) {
+async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) { return; }
 	setWtdContext(true);
@@ -275,13 +319,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 		}).map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
-			const children = allFiles.filter(cf => {
-				const cInfo = parseFile(path.basename(cf));
-				return cInfo && cInfo.hierarchy.length > info.hierarchy.length && cInfo.hierarchy[cInfo.hierarchy.length - info.hierarchy.length] === info.hierarchy[0];
-			});
-			const childData = children.map(cf => { return getFileStats(cf); });
-			const cDone = childData.filter(cd => { return cd.completed; }).length;
-			return { path: f, info, stats, childStats: { total: children.length, done: cDone, todo: children.length - cDone } };
+			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, openPaths) };
 		}).sort((a, b) => { return b.stats.mtime - a.stats.mtime; });
 
 		// Logic for Create/Retitle
@@ -298,17 +336,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 			if (mode === 'Done' && f.stats.completed) { return; }
 			if (mode === 'Undone' && !f.stats.completed) { return; }
 
-			const fileSpec = f.info.spec || spec;
-			if (f.childStats.total > 0) {
-				items.push({ label: `${f.childStats.total} ${ICON_DONE}${f.childStats.done} ${ICON_TODO}${f.childStats.todo} ${fileSpec.name} ${fileSpec.icon}`, kind: vscode.QuickPickItemKind.Separator });
-			} else {
-				items.push({ label: `${fileSpec.name} ${fileSpec.icon}`, kind: vscode.QuickPickItemKind.Separator });
-			}
-
 			items.push({
 				label: `${f.stats.completed ? ICON_DONE : ICON_TODO}${openPaths.has(f.path) ? ICON_OPEN : ICON_CLOSED} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
 				description: f.stats.yaml.description || "",
-				detail: `${f.stats.updated} | ${f.stats.created}`,
+				detail: f.detail,
 				fullPath: f.path,
 				info: f.info,
 				isFile: true,
@@ -318,8 +349,19 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 
 		quickPick.canSelectMany = multiSelect && isMultiSupported;
 		quickPick.items = items;
+
+		if (initialFocusInfo) {
+			const focusItem = items.find(i => i.isFile && i.info.fullName === initialFocusInfo.fullName);
+			if (focusItem) {
+				quickPick.activeItems = [focusItem];
+				initialFocusInfo = null; // Clear after use
+				return;
+			}
+		}
+
 		if (focusFirst && items.length > 2) { quickPick.activeItems = [items[2]]; }
 	};
+
 
 	quickPick.onDidChangeValue(() => { refresh(); });
 	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
@@ -379,9 +421,19 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 
 async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	setWtdContext(true);
+	const noteDir = getNoteDir();
 	const items = [];
 	items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator });
-	items.push({ label: "", description: `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`, isParent: true });
+
+	const parentStats = getFileStats(path.join(noteDir, parentInfo.spec.folder, parentInfo.fullName));
+	const parentLabel = `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`;
+	items.push({
+		label: "",
+		description: parentLabel,
+		detail: `${parentStats.updated} | ${parentStats.created}`,
+		isParent: true,
+		alwaysShow: true
+	});
 
 	SPECS.forEach(s => {
 		items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
@@ -394,10 +446,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths) {
 
 	if (pick) {
 		if (pick.isParent) {
-			// go back logic? The user said "if top item in subitem mode is active and item is accepted then go back and select the item"
-			// Actually this function is showSubitemTypePicker.
-			// If pick parent here, we should probably go back to the main type picker?
-			showTypePicker(parentInfo.spec, context, openPaths, false);
+			showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
 		} else {
 			showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
 		}
@@ -416,17 +465,29 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		const items = [];
 		const userInput = quickPick.value.trim();
 
+		items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator });
+		const parentStats = getFileStats(path.join(noteDir, parentInfo.spec.folder, parentInfo.fullName));
+		const parentLabel = `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`;
+		items.push({
+			label: "",
+			description: parentLabel,
+			detail: `${parentStats.updated} | ${parentStats.created}`,
+			isParent: true,
+			alwaysShow: true
+		});
+
 		if (userInput && spec) {
 			items.push({ label: `$(plus) Create Subitem: "${userInput}"`, isCreateAction: true, val: userInput, alwaysShow: true });
 		}
 
-		items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: "", description: `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`, isParent: true });
-
 		const children = allFiles.filter(f => {
 			const info = parseFile(path.basename(f));
 			return info && info.hierarchy.length > parentInfo.hierarchy.length && info.hierarchy.includes(parentInfo.hierarchy[0]);
-		}).map(f => ({ path: f, info: parseFile(path.basename(f)), stats: getFileStats(f) }));
+		}).map(f => {
+			const info = parseFile(path.basename(f));
+			const stats = getFileStats(f);
+			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, openPaths) };
+		});
 
 		const typeChildren = spec ? children.filter(c => c.info.prefix === spec.prefix) : [];
 		const otherChildren = spec ? children.filter(c => c.info.prefix !== spec.prefix) : children;
@@ -434,7 +495,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		if (typeChildren.length > 0) {
 			items.push({ label: `Child Items of ${spec.name}`, kind: vscode.QuickPickItemKind.Separator });
 			typeChildren.forEach(c => {
-				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, fullPath: c.path, isFile: true, info: c.info });
+				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, detail: c.detail, fullPath: c.path, isFile: true, info: c.info });
 			});
 		}
 
@@ -442,7 +503,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			items.push({ label: spec ? "Child Items of All Types" : "All Subitems", kind: vscode.QuickPickItemKind.Separator });
 			otherChildren.forEach(c => {
 				const cSpec = c.info.spec;
-				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${cSpec.icon} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, fullPath: c.path, isFile: true, info: c.info });
+				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${cSpec.icon} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, detail: c.detail, fullPath: c.path, isFile: true, info: c.info });
 			});
 		}
 
@@ -470,7 +531,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			}
 		} else if (selected.isParent) {
 			quickPick.hide();
-			showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false);
+			showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
 		}
 	});
 
@@ -543,14 +604,33 @@ async function createNewFile(spec, name, parent = null) {
 
 	let fn = `${spec.prefix}-${id}`;
 	if (parent) {
-		fn = `${fn},${parent.fullName.replace('.md', '')}-${slug}`;
+		const idHierarchy = parent.hierarchy.map(p => {
+			const m = p.match(/^([A-Z]-[\d.]+)/);
+			return m ? m[1] : p;
+		});
+
+		let finalSlug = slug;
+		if (parent.slug && slug.startsWith(parent.slug + '-')) {
+			finalSlug = slug.substring(parent.slug.length + 1);
+		}
+		const accumulatedSlug = parent.slug ? `${parent.slug}-${finalSlug}` : finalSlug;
+		fn = `${fn},${idHierarchy.join(',')}-${accumulatedSlug}`;
 	} else {
 		fn = `${fn}-${slug}`;
 	}
 
 	const fp = path.join(dir, `${fn}.md`);
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-	fs.writeFileSync(fp, `---\ntitle: ${name}\ndescription: \ncreated: ${now}\nupdated: ${now}\ntags: \n---\n# Children\n# Siblings\n# Parent`);
+
+	const templateDir = path.join(noteDir, 'templates');
+	const templatePath = path.join(templateDir, `${spec.prefix}.md`);
+	let body = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : "# Children\n# Siblings\n# Parent";
+
+	// Inject fields if missing or just prepend
+	const frontmatter = `---\ntitle: ${name}\ndescription: \ncreated: ${now}\nupdated: ${now}\ntags: \n---`;
+	const content = body.startsWith('---') ? body.replace(/^---[\s\S]*?---/, frontmatter) : `${frontmatter}\n${body}`;
+
+	fs.writeFileSync(fp, content);
 	vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(fp)));
 }
 

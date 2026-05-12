@@ -52,6 +52,18 @@ where percentage guage is 10 emoji representing progress where the two icons use
 ◼️🔲
 followed by {percentage}%
 
+phase 1c:
+Visuals: A 10-unit visual gauge using 🔲 for completed and ◼️ for todo items.
+Icon Breakdown: Shows exactly how many children of each type exist (e.g., 😎1 🐞2).
+- want this to be 😎{count}/{completed}/{todo}{if open: /{count}} 🐞{count}/{completed}/{todo}{if open: /{count}}
+
+phase 1d v0.0.35:
+in a file item, details should be the two dates that are coded, followed by (if any children)
+Children: {count} {for each child item of type: {child type icon} {count}} {percentage guage}
+where percentage guage is 10 emoji representing progress where the two icons used is:
+◼️🔲
+followed by {percentage}%
+
 
 
 phase 2:

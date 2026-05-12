@@ -127,13 +127,26 @@ function slugify(text) {
 function parseFile(fileName) {
 	const clean = fileName.replace(".md", "");
 	const parts = clean.split(",");
-	const leaf = parts[0];
-	const match = leaf.match(/^([A-Z])-([\d.]+)(?:-(.*))?$/);
+	const first = parts[0];
+	const last = parts[parts.length - 1];
+	const match = first.match(/^([A-Z])-([\d.]+)/);
 	if (!match) { return null; }
+
+	let slug = "";
+	if (parts.length === 1) {
+		const m = first.match(/^([A-Z])-([\d.]+)-(.*)$/);
+		if (m) slug = m[3];
+	} else {
+		// Example: A-0001,A-0001-test-slug
+		// Slug is at the end of last part.
+		const dMatch = last.match(/-([^-]*)$/);
+		if (dMatch) slug = dMatch[1];
+	}
+
 	return {
 		prefix: match[1],
 		idPath: match[2],
-		slug: (match[3] || ""),
+		slug: slug,
 		fullName: fileName,
 		hierarchy: parts,
 		spec: SPECS.find(s => { return s.prefix === match[1]; })
@@ -249,7 +262,16 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 		// Filter files
 		let typeFiles = allFiles.filter(f => {
 			const info = parseFile(path.basename(f));
-			return info && (isAllMode || info.prefix === spec.prefix);
+			if (!info || (!isAllMode && info.prefix !== spec.prefix)) return false;
+
+			if (mode === 'New Subitem') {
+				const children = allFiles.filter(cf => {
+					const cInfo = parseFile(path.basename(cf));
+					return cInfo && cInfo.hierarchy.length > 1 && cInfo.hierarchy.includes(info.hierarchy[0]);
+				});
+				return info.hierarchy.length === 1 && children.length > 0;
+			}
+			return info.hierarchy.length === 1;
 		}).map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
@@ -325,13 +347,16 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 
 		for (const item of selected) {
 			if (!item.isFile) { continue; }
-			if (mode === 'Open' || (mode === 'New' && slugify(quickPick.value) === item.info.slug)) {
+			if ((mode === 'Open' || (mode === 'New' && slugify(quickPick.value) === item.info.slug))) {
 				await toggleStatus(item.fullPath, !item.isCompleted);
 				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(item.fullPath)));
 				quickPick.hide();
 			} else if (mode === 'New' && quickPick.value === '') {
-				quickPick.hide();
+				quickPick.updateState('New Subitem');
 				showSubitemTypePicker(item.info, context, openPaths);
+				return;
+			} else if (mode === 'New Subitem') {
+				showSubitemNamePicker(null, item.info, context, openPaths);
 				return;
 			} else if (mode === 'Copy') {
 				vscode.env.clipboard.writeText(`[[${path.basename(item.fullPath, '.md')}]]`);
@@ -354,14 +379,28 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 
 async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	setWtdContext(true);
-	const items = SPECS.map(s => ({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s }));
+	const items = [];
+	items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator });
+	items.push({ label: "", description: `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`, isParent: true });
+
+	SPECS.forEach(s => {
+		items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
+	});
+
 	const pick = await vscode.window.showQuickPick(items, {
 		placeHolder: `WTD: Choose Subitem Type for "${parentInfo.slug || parentInfo.idPath}"`,
 		onDidHide: () => { setWtdContext(false); }
 	});
 
 	if (pick) {
-		showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
+		if (pick.isParent) {
+			// go back logic? The user said "if top item in subitem mode is active and item is accepted then go back and select the item"
+			// Actually this function is showSubitemTypePicker.
+			// If pick parent here, we should probably go back to the main type picker?
+			showTypePicker(parentInfo.spec, context, openPaths, false);
+		} else {
+			showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
+		}
 	}
 }
 
@@ -370,40 +409,40 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	const noteDir = getNoteDir();
 	const allFiles = getAllMdFiles(noteDir);
 	const quickPick = vscode.window.createQuickPick();
-	quickPick.placeholder = `Enter Subitem Name of Type ${spec.name}`;
+	quickPick.placeholder = spec ? `Enter Subitem Name of Type ${spec.name}` : `Subitems of "${parentInfo.slug}"`;
 	activePicker = quickPick;
 
 	const refresh = () => {
 		const items = [];
 		const userInput = quickPick.value.trim();
 
-		if (userInput) {
+		if (userInput && spec) {
 			items.push({ label: `$(plus) Create Subitem: "${userInput}"`, isCreateAction: true, val: userInput, alwaysShow: true });
 		}
 
 		items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `$(chevron-right) ${parentInfo.slug || parentInfo.idPath}`, description: "Parent", isParent: true });
+		items.push({ label: "", description: `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`, isParent: true });
 
 		const children = allFiles.filter(f => {
 			const info = parseFile(path.basename(f));
-			return info && info.hierarchy.includes(parentInfo.hierarchy[0]);
+			return info && info.hierarchy.length > parentInfo.hierarchy.length && info.hierarchy.includes(parentInfo.hierarchy[0]);
 		}).map(f => ({ path: f, info: parseFile(path.basename(f)), stats: getFileStats(f) }));
 
-		const typeChildren = children.filter(c => c.info.prefix === spec.prefix);
-		const otherChildren = children.filter(c => c.info.prefix !== spec.prefix);
+		const typeChildren = spec ? children.filter(c => c.info.prefix === spec.prefix) : [];
+		const otherChildren = spec ? children.filter(c => c.info.prefix !== spec.prefix) : children;
 
 		if (typeChildren.length > 0) {
 			items.push({ label: `Child Items of ${spec.name}`, kind: vscode.QuickPickItemKind.Separator });
 			typeChildren.forEach(c => {
-				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, fullPath: c.path, isFile: true });
+				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, fullPath: c.path, isFile: true, info: c.info });
 			});
 		}
 
 		if (otherChildren.length > 0) {
-			items.push({ label: "Child Items of All Types", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: spec ? "Child Items of All Types" : "All Subitems", kind: vscode.QuickPickItemKind.Separator });
 			otherChildren.forEach(c => {
 				const cSpec = c.info.spec;
-				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${cSpec.icon} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, fullPath: c.path, isFile: true });
+				items.push({ label: `${c.stats.completed ? ICON_DONE : ICON_TODO} ${cSpec.icon} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`, description: c.info.idPath, fullPath: c.path, isFile: true, info: c.info });
 			});
 		}
 
@@ -419,8 +458,19 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			await createNewFile(spec, selected.val, parentInfo);
 			quickPick.hide();
 		} else if (selected.isFile) {
-			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)));
+			const m = context.workspaceState.get('wtdMode', 'Open');
+			if (m === 'New') {
+				// Browse children or pick one?
+				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)));
+				quickPick.hide();
+			} else {
+				// Handle other modes for subitems if needed
+				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)));
+				quickPick.hide();
+			}
+		} else if (selected.isParent) {
 			quickPick.hide();
+			showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false);
 		}
 	});
 
@@ -493,7 +543,7 @@ async function createNewFile(spec, name, parent = null) {
 
 	let fn = `${spec.prefix}-${id}`;
 	if (parent) {
-		fn = `${fn},${parent.hierarchy.join(',')}`;
+		fn = `${fn},${parent.fullName.replace('.md', '')}-${slug}`;
 	} else {
 		fn = `${fn}-${slug}`;
 	}

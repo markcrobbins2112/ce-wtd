@@ -36,7 +36,21 @@ when subitem mode is active only items with subitems should be shown
 when subitem mode is active selecting an item shows its subitems and indicates the parent as the top item (unselectable through query)
 if top item in subitem mode is active and item is accepted then go back and select the item
 
+phase 1b:
+when typing in the name of the subitem, show the parent as top item
+show show more info with parent as top item
 
+when creating a subitem the pattern is:
+A-0001-test-one.md
+sub test one sub is created, the result should be
+A-0001,A-0001-test-one-sub.md
+NOT A-0001,A-0001-test-one-test-one-sub.md
+make a root dir 'templates' and populate it with markdown template for each type, be creative
+in the file item, details should be the two dates that are coded, followed by (if any children)
+Children: {count} {for each child item of type {child type icon} {count}} {percentage guage}
+where percentage guage is 10 emoji representing progress where the two icons used is:
+◼️🔲
+followed by {percentage}%
 
 
 

@@ -1,0 +1,47 @@
+
+phase 1:
+subitems:
+each X- item can have subitems
+when Mode is New and an item is accepted and Query is "":
+Mode changes to New Subitem
+List is Types to choose subitem type
+Chosing a type gives another list where
+
+Prompt is Enter Subitem Name of Type
+List is:
+section Parent Item
+Parent Item
+section Child Items of {Type Chosen}
+Child Items
+section Child Items of All Types
+Child Items
+
+Subitems files are Named:
+{subitem type.prefix}-{subitem 0000},{parentitem type.prefix}-{parentitem 0000},... .md
+Subitems files are kept in dir:
+final parent type folder
+
+Subitems 0000 is calculated from parents children
+
+
+
+
+phase 2:
+
+Enable each X- file to have tags
+New tags are kept in tags dir and have a filename format of:
+#{tagslug}.md
+where tagslug is user tagname input slugified, when tag is a subtag then the filename format is
+#{tagslugparent},{tagslugsubtag}...
+when user specifies a tagname of parent.child.grandchild... all nonexisting tags in the chain are created
+#{parent}
+#{parent},{child}
+#{parent},{child},{grandchild}
+
+new command:
+name:tags
+action: bring up a listing:
+section: current document
+tagitems
+section: all tags
+tagitems

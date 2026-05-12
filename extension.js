@@ -10,7 +10,7 @@ const MODES = ['New', 'Open', 'Copy', 'Inject', 'Done', 'Undone', 'Retitle'];
 const MODE_ICONS = { New: '✨', Open: '📖', Copy: '📋', Inject: '💉', Done: '✅', Undone: '☑️', Retitle: '🖋️' };
 const MODE_CHARS = { New: 'N', Open: 'O', Copy: 'C', Inject: 'I', Done: 'D', Undone: 'U', Retitle: 'R' };
 const MULTI_SUPPORTED_MODES = ['Open', 'Copy', 'Inject', 'Done', 'Undone'];
-const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_OPEN = "🔵", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹";
+const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_OPEN = "🔵", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀";
 
 const SPECS = [
 	{ prefix: 'A', name: 'Associates', icon: '😎', desc: 'Contacts, Owners, Managers' },
@@ -144,8 +144,8 @@ function getYaml(text) {
 function getModeSeparator(currentMode) {
 	return MODES.map(m => {
 		const active = m === currentMode;
-		return `${active ? ICON_CURSOR : "  "}${MODE_ICONS[m]}${MODE_CHARS[m]}`;
-	}).join("   ");
+		return (active ? ICON_CURSOR : DEAD_CURSOR) + MODE_ICONS[m] + MODE_CHARS[m];
+	}).join(" ");
 }
 
 function getFileStats(filePath) {
@@ -190,7 +190,7 @@ async function showMainMenu(context) {
 			const data = tFiles.map(f => { return getFileStats(f); });
 			const done = data.filter(d => { return d.completed; }).length;
 			const newest = new Date(Math.max(...data.map(d => { return d.mtime; }))).toISOString().slice(0, 10);
-			const oldest = data.reduce((a, b) => { return (a.yaml.created || '9999') < (b.yaml.created || '9999') ? a : b; }).yaml.created?.slice(0, 10) : 'N/A';
+			const oldest = data.length ? data.reduce((a, b) => { return (a.yaml.created || '9999') < (b.yaml.created || '9999') ? a : b; }).yaml.created?.slice(0, 10) : 'N/A';
 
 			items.push({ label: `${tFiles.length} ${ICON_DONE}${done} ${ICON_TODO}${tFiles.length - done}`, kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: `Update: ${newest} | Created: ${oldest}`, spec: s });
@@ -224,16 +224,16 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 		const isMultiSupported = MULTI_SUPPORTED_MODES.includes(mode);
 
 		// Prompt Hint Text
-		let hint = `Modes: alt+N|O|C|I|D|U|R alt+←→Home|End`;
-		if (isMultiSupported) { hint += ` | multi: alt+1`; }
-		quickPick.placeholder = hint;
+		const modeHints = MODES.map(m => MODE_ICONS[m] + MODE_CHARS[m]).join(" ");
+		const multiPart = isMultiSupported ? ` ${multiSelect ? "✔️ 1" : CLEAR_SPACER + "  "}` : "";
+		quickPick.prompt = `alt+ ←→ home|end ${getModeSeparator(mode)}${multiPart}`;
 
 		// Mode Switcher Item
-		items.push({ label: getModeSeparator(mode), kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: "Select Action", kind: vscode.QuickPickItemKind.Separator });
 		items.push({
 			label: "",
 			description: `$(sync) Mode: ${MODE_ICONS[mode]} ${mode}`,
-			detail: `[Alt+L/R Cycle]${isMultiSupported ? ' | [Alt+1 Toggle Multi]' : ''}`,
+			// detail: `[Alt+L/R Cycle]${isMultiSupported ? ' | [Alt+1 Toggle Multi]' : ''}`,
 			isModeItem: true,
 			alwaysShow: true
 		});
@@ -290,10 +290,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 
 	quickPick.onDidChangeValue(() => { refresh(); });
 	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
-	quickPick.updateState = (m, toggle) => {
+	quickPick.updateState = (m, toggle, focusFirst = true) => {
 		if (m) { mode = m; }
 		if (toggle) { multiSelect = MULTI_SUPPORTED_MODES.includes(mode) ? !multiSelect : false; }
-		refresh(true);
+		refresh(focusFirst);
 	};
 
 	quickPick.onDidAccept(async () => {
@@ -302,7 +302,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode) {
 
 		if (selected[0].isModeItem) {
 			const next = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
-			quickPick.updateState(next);
+			quickPick.updateState(next, false, false);
 			return;
 		}
 

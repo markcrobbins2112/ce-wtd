@@ -23,6 +23,20 @@ final parent type folder
 
 Subitems 0000 is calculated from parents children
 
+phase 1a:
+increment version patch
+when creating a subitem the pattern is:
+A-0001-test-one.md
+A-0001,A-0001-test-one-sub.md
+NOT A-0001,A-0001-test-one.md
+
+when choosing type for subitem, show the parent item at the top of list but make it unselectable through query by making its label "" and its description to what its label was
+listing of X- type files should not include subitems
+when subitem mode is active only items with subitems should be shown
+when subitem mode is active selecting an item shows its subitems and indicates the parent as the top item (unselectable through query)
+if top item in subitem mode is active and item is accepted then go back and select the item
+
+
 
 
 

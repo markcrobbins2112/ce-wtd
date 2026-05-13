@@ -111,6 +111,7 @@ async function setupUserKeybindings(context) {
 		{ command: "wtd.retitleSelected", key: "f9", when: "wtdPickerVisible" },
 		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible" },
 		{ command: "wtd.setStatus", key: "f11", when: "wtdPickerVisible" },
+		{ command: "wtd.focus", key: "alt+f10 f10", when: "wtdPickerVisible" },
 		{ command: "wtd.newSubitemQuery", key: "insert", when: "wtdPickerVisible" },
 		{ command: "wtd.back", key: "ctrl+backspace", when: "wtdPickerVisible" }
 	];
@@ -721,7 +722,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			vscode.window.setStatusBarMessage(`WTD: Injected ${fileItems.length} links`, 4000);
 			reFocus(quickPick, refresh);
 		} else if (action === 'newSubitemQuery') {
-			const active = quickPick.activeItems[0];
+			const active = fileItems[0];
 			if (active && active.isFile) {
 				const qValue = quickPick.value.trim();
 				if (qValue) quickPick.value = ''; // Rule 15: clear query
@@ -730,7 +731,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				return;
 			}
 		} else if (action === 'openAlt') {
-			const active = quickPick.activeItems[0];
+			const active = fileItems[0];
 			if (active && active.isFile) {
 				quickPick.hide();
 				showSubitemNamePicker(null, active.info, context, getOpenPaths());
@@ -1802,7 +1803,10 @@ function activate(context) {
 				}
 			}
 		}],
-		['wtd.newSubitemQuery', () => onAction('newSubitemQuery')]
+		['wtd.newSubitemQuery', () => onAction('newSubitemQuery')],
+		['wtd.focus', () => {
+			if (activePicker) reFocus(activePicker, activePicker.refresh);
+		}]
 	];
 	SPECS.forEach(s => { cmds.push([`wtd.${s.name.toLowerCase()}`, () => { showTypePicker(s, context, new Set(), false); }]); });
 	cmds.forEach(([id, fn]) => { context.subscriptions.push(vscode.commands.registerCommand(id, fn)); });

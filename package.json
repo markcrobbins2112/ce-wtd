@@ -171,6 +171,11 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.focus",
+				"title": "Picker: Re-Focus Active Picker",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.back",
 				"title": "Picker: Go Back",
 				"category": "WTD"
@@ -300,6 +305,11 @@
 			{
 				"command": "wtd.setStatus",
 				"key": "f11",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.focus",
+				"key": "alt+f10 f10",
 				"when": "wtdPickerVisible"
 			},
 			{

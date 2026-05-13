@@ -1,4 +1,4 @@
-// Version: 0.0.38
+// Version: 0.0.40
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -295,6 +295,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	activePicker = quickPick;
 
 	let isRefreshing = false;
+	let isPreservingFocus = false;
 
 	const refresh = (focusFirst = false, itemToPreserve = null) => {
 		if (isRefreshing) return;
@@ -304,8 +305,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			const items = [];
 			const isMultiSupported = MULTI_SUPPORTED_MODES.includes(mode);
 
-			const currentActive = itemToPreserve || quickPick.activeItems[0];
-			const activeHasChildren = currentActive && currentActive.isFile && currentActive.childCount > 0;
+			const currentActive = itemToPreserve || (quickPick.activeItems.length ? quickPick.activeItems[0] : activeItem);
+			const activeHasChildren = !!(currentActive && currentActive.isFile && currentActive.childCount > 0);
 			const allowedModes = MODES.filter(m => m !== 'New Subitem' || activeHasChildren);
 
 			if (!allowedModes.includes(mode)) {
@@ -321,7 +322,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			// Mode Switcher Item
 			items.push({ label: "Select Action", kind: vscode.QuickPickItemKind.Separator });
 			items.push({
-				label: "",
+				label: "Action",
 				description: `$(sync) Mode: ${MODE_ICONS[mode]} ${mode}`,
 				isModeItem: true,
 				alwaysShow: true
@@ -400,12 +401,21 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					return false;
 				});
 				if (stillThere) {
+					isPreservingFocus = true;
 					quickPick.activeItems = [stillThere];
+					activeItem = stillThere;
+					setTimeout(() => { isPreservingFocus = false; }, 10);
 				} else if (focusFirst && items.length > 2) {
+					isPreservingFocus = true;
 					quickPick.activeItems = [items[2]];
+					activeItem = items[2];
+					setTimeout(() => { isPreservingFocus = false; }, 10);
 				}
 			} else if (focusFirst && items.length > 2) {
+				isPreservingFocus = true;
 				quickPick.activeItems = [items[2]];
+				activeItem = items[2];
+				setTimeout(() => { isPreservingFocus = false; }, 10);
 			}
 		} finally {
 			isRefreshing = false;
@@ -415,12 +425,14 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 	quickPick.onDidChangeValue(() => { refresh(); });
 	quickPick.onDidChangeActive(active => {
+		if (isRefreshing || isPreservingFocus) return;
 		const item = active[0];
 		if (!item) return;
 
 		const getItemKey = (i) => i.isFile ? i.fullPath : (i.isModeItem ? 'MODE' : i.label);
 		if (activeItem && getItemKey(item) === getItemKey(activeItem)) return;
 
+		// Don't trigger child-related refresh for non-files (except to update prompt)
 		const wasHasChildren = !!(activeItem?.isFile && activeItem.childCount > 0);
 		const isHasChildren = !!(item.isFile && item.childCount > 0);
 
@@ -431,10 +443,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		}
 	});
 	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
-	quickPick.updateState = (m, toggle, focusFirst = true) => {
+	quickPick.updateState = (m, toggle) => {
 		if (m) { mode = m; }
 		if (toggle) { multiSelect = MULTI_SUPPORTED_MODES.includes(mode) ? !multiSelect : false; }
-		refresh(focusFirst);
+		refresh(false);
 	};
 
 	quickPick.onDidAccept(async () => {
@@ -481,7 +493,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		else if (!quickPick.canSelectMany) { quickPick.hide(); }
 	});
 
-	refresh();
+	refresh(true);
 	quickPick.show();
 }
 
@@ -743,4 +755,4 @@ function activate(context) {
 
 exports.activate = activate;
 
-// Version: 0.0.38
+// Version: 0.0.40

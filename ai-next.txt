@@ -89,6 +89,42 @@ phase 2 v0.0.38:
 get rid of auto focusing on items when list is first shown, except for picking the first item
 when items are focused and need to change the prompt or the mode items, ensure the update doesn't trigger a refocus, refocus on the item that was focused
 
+phase 3 v0.0.40:
+all keys for the quickpick must be written to keybindings
+while types list is showing, the f1 key should open up a list of keys for types items
+keys for types list:
+- Open - F2 - Opens all top-level items of type in types dir,
+- Open - alt+F2 - List of all top-level items of type in types dir that are open
+- Open - alt+shift+F2 - List of all items of type in types dir that are open
+- Close - F4 - Closes all top-level items of type in types dir,
+- Close - alt+F4 - List of all top-level items of type in types dir that are closed
+- Close - alt+shift+F4 - List of all items of type in types dir that are closed
+- Copy - ctrl+c or ctrl+insert - Copies wikilinks to all top-level items of type in types dir,
+- Inject - ctrl+v or shift+insert - Injects wikilinks to all top-level items of type in types dir,
+- Done - F8 - list all items in type dir that are done
+- Todo - F9 - list all items in type dir that are done
+- Undone - F7 - lists all items in type dir that are todo
+- Multi - F9 - toggle multiselect for list
+
+while files list is showing, the f1 key should open up a list of keys for file items
+keys for files list:
+- New - Enter when query is not empty - New Item from query text
+- Subitem - Insert when query is not empty - New Sub Item of selected from query text
+- Open - F2 - Opens selected items
+- Open - shift+Enter - Opens selected items
+- Close - F4 - Closes all selected items
+- Open - ctrl+Enter - Closess selected items
+- Copy - ctrl+c or ctrl+insert - Copies wikilinks of all selected items
+- Inject - ctrl+v or shift+insert - Injects wikilinks of all selected items
+- Done - F8 - list all items of type that are done
+- Done - ctrl+F8 - mark all selected items as done
+- Todo - F7 - list all items of type that are todo
+- Done - ctrl+F7 - mark all selected items as done
+- Retitle - F9 - Retitle selected items (do as a picklist)
+- Multi - F9 - toggle multiselect for list
+
+
+
 
 phase 2:
 

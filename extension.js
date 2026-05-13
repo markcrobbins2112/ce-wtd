@@ -703,11 +703,23 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				}
 			}
 		} else if (action === 'newSubitemQuery') {
-			const userInput = quickPick.value.trim();
-			const activeItem = quickPick.activeItems[0];
-			if (userInput && activeItem && activeItem.isFile) {
-				await createNewFile(activeItem.info.spec, userInput, activeItem.info);
-				refresh();
+			const active = quickPick.activeItems[0];
+			if (active && active.isFile) {
+				quickPick.hide();
+				showSubitemTypePicker(active.info, context, getOpenPaths());
+				return;
+			}
+
+			let name = quickPick.value.trim();
+			if (!name) {
+				name = await vscode.window.showInputBox({ prompt: "WTD: Enter New Item Name" });
+			}
+			if (name && !isAllMode) {
+				const newFile = await createNewFile(spec, name);
+				quickPick.value = '';
+				refresh(false, { isFile: true, fullPath: newFile.fullPath });
+				setTimeout(() => quickPick.show(), 20);
+			} else {
 				quickPick.show();
 			}
 		}
@@ -844,22 +856,40 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	};
 
 	quickPick.onDidAccept(async () => {
+		const query = quickPick.value.trim();
 		const selected = quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems;
-		if (!selected.length) { return; }
+
+		if (selected.length === 0) {
+			if (query === '') {
+				quickPick.goBack();
+			} else if (!isAllMode) {
+				const newFile = await createNewFile(spec, query);
+				quickPick.value = '';
+				refresh(false, { isFile: true, fullPath: newFile.fullPath });
+				setTimeout(() => quickPick.show(), 20);
+			}
+			return;
+		}
 
 		if (selected[0].isNewAction) {
-			await createNewFile(spec, selected[0].val);
-			refresh();
+			const newFile = await createNewFile(spec, selected[0].val);
+			quickPick.value = '';
+			refresh(false, { isFile: true, fullPath: newFile.fullPath });
+			setTimeout(() => quickPick.show(), 20);
 			return;
 		}
 
 		for (const item of selected) {
 			if (!item.isFile) { continue; }
-			// Default: Open and Toggle status
-			await toggleStatus(item.fullPath, !item.isCompleted);
 			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(item.fullPath)), { preserveFocus: true });
 		}
+		if (selected.length === 1) {
+			vscode.window.showInformationMessage(`WTD: Opened ${selected[0].info.idPath}`);
+		} else if (selected.length > 1) {
+			vscode.window.showInformationMessage(`WTD: Opened ${selected.length} items`);
+		}
 		refresh();
+		setTimeout(() => quickPick.show(), 20);
 	});
 
 	refresh(true);
@@ -930,9 +960,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	activePicker = quickPick;
 	quickPick.ignoreFocusOut = true;
 
-	const refresh = () => {
+	const refresh = (itemToPreserve = null) => {
 		const items = [];
-		const formerActive = quickPick.activeItems[0];
+		const formerActive = itemToPreserve || quickPick.activeItems[0];
 		const userInput = quickPick.value.trim();
 
 		items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
@@ -985,7 +1015,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 		quickPick.items = items;
 		if (formerActive) {
-			const stillThere = items.find(i => i.isFile && i.fullPath === formerActive.fullPath);
+			const stillThere = items.find(i => {
+				if (i.isFile && formerActive.isFile) return i.fullPath === formerActive.fullPath;
+				if (i.isParent && formerActive.isParent) return true;
+				return false;
+			});
 			if (stillThere) quickPick.activeItems = [stillThere];
 		}
 	};
@@ -1037,10 +1071,24 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		} else if (action === 'manageTags') {
 			showItemTagPicker([selected], refresh, quickPick);
 		} else if (action === 'newSubitemQuery') {
-			const userInput = quickPick.value.trim();
-			if (userInput) {
-				await createNewFile(selected.info.spec, userInput, selected.info);
+			const active = quickPick.activeItems[0];
+			if (active && active.isFile) {
 				quickPick.hide();
+				showSubitemTypePicker(active.info, context, getOpenPaths());
+				return;
+			}
+
+			let name = quickPick.value.trim();
+			if (!name) {
+				name = await vscode.window.showInputBox({ prompt: "WTD: Enter New Subitem Name" });
+			}
+			if (name) {
+				const newFile = await createNewFile(spec, name, parentInfo);
+				quickPick.value = '';
+				refresh({ isFile: true, fullPath: newFile.fullPath });
+				setTimeout(() => quickPick.show(), 20);
+			} else {
+				quickPick.show();
 			}
 		}
 	};
@@ -1123,15 +1171,32 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	});
 	quickPick.onDidChangeValue(() => refresh());
 	quickPick.onDidAccept(async () => {
+		const query = quickPick.value.trim();
 		const selected = quickPick.activeItems[0];
-		if (!selected) return;
+
+		if (!selected) {
+			if (query === '') {
+				quickPick.hide();
+				showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
+			} else {
+				const newFile = await createNewFile(spec, query, parentInfo);
+				quickPick.value = '';
+				refresh(false, { isFile: true, fullPath: newFile.fullPath });
+				setTimeout(() => quickPick.show(), 20);
+			}
+			return;
+		}
 
 		if (selected.isCreateAction) {
-			await createNewFile(spec, selected.val, parentInfo);
-			refresh();
+			const newFile = await createNewFile(spec, selected.val, parentInfo);
+			quickPick.value = '';
+			refresh({ isFile: true, fullPath: newFile.fullPath });
+			setTimeout(() => quickPick.show(), 20);
 		} else if (selected.isFile) {
 			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)), { preserveFocus: true });
+			vscode.window.showInformationMessage(`WTD: Opened ${selected.info.idPath}`);
 			refresh();
+			setTimeout(() => quickPick.show(), 20);
 		} else if (selected.isParent) {
 			quickPick.hide();
 			showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
@@ -1261,41 +1326,58 @@ function getTags() {
 
 async function showTagManager(refreshParent, parentPicker) {
 	const tags = getTags();
-	const items = [];
+	const quickPick = vscode.window.createQuickPick();
+	quickPick.placeholder = "WTD: Manage Tags";
 
-	items.push({ label: "$(plus) Create New Tag", action: 'create' });
+	const updateItems = () => {
+		const items = [];
+		items.push({ label: "$(plus) Create New Tag", action: 'create' });
 
-	const groupedTags = {};
-	tags.forEach(t => {
-		const typePrefixes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : [];
-		const typeIcons = typePrefixes.map(p => {
-			const spec = SPECS.find(s => s.prefix === p);
-			return spec ? spec.icon : p;
-		}).join('');
-		const sep = typeIcons ? `${typeIcons} ${t.yaml.types}` : "All";
-		if (!groupedTags[sep]) groupedTags[sep] = [];
-		groupedTags[sep].push(t);
-	});
-
-	Object.keys(groupedTags).forEach(sep => {
-		items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
-		groupedTags[sep].forEach(t => {
-			const usageDetails = Object.entries(t.usage.byType).map(([p, count]) => {
+		const groupedTags = {};
+		tags.forEach(t => {
+			const typePrefixes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : [];
+			const typeIcons = typePrefixes.map(p => {
 				const spec = SPECS.find(s => s.prefix === p);
-				return `${spec ? spec.icon : p}${p}:${count}`;
-			}).join(' ');
-			items.push({
-				label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id}`,
-				description: t.yaml.description || "",
-				detail: `Usage: ${t.usage.total} | ${usageDetails}`,
-				tag: t
+				return spec ? spec.icon : p;
+			}).join('');
+			const sep = typeIcons ? `${typeIcons} ${t.yaml.types}` : "All";
+			if (!groupedTags[sep]) groupedTags[sep] = [];
+			groupedTags[sep].push(t);
+		});
+
+		Object.keys(groupedTags).forEach(sep => {
+			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
+			groupedTags[sep].forEach(t => {
+				const usageDetails = Object.entries(t.usage.byType).map(([p, count]) => {
+					const spec = SPECS.find(s => s.prefix === p);
+					return `${spec ? spec.icon : p}${p}:${count}`;
+				}).join(' ');
+				items.push({
+					label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id}`,
+					description: t.yaml.description || "",
+					detail: `Usage: ${t.usage.total} | ${usageDetails}`,
+					tag: t
+				});
 			});
 		});
-	});
+		quickPick.items = items;
+	};
 
-	const pick = await vscode.window.showQuickPick(items, { placeHolder: "WTD: Manage Tags" });
-	if (pick) {
+	updateItems();
+
+	activePicker = quickPick;
+	setWtdContext(true);
+
+	quickPick.goBack = () => {
+		quickPick.hide();
+		parentPicker.show();
+	};
+
+	quickPick.onDidAccept(async () => {
+		const pick = quickPick.activeItems[0];
+		if (!pick) return;
 		if (pick.action === 'create') {
+			quickPick.hide();
 			const name = await vscode.window.showInputBox({ prompt: "Tag ID (filename safe)" });
 			if (name) {
 				const title = await vscode.window.showInputBox({ prompt: "Tag Title" });
@@ -1310,19 +1392,28 @@ async function showTagManager(refreshParent, parentPicker) {
 				fs.writeFileSync(fp, content);
 				showTagManager(refreshParent, parentPicker);
 			} else {
-				parentPicker.show();
+				quickPick.show();
 			}
 		} else {
-			parentPicker.show();
+			quickPick.goBack();
 		}
-	} else {
-		parentPicker.show();
-	}
+	});
+
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			activePicker = null;
+			setWtdContext(false);
+		}
+	});
+
+	quickPick.show();
 }
 
 async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 	const tags = getTags();
-	const items = [];
+	const quickPick = vscode.window.createQuickPick();
+	quickPick.canSelectMany = true;
+	quickPick.placeholder = "WTD: Select Tags";
 
 	const currentTags = fileItems.length === 1 ? getFileStats(fileItems[0].fullPath).tags : [];
 	const currentTagSet = new Set(currentTags);
@@ -1337,10 +1428,6 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			groups[type].push(t);
 		});
 	});
-
-	const quickPick = vscode.window.createQuickPick();
-	quickPick.canSelectMany = true;
-	quickPick.placeholder = "WTD: Select Tags";
 
 	const menuItems = [];
 	if (currentTags.length > 0) {
@@ -1375,6 +1462,14 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 	quickPick.items = menuItems;
 	quickPick.selectedItems = menuItems.filter(i => i.tagId && currentTagSet.has(i.tagId));
 
+	activePicker = quickPick;
+	setWtdContext(true);
+
+	quickPick.goBack = () => {
+		quickPick.hide();
+		parentPicker.show();
+	};
+
 	quickPick.onDidAccept(() => {
 		const picks = quickPick.selectedItems;
 		const newTagList = picks.map(p => p.tagId).join(', ');
@@ -1393,7 +1488,10 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 	});
 
 	quickPick.onDidHide(() => {
-		if (activePicker === quickPick) activePicker = null;
+		if (activePicker === quickPick) {
+			activePicker = null;
+			setWtdContext(false);
+		}
 	});
 
 	quickPick.show();
@@ -1480,6 +1578,7 @@ async function createNewFile(spec, name, parent = null) {
 	fs.writeFileSync(fp, content);
 	vscode.window.showInformationMessage(`WTD: Created ${fn}.md`);
 	vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(fp)), { preserveFocus: true });
+	return { fullPath: fp, info: parseFile(fn + ".md") };
 }
 
 // ==========================

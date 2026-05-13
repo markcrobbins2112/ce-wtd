@@ -311,6 +311,11 @@
 				"command": "wtd.back",
 				"key": "ctrl+backspace",
 				"when": "wtdPickerVisible && inQuickOpen"
+			},
+			{
+				"command": "wtd.removeTag",
+				"key": "ctrl+u",
+				"when": "wtdPickerVisible && inQuickOpen"
 			}
 		]
 	},

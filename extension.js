@@ -111,6 +111,7 @@ async function setupUserKeybindings(context) {
 		{ command: "wtd.setStatus", key: "f11", when: "wtdPickerVisible && inQuickOpen" },
 		{ command: "wtd.focus", key: "alt+f10 f10", when: "wtdPickerVisible && inQuickOpen" },
 		{ command: "wtd.newSubitemQuery", key: "insert", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.removeTag", key: "ctrl+u", when: "wtdPickerVisible && inQuickOpen" },
 		{ command: "wtd.back", key: "ctrl+backspace", when: "wtdPickerVisible && inQuickOpen" }
 	];
 
@@ -2102,7 +2103,7 @@ function activate(context) {
 				}
 				fs.writeFileSync(item.fullPath, content);
 			}
-			p.refresh?.();
+			reFocus(p, p.refresh);
 			vscode.window.showInformationMessage(`WTD: Removed tag from ${fileItems.length} items`);
 		}],
 		['wtd.priorityUp', () => {

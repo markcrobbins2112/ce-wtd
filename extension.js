@@ -1,4 +1,4 @@
-// Version: 0.0.44
+// Version: 0.0.45
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -237,49 +237,60 @@ async function showMainMenu(context) {
 	activePicker = quickPick;
 	quickPick.placeholder = "WTD: Select Category";
 
-	// Actions for Main Menu
+	// Actions for Main Menu (F3)
 	quickPick.showActions = () => {
 		const selected = quickPick.activeItems[0];
 		const actions = [];
 		if (selected) {
 			const label = selected.isAll ? "🌐 ALL ITEMS" : selected.spec?.name;
 			actions.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
-			actions.push({ label: "Open ALL top-level", action: 'open' });
-			actions.push({ label: "Close ALL top-level", action: 'close' });
-			actions.push({ label: "Copy ALL top-level links", action: 'copyAll' });
-			actions.push({ label: "Inject ALL top-level links", action: 'injectAll' });
-			actions.push({ label: "List Open top-level", action: 'listOpenTop' });
-			actions.push({ label: "List All open", action: 'listOpenAll' });
-			actions.push({ label: "List Closed top-level", action: 'listClosedTop' });
-			actions.push({ label: "List All closed", action: 'listClosedAll' });
-			actions.push({ label: "List Done items", action: 'listDone' });
-			actions.push({ label: "List Todo items", action: 'listTodo' });
-			actions.push({ label: "List Undone items", action: 'listUndone' });
+			actions.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
 		}
 
-		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Choose Action" }).then(pick => {
-			if (pick) performBatchAction(pick.action, selected);
+		actions.push({ label: "Batch Actions", kind: vscode.QuickPickItemKind.Separator });
+		actions.push({ label: "Open ALL top-level", action: 'open' });
+		actions.push({ label: "Close ALL top-level", action: 'close' });
+		actions.push({ label: "Copy ALL top-level links", action: 'copyAll' });
+		actions.push({ label: "Inject ALL top-level links", action: 'injectAll' });
+		actions.push({ label: "List Open top-level", action: 'listOpenTop' });
+		actions.push({ label: "List All open", action: 'listOpenAll' });
+		actions.push({ label: "List Closed top-level", action: 'listClosedTop' });
+		actions.push({ label: "List All closed", action: 'listClosedAll' });
+		actions.push({ label: "List Done items", action: 'listDone' });
+		actions.push({ label: "List Todo items", action: 'listTodo' });
+		actions.push({ label: "List Undone items", action: 'listUndone' });
+
+		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Category Actions" }).then(pick => {
+			if (pick && pick.action) performBatchAction(pick.action, selected);
 		});
 	};
 
+	// Help for Main Menu (F1)
 	quickPick.showHelp = () => {
+		const selected = quickPick.activeItems[0];
 		const items = [
 			{ label: "Types List Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "F1", description: "This help menu" },
-			{ label: "F3", description: "Show Actions Menu" },
-			{ label: "F2", description: "Open all top-level items of type" },
-			{ label: "alt+F2", description: "List all top-level open items" },
-			{ label: "alt+shift+F2", description: "List ALL items that are open" },
-			{ label: "F4", description: "Close all top-level items of type" },
-			{ label: "alt+F4", description: "List all top-level closed items" },
-			{ label: "alt+shift+F4", description: "List ALL items that are closed" },
-			{ label: "ctrl+c / ctrl+ins", description: "Copy wiki-links to all top-level items" },
-			{ label: "ctrl+v / shift+ins", description: "Inject wiki-links to all top-level items" },
-			{ label: "F8", description: "List all items in type dir that are Done" },
-			{ label: "F9", description: "List all items in type dir that are Todo" },
-			{ label: "F7", description: "List all items in type dir that are Todo (Undone)" }
+			{ label: "F1 Help", description: "This help menu" },
+			{ label: "F3 Actions", description: "Show Actions Menu" },
+			{ label: "F2 Open", description: "Open all top-level items of type", action: 'open' },
+			{ label: "alt+F2 List Open", description: "List all top-level open items", action: 'listOpenTop' },
+			{ label: "alt+shift+F2 List All Open", description: "List ALL items that are open", action: 'listOpenAll' },
+			{ label: "F4 Close", description: "Close all top-level items of type", action: 'close' },
+			{ label: "alt+F4 List Closed", description: "List all top-level closed items", action: 'listClosedTop' },
+			{ label: "alt+shift+F4 List All Closed", description: "List ALL items that are closed", action: 'listClosedAll' },
+			{ label: "ctrl+c Copy All", description: "Copy wiki-links to all top-level items", action: 'copyAll' },
+			{ label: "ctrl+v Inject All", description: "Inject wiki-links to all top-level items", action: 'injectAll' },
+			{ label: "F8 List Done", description: "List all items in type dir that are Done", action: 'listDone' },
+			{ label: "F9 List Todo", description: "List all items in type dir that are Todo", action: 'listTodo' },
+			{ label: "F7 List Undone", description: "List all items in type dir that are Todo (Undone)", action: 'listUndone' }
 		];
-		vscode.window.showQuickPick(items, { placeHolder: "WTD: Category Picker Help" });
+		if (selected) {
+			items.push({ label: "Selected Category", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
+		}
+		vscode.window.showQuickPick(items, { placeHolder: "WTD: Category Picker Help" }).then(pick => {
+			if (pick && pick.action) performBatchAction(pick.action, selected);
+		});
 	};
 
 	const performBatchAction = async (action, item) => {
@@ -404,7 +415,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	let isRefreshing = false;
 	let isPreservingFocus = false;
 
-	// Actions for Files Menu
+	// Actions for Files Menu (F3)
 	quickPick.showActions = () => {
 		const selected = quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems;
 		const fileItems = selected.filter(i => i.isFile);
@@ -413,44 +424,64 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		if (fileItems.length > 0) {
 			const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
 			actions.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
-			actions.push({ label: "Open selected", action: 'open' });
-			actions.push({ label: "Close selected", action: 'close' });
-			actions.push({ label: "Copy wiki-links", action: 'copyAll' });
-			actions.push({ label: "Inject wiki-links", action: 'injectAll' });
-			actions.push({ label: "Mark as Done", action: 'markDone' });
-			actions.push({ label: "Mark as Todo", action: 'markTodo' });
-			actions.push({ label: "Retitle", action: 'retitleSelected' });
-			if (fileItems.length === 1) actions.push({ label: "New Subitem", action: 'newSubitemQuery' });
+			fileItems.forEach(i => actions.push({ label: i.label, description: i.description, detail: i.detail, alwaysShow: true }));
 		}
 
-		actions.push({ label: "Global Picker Actions", kind: vscode.QuickPickItemKind.Separator });
+		actions.push({ label: "Commands", kind: vscode.QuickPickItemKind.Separator });
+		actions.push({ label: "Open selected", action: 'open' });
+		actions.push({ label: "Close selected", action: 'close' });
+		actions.push({ label: "Copy wiki-links", action: 'copyAll' });
+		actions.push({ label: "Inject wiki-links", action: 'injectAll' });
+		actions.push({ label: "Mark as Done", action: 'markDone' });
+		actions.push({ label: "Mark as Todo", action: 'markTodo' });
+		actions.push({ label: "Retitle", action: 'retitleSelected' });
+		if (fileItems.length === 1) actions.push({ label: "New Subitem", action: 'newSubitemQuery' });
+
+		actions.push({ label: "Global Actions", kind: vscode.QuickPickItemKind.Separator });
 		actions.push({ label: "List Done items of type", action: 'listDone' });
 		actions.push({ label: "List Todo items of type", action: 'listTodo' });
 
-		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Choose Action" }).then(pick => {
-			if (pick) performBatchAction(pick.action);
+		vscode.window.showQuickPick(actions, { placeHolder: "WTD: File Actions" }).then(pick => {
+			if (pick && pick.action) performBatchAction(pick.action);
 		});
 	};
 
-	// Help for Files Menu
+	// Help for Files Menu (F1)
 	quickPick.showHelp = () => {
+		const selected = quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems;
+		const fileItems = selected.filter(i => i.isFile);
 		const items = [
 			{ label: "Files List Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "F1", description: "This help menu" },
-			{ label: "F3", description: "Show Actions Menu" },
-			{ label: "Enter", description: "New Item from query text (if not empty)" },
-			{ label: "Insert", description: "New Sub-Item of selected from query text (if not empty)" },
-			{ label: "F2 / shift+Enter", description: "Open selected items" },
-			{ label: "F4 / ctrl+Enter", description: "Close all selected items" },
-			{ label: "ctrl+c / ctrl+ins", description: "Copy wiki-links of all selected items" },
-			{ label: "ctrl+v / shift+ins", description: "Inject wiki-links of all selected items" },
-			{ label: "F8", description: "List all items of type that are Done" },
-			{ label: "ctrl+F8", description: "Mark all selected items as Done" },
-			{ label: "F7", description: "List all items of type that are Todo" },
-			{ label: "ctrl+F7", description: "Mark all selected items as Todo" },
-			{ label: "F9", description: "Retitle selected items (picklist) / Toggle Multi-select" }
+			{ label: "F1 Help", description: "This help menu" },
+			{ label: "F3 Actions", description: "Show Actions Menu" },
+			{ label: "Enter Create", description: "New Item from query text", action: 'new' },
+			{ label: "Insert Create Sub", description: "New Sub-Item of selected", action: 'newSubitemQuery' },
+			{ label: "F2 Open", description: "Open selected items", action: 'open' },
+			{ label: "F4 Close", description: "Close selected items", action: 'close' },
+			{ label: "ctrl+c Copy Links", description: "Copy wiki-links of all selected items", action: 'copyAll' },
+			{ label: "ctrl+v Inject Links", description: "Inject wiki-links of all selected items", action: 'injectAll' },
+			{ label: "F8 List Done", description: "List all items of type that are Done", action: 'listDone' },
+			{ label: "ctrl+F8 Mark Done", description: "Mark all selected items as Done", action: 'markDone' },
+			{ label: "F7 List Todo", description: "List all items of type that are Todo", action: 'listTodo' },
+			{ label: "ctrl+F7 Mark Todo", description: "Mark all selected items as Todo", action: 'markTodo' },
+			{ label: "F9 Retitle/Multi", description: "Retitle selected items / Toggle Multi-select", action: 'retitleSelected' }
 		];
-		vscode.window.showQuickPick(items, { placeHolder: "WTD: File Picker Help" });
+		if (fileItems.length > 0) {
+			items.push({ label: "Selection", kind: vscode.QuickPickItemKind.Separator });
+			fileItems.forEach(i => items.push({ label: i.label, description: i.description, detail: i.detail, alwaysShow: true }));
+		}
+		vscode.window.showQuickPick(items, { placeHolder: "WTD: File Picker Help" }).then(pick => {
+			if (pick && pick.action) {
+				if (pick.action === 'new') {
+					if (quickPick.items.find(i => i.isNewAction)) {
+						quickPick.activeItems = quickPick.items.filter(i => i.isNewAction);
+						quickPick.onDidAccept();
+					}
+				} else {
+					performBatchAction(pick.action);
+				}
+			}
+		});
 	};
 
 	const performBatchAction = async (action) => {
@@ -821,40 +852,82 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		quickPick.items = items;
 	};
 
+	const performBatchAction = async (action) => {
+		const selected = quickPick.activeItems[0];
+		if (!selected || !selected.isFile) return;
+
+		if (action === 'open') {
+			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)), { preview: false });
+			quickPick.hide();
+		} else if (action === 'close') {
+			vscode.window.tabGroups.all.forEach(g => {
+				g.tabs.forEach(t => {
+					if (t.input && t.input.uri && t.input.uri.fsPath === selected.fullPath) {
+						vscode.window.tabGroups.close(t);
+					}
+				});
+			});
+			quickPick.hide();
+		} else if (action === 'copyAll') {
+			vscode.env.clipboard.writeText(`[[${path.basename(selected.fullPath, '.md')}]]`);
+			vscode.window.setStatusBarMessage(`Copied ${selected.info.idPath}`, 2000);
+		} else if (action === 'injectAll') {
+			const ed = vscode.window.activeTextEditor;
+			if (ed) { await ed.edit(e => e.insert(ed.selection.active, `[[${path.basename(selected.fullPath, '.md')}]]\n`)); }
+			quickPick.hide();
+		} else if (action === 'newSubitemQuery') {
+			const userInput = quickPick.value.trim();
+			if (userInput) {
+				await createNewFile(selected.info.spec, userInput, selected.info);
+				quickPick.hide();
+			}
+		}
+	};
+
 	quickPick.onAction = performBatchAction;
 
-	// Actions for Subitem Menu
+	// Actions for Subitem Menu (F3)
 	quickPick.showActions = () => {
 		const selected = quickPick.activeItems[0];
 		const actions = [];
 		if (selected && selected.isFile) {
 			actions.push({ label: `Actions for: ${selected.label}`, kind: vscode.QuickPickItemKind.Separator });
-			actions.push({ label: "Open selected", action: 'open' });
-			actions.push({ label: "Close selected", action: 'close' });
-			actions.push({ label: "Copy wiki-links", action: 'copyAll' });
-			actions.push({ label: "Inject wiki-links", action: 'injectAll' });
-			actions.push({ label: "New Subitem under this", action: 'newSubitemQuery' });
+			actions.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
 		}
 
-		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Choose Action" }).then(pick => {
-			if (pick) performBatchAction(pick.action);
+		actions.push({ label: "Commands", kind: vscode.QuickPickItemKind.Separator });
+		actions.push({ label: "Open selected", action: 'open' });
+		actions.push({ label: "Close selected", action: 'close' });
+		actions.push({ label: "Copy wiki-links", action: 'copyAll' });
+		actions.push({ label: "Inject wiki-links", action: 'injectAll' });
+		actions.push({ label: "New Subitem under this", action: 'newSubitemQuery' });
+
+		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Subitem Picker Actions" }).then(pick => {
+			if (pick && pick.action) performBatchAction(pick.action);
 		});
 	};
 
-	// Help for Subitem Menu
+	// Help for Subitem Menu (F1)
 	quickPick.showHelp = () => {
+		const selected = quickPick.activeItems[0];
 		const items = [
 			{ label: "Subitem Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "F1", description: "This help menu" },
-			{ label: "F3", description: "Show Actions Menu" },
-			{ label: "Enter", description: "Create subitem from query (if Create action active)" },
-			{ label: "Insert", description: "New Sub-Item of selected from query text" },
-			{ label: "F2 / shift+Enter", description: "Open selected items" },
-			{ label: "F4 / ctrl+Enter", description: "Close selected items" },
-			{ label: "ctrl+c / ctrl+ins", description: "Copy wiki-links" },
-			{ label: "ctrl+v / shift+ins", description: "Inject wiki-links" }
+			{ label: "F1 Help", description: "This help menu" },
+			{ label: "F3 Actions", description: "Show Actions Menu" },
+			{ label: "Enter Create", description: "Create subitem from query", action: 'newSubitemQuery' },
+			{ label: "Insert Create", description: "New Sub-Item of selected from query text", action: 'newSubitemQuery' },
+			{ label: "F2 Open", description: "Open selected items", action: 'open' },
+			{ label: "F4 Close", description: "Close selected items", action: 'close' },
+			{ label: "ctrl+c Copy Links", description: "Copy wiki-links", action: 'copyAll' },
+			{ label: "ctrl+v Inject Links", description: "Inject wiki-links", action: 'injectAll' }
 		];
-		vscode.window.showQuickPick(items, { placeHolder: "WTD: Subitem Picker Help" });
+		if (selected) {
+			items.push({ label: "Selection", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
+		}
+		vscode.window.showQuickPick(items, { placeHolder: "WTD: Subitem Picker Help" }).then(pick => {
+			if (pick && pick.action) performBatchAction(pick.action);
+		});
 	};
 	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
 	quickPick.onDidChangeValue(() => refresh());

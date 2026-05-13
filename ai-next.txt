@@ -65,6 +65,17 @@ where percentage guage is 10 emoji representing progress where the two icons use
 followed by {percentage}%
 
 
+use the version number that I provide in the phase statement, or auto increment
+phase 1e v0.0.36:
+comment the version at the top and bottom of extension.js
+the subitem mode should only appear when the focused item has children
+when the mode is subitem then accepting the item will provide a list of the accepted items children, with the selected item being at the top and not query searchable
+
+
+
+
+
+
 
 phase 2:
 

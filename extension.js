@@ -185,9 +185,12 @@ function getFileStats(filePath) {
 }
 
 function getFileItemDetail(info, stats, allFiles, openPaths) {
+	const parentId = `${info.prefix}-${info.idPath}`;
 	const children = allFiles.filter(cf => {
 		const cInfo = parseFile(path.basename(cf));
-		return cInfo && cInfo.hierarchy.length === info.hierarchy.length + 1 && cInfo.hierarchy.includes(info.hierarchy[0]);
+		if (!cInfo || cInfo.hierarchy.length !== info.hierarchy.length + 1) return false;
+		// A child lists its immediate parent at hierarchy index 1
+		return cInfo.hierarchy[1].startsWith(parentId);
 	});
 	const childData = children.map(cf => {
 		const cInfo = parseFile(path.basename(cf));
@@ -221,6 +224,7 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 	if (children.length > 0) {
 		const pct = Math.round((cDone / children.length) * 100);
 		const filled = Math.floor(pct / 10);
+		// Phase 1d: Completed = 🔲, Todo = ◼️
 		const gauge = "🔲".repeat(filled) + "◼️".repeat(10 - filled);
 		gaugeText = ` Children: ${children.length} ${typeIcons} ${gauge} ${pct}%`;
 	}
@@ -422,6 +426,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	setWtdContext(true);
 	const noteDir = getNoteDir();
+	const allFiles = getAllMdFiles(noteDir);
 	const items = [];
 	items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator });
 
@@ -430,7 +435,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	items.push({
 		label: "",
 		description: parentLabel,
-		detail: `${parentStats.updated} | ${parentStats.created}`,
+		detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths),
 		isParent: true,
 		alwaysShow: true
 	});
@@ -471,7 +476,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		items.push({
 			label: "",
 			description: parentLabel,
-			detail: `${parentStats.updated} | ${parentStats.created}`,
+			detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths),
 			isParent: true,
 			alwaysShow: true
 		});

@@ -1,3 +1,4 @@
+// Version: 0.0.36
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -164,8 +165,8 @@ function getYaml(text) {
 	return yaml;
 }
 
-function getModeSeparator(currentMode) {
-	return MODES.map(m => {
+function getModeSeparator(currentMode, allowedModes = MODES) {
+	return allowedModes.map(m => {
 		const active = m === currentMode;
 		return (active ? ICON_CURSOR : DEAD_CURSOR) + MODE_ICONS[m] + MODE_CHARS[m];
 	}).join(" ");
@@ -229,7 +230,10 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 		gaugeText = ` Children: ${children.length} ${typeIcons} ${gauge} ${pct}%`;
 	}
 
-	return `${stats.updated} | ${stats.created}${gaugeText}`;
+	return {
+		children,
+		detail: `${stats.updated} | ${stats.created}${gaugeText}`
+	};
 }
 
 // ==========================
@@ -286,6 +290,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 	let mode = context.workspaceState.get('wtdMode', 'Open');
 	let multiSelect = false;
+	let activeItem = null;
 	const quickPick = vscode.window.createQuickPick();
 	activePicker = quickPick;
 
@@ -294,9 +299,17 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		const items = [];
 		const isMultiSupported = MULTI_SUPPORTED_MODES.includes(mode);
 
+		const activeHasChildren = activeItem && activeItem.isFile && activeItem.childCount > 0;
+		const allowedModes = MODES.filter(m => m !== 'New Subitem' || activeHasChildren);
+
+		if (!allowedModes.includes(mode)) {
+			mode = 'Open';
+			context.workspaceState.update('wtdMode', mode);
+		}
+
 		// Prompt Hint Text
 		const multiPart = isMultiSupported ? ` ${multiSelect ? "✔️ 1" : CLEAR_SPACER + "  "}` : "";
-		quickPick.prompt = `alt+ ←→ home|end ${getModeSeparator(mode)}${multiPart}`;
+		quickPick.prompt = `alt+ ←→ home|end ${getModeSeparator(mode, allowedModes)}${multiPart}`;
 
 		// Mode Switcher Item
 		items.push({ label: "Select Action", kind: vscode.QuickPickItemKind.Separator });
@@ -323,7 +336,14 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		}).map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
-			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, openPaths) };
+			const detailInfo = getFileItemDetail(info, stats, allFiles, openPaths);
+			return {
+				path: f,
+				info,
+				stats,
+				detail: detailInfo.detail,
+				childCount: detailInfo.children.length
+			};
 		}).sort((a, b) => { return b.stats.mtime - a.stats.mtime; });
 
 		// Logic for Create/Retitle
@@ -347,7 +367,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				fullPath: f.path,
 				info: f.info,
 				isFile: true,
-				isCompleted: f.stats.completed
+				isCompleted: f.stats.completed,
+				childCount: f.childCount
 			});
 		});
 
@@ -368,6 +389,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 
 	quickPick.onDidChangeValue(() => { refresh(); });
+	quickPick.onDidChangeActive(active => {
+		activeItem = active[0];
+		// refresh();
+	});
 	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
 	quickPick.updateState = (m, toggle, focusFirst = true) => {
 		if (m) { mode = m; }
@@ -433,9 +458,9 @@ async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	const parentStats = getFileStats(path.join(noteDir, parentInfo.spec.folder, parentInfo.fullName));
 	const parentLabel = `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`;
 	items.push({
-		label: "",
+		label: ICON_CURSOR + CLEAR_SPACER,
 		description: parentLabel,
-		detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths),
+		detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths).detail,
 		isParent: true,
 		alwaysShow: true
 	});
@@ -474,9 +499,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		const parentStats = getFileStats(path.join(noteDir, parentInfo.spec.folder, parentInfo.fullName));
 		const parentLabel = `${MODE_ICONS['New']} ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`;
 		items.push({
-			label: "",
+			label: ICON_CURSOR + CLEAR_SPACER,
 			description: parentLabel,
-			detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths),
+			detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths).detail,
 			isParent: true,
 			alwaysShow: true
 		});
@@ -491,7 +516,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		}).map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
-			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, openPaths) };
+			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, openPaths).detail };
 		});
 
 		const typeChildren = spec ? children.filter(c => c.info.prefix === spec.prefix) : [];
@@ -647,10 +672,17 @@ function activate(context) {
 	setupUserKeybindings(context);
 	const setMode = (m) => { context.workspaceState.update('wtdMode', m); if (activePicker) { activePicker.updateState(m); } };
 	const cycle = (dir) => {
-		let m = context.workspaceState.get('wtdMode', 'Open'), idx = MODES.indexOf(m);
-		if (dir === 'home') { idx = 0; } else if (dir === 'end') { idx = MODES.length - 1; }
-		else { idx = (idx + (dir === 'next' ? 1 : -1) + MODES.length) % MODES.length; }
-		setMode(MODES[idx]);
+		let m = context.workspaceState.get('wtdMode', 'Open');
+		const activeHasChildren = activePicker?.activeItems[0]?.isFile && activePicker.activeItems[0].childCount > 0;
+		const allowedModes = MODES.filter(mod => mod !== 'New Subitem' || activeHasChildren);
+
+		let idx = allowedModes.indexOf(m);
+		if (idx === -1) { idx = allowedModes.indexOf('Open'); }
+
+		if (dir === 'home') { idx = 0; }
+		else if (dir === 'end') { idx = allowedModes.length - 1; }
+		else { idx = (idx + (dir === 'next' ? 1 : -1) + allowedModes.length) % allowedModes.length; }
+		setMode(allowedModes[idx]);
 	};
 
 	const cmds = [
@@ -673,3 +705,5 @@ function activate(context) {
 }
 
 exports.activate = activate;
+
+// Version: 0.0.36

@@ -72,8 +72,11 @@ the subitem mode should only appear when the focused item has children
 when the mode is subitem then accepting the item will provide a list of the accepted items children, with the selected item being at the top and not query searchable
 
 
-
-
+phase 1f v0.0.36:
+console.ts:139 [Extension Host] [2026-05-13 00:31:15:419] [Atlassian] Unhandled promise rejection in extension TypeError: quickPick.onDidChangeActiveItems is not a function
+    at showTypePicker (c:\_\wtd\extension.js:392:12)
+    at showMainMenu (c:\_\wtd\extension.js:282:25) (at console.<anonymous> (
+phase 1f v0.0.37:
 
 
 

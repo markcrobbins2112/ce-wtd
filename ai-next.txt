@@ -143,6 +143,13 @@ the help key does not work
 on types items and file items:
 F3 will show a list of actions available with the users item selection at top
 
+for key-tiggered action Open, Close, Copy wiki-links -- the list remains open but is refreshed, notification is given with "Select action again to close list"
+if same command is run on same item then the list will close
+if the actions menu is displayed accepting an action will return you to previous list with former item selected
+All actions should give notifications
+remove the mode indicator and functionality
+
+
 
 
 phase 2:

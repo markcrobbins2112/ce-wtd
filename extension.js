@@ -1,4 +1,4 @@
-// Version: 0.0.45
+// Version: 0.0.46
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -261,6 +261,7 @@ async function showMainMenu(context) {
 		actions.push({ label: "List Undone items", action: 'listUndone' });
 
 		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Category Actions" }).then(pick => {
+			quickPick.show();
 			if (pick && pick.action) performBatchAction(pick.action, selected);
 		});
 	};
@@ -289,6 +290,7 @@ async function showMainMenu(context) {
 			items.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
 		}
 		vscode.window.showQuickPick(items, { placeHolder: "WTD: Category Picker Help" }).then(pick => {
+			quickPick.show();
 			if (pick && pick.action) performBatchAction(pick.action, selected);
 		});
 	};
@@ -388,7 +390,12 @@ async function showMainMenu(context) {
 	});
 
 	quickPick.items = items;
-	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			activePicker = null;
+			setWtdContext(false);
+		}
+	});
 	quickPick.onDidAccept(() => {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
@@ -442,6 +449,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		actions.push({ label: "List Todo items of type", action: 'listTodo' });
 
 		vscode.window.showQuickPick(actions, { placeHolder: "WTD: File Actions" }).then(pick => {
+			quickPick.show();
 			if (pick && pick.action) performBatchAction(pick.action);
 		});
 	};
@@ -471,6 +479,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			fileItems.forEach(i => items.push({ label: i.label, description: i.description, detail: i.detail, alwaysShow: true }));
 		}
 		vscode.window.showQuickPick(items, { placeHolder: "WTD: File Picker Help" }).then(pick => {
+			quickPick.show();
 			if (pick && pick.action) {
 				if (pick.action === 'new') {
 					if (quickPick.items.find(i => i.isNewAction)) {
@@ -705,7 +714,12 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			refresh(false, item);
 		}
 	});
-	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			activePicker = null;
+			setWtdContext(false);
+		}
+	});
 	quickPick.updateState = (m, toggle) => {
 		if (m) { mode = m; }
 		if (toggle) { multiSelect = MULTI_SUPPORTED_MODES.includes(mode) ? !multiSelect : false; }
@@ -783,7 +797,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths) {
 
 	const pick = await vscode.window.showQuickPick(items, {
 		placeHolder: `WTD: Choose Subitem Type for "${parentInfo.slug || parentInfo.idPath}"`,
-		onDidHide: () => { setWtdContext(false); }
+		onDidHide: () => { if (!activePicker) setWtdContext(false); }
 	});
 
 	if (pick) {
@@ -903,6 +917,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		actions.push({ label: "New Subitem under this", action: 'newSubitemQuery' });
 
 		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Subitem Picker Actions" }).then(pick => {
+			quickPick.show();
 			if (pick && pick.action) performBatchAction(pick.action);
 		});
 	};
@@ -926,10 +941,16 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			items.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
 		}
 		vscode.window.showQuickPick(items, { placeHolder: "WTD: Subitem Picker Help" }).then(pick => {
+			quickPick.show();
 			if (pick && pick.action) performBatchAction(pick.action);
 		});
 	};
-	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			activePicker = null;
+			setWtdContext(false);
+		}
+	});
 	quickPick.onDidChangeValue(() => refresh());
 	quickPick.onDidAccept(async () => {
 		const selected = quickPick.activeItems[0];
@@ -1107,4 +1128,4 @@ function activate(context) {
 
 exports.activate = activate;
 
-// Version: 0.0.44
+// Version: 0.0.46

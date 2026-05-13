@@ -358,16 +358,15 @@ async function showTagsListMode(context) {
 		const items = [];
 
 		tags.forEach(t => {
-			const typeIcons = (t.yaml.types || '').split('').map(p => {
+			const typeIcons = Object.entries(t.usage.byType).map(([p, count]) => {
 				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${spec.icon}${t.usage.byType[p] || 0}` : '';
+				return spec ? `${spec.icon}${count}` : '';
 			}).filter(x => x).join('');
 
 			const sepLabel = `G:${t.usage.total}${typeIcons} ${ICON_TODO}${t.usage.todo} ${ICON_DONE}${t.usage.done} ${ICON_OPEN}${t.usage.open}`;
 			items.push({ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator });
 
 			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
-			const isOpen = openPaths.has(tagPath);
 			const label = `${t.yaml.icon || '🏷️'}${t.id}`;
 			items.push({
 				label,

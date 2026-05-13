@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.49",
+	"version": "0.0.52",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -17,7 +17,9 @@
 		"extension.js",
 		"icon.jpg",
 		"README.md",
-		"LICENSE"
+		"LICENSE",
+		"templates",
+		"tags"
 	],
 	"scripts": {
 		"package": "vsce package",
@@ -148,8 +150,23 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.setPriority",
+				"title": "Picker: Set Priority",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.setStatus",
+				"title": "Picker: Set Status",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.back",
 				"title": "Picker: Go Back",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.manageTags",
+				"title": "Picker: Manage Tags",
 				"category": "WTD"
 			},
 			{
@@ -210,6 +227,11 @@
 				"when": "wtdPickerVisible"
 			},
 			{
+				"command": "wtd.manageTags",
+				"key": "f12",
+				"when": "wtdPickerVisible"
+			},
+			{
 				"command": "wtd.copyAll",
 				"key": "ctrl+c",
 				"when": "wtdPickerVisible"
@@ -252,6 +274,16 @@
 			{
 				"command": "wtd.retitleSelected",
 				"key": "f9",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.setPriority",
+				"key": "f5",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.setStatus",
+				"key": "f6",
 				"when": "wtdPickerVisible"
 			},
 			{

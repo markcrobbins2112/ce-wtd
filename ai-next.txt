@@ -150,7 +150,7 @@ All actions should give notifications
 remove the mode indicator and functionality
 
 
-phase 4 v0.0.41:
+phase 4 v0.0.50:
 status ⚡:
 all items have status YAML
 undetermined ⬜
@@ -190,6 +190,232 @@ Set priority: f5
 Set status: f6
 
 Both bring up a menu with the item at top and priority/status list
+
+
+phase 4 v0.0.51:
+the templates in the extension folder 'templates' must be copied into the workspace folder '_templates' if not present
+the tags in the extension folder 'tags' must be copied into the workspace folder '_tags' if not present
+actions menu F12 is Tags, which allows managing tags and tags on items
+new tag filenames are what the user called the tag, then prompt for title, icon, description, and types which is a string of type prefixes the tag prefers to be placed on
+when an item is being tagged, the tag list uses types to seperate and sort tags into groups. no types means all types
+tag item format:
+seperator: {icons from types for tag.yaml.types followd by the prefix, if tag.yaml.types not present then "All"}
+label: {tag yaml title}
+description: {tag yaml description}
+details: Usage:{count} {tag usage by type - {type.icon}{type.prefix}:{tag use count for prefix}}
+
+adding tags to an item brings up multi-select of tags, with the items tags in use at the top, then other tags by type, sorted inside type groups by usage descending
+         selected  query sim  do     list  msg  qset focus paint
+1 Enter    0         0     0    new    X-         1    1     0
+2 Enter    0         0     1    open                   2     0
+3 Enter    0         1     0    new                    2     0
+4 Enter    0         1     1    new                    2     0
+
+5 Enter    1         0     0    open                   2     0
+6 Enter    1         0     1    open                   2     0
+7 Enter    1         1     0    open                   2     0
+8 Enter    1         1     1    open                   2     0
+
+9  Insert    0        0     0    new    X-         1    1     0
+10 Insert    0        0     1    new                    2     0
+11 Insert    0        1     0    new                    2     0
+12 Insert    0        1     1    new                    2     0
+
+13 Insert    1        0     0    list  child            2     0
+14 Insert    1        0     1    list  child            2     0
+15 Insert    1        1     0    list  child            2     0
+16 Insert    1        1     1    list  child            2     0
+
+1 On file item key Enter-
+if none selected-
+if query = ''-
+if not is current subitem-
+go back
+
+2 On file item key Enter-
+if none selected-
+if query = ''-
+if is current subitem-
+go up
+
+3 On file item key Enter-
+if none selected-
+if query != ''-
+if not is current subitem-
+new item from query
+keep focus
+clear query
+repaint items
+select new item
+notify popup
+
+4 On file item key Enter-
+if none selected-
+if query != ''-
+if is current subitem-
+new item from query
+keep focus
+clear query
+repaint items
+select new item
+notify popup
+
+==
+5 On file item key Enter-
+if one selected-
+if query = ''-
+if not is current subitem-
+open selected
+keep focus
+repaint items
+notify popup
+
+6 On file item key Enter-
+if one selected-
+if query = ''-
+if is current subitem-
+open selected
+keep focus
+repaint items
+notify popup
+
+7 On file item key Enter-
+if one selected-
+if query != ''-
+if not is current subitem-
+open selected
+keep focus
+repaint items
+notify popup
+
+8 On file item key Enter-
+if one selected-
+if query != ''-
+if is current subitem-
+open selected
+keep focus
+repaint items
+notify popup
+
+====
+
+9 On file item key Insert-
+if none selected-
+if query = ''-
+if not is current subitem-
+new item - prompt to enter name
+keep focus
+
+10 On file item key Insert-
+if none selected-
+if query = ''-
+if is current subitem-
+new subitem of current subitem - prompt to enter name
+keep focus
+clear query
+repaint items
+select new subitem
+notify popup
+
+11 On file item key Insert-
+if none selected-
+if query != ''-
+if not is current subitem-
+new subitem from query
+keep focus
+clear query
+repaint items
+select new subitem
+notify popup
+
+12 On file item key Insert-
+if none selected-
+if query != ''-
+if is current subitem-
+new subitem from query
+keep focus
+clear query
+repaint items
+select new subitem
+notify popup
+
+====
+13 On file item key Insert-
+if one selected-
+if query = ''-
+if not is current subitem-
+list item children
+clear query
+keep focus
+
+14 On file item key Insert-
+if one selected-
+if query = ''-
+if is current subitem-
+list item children
+keep focus
+clear query
+
+15 On file item key Insert-
+if one selected-
+if query != ''-
+if not is current subitem-
+list item children
+keep focus
+clear query
+
+16 On file item key Insert-
+if one selected-
+if query != ''-
+if is current subitem-
+list item children
+keep focus
+clear query
+
+
+
+
+Insert   0         0     0    new    X-         1    1     0
+Insert   1         0     0    subs   child           2     0
+Insert   1         1     0    open   child      1    2     0
+Insert   1         1     1    open                   2     0
+
+
+
+
+while files list is showing, the f1 key should open up a list of keys for file items
+keys for files list:
+- Enter - If any selected, Open selected, notify popup, retain picker focus and repaint items
+- Enter - If none selected, notify popup: must have a selection to open, retain picker focus
+- Alt+enter - if none selected, notify popup: must have a selection to open subitems, retain picker focus
+- Alt+enter - if one selected, new list with subitems, retain picker focus
+- Insert - If any selected, new list with subitems, retain picker focus
+- Insert - If none selected, new list with subitems, retain picker focus
+
+- Insert - When query is empty - if not in subitem mode, if none are selected, notify popup must have a selection to create subitem
+- Insert - When query is not empty - if not in subitem mode, if some are selected, enter subitem mode with new list with the selected item, its children, preserve focus and query
+- Insert - When query is empty - if in subitem mode, if none are selected, notify popup must have a selection to create subitem
+- Insert - When query is not empty - if in subitem mode, if some are selected, enter subitem mode with new list with the selected item, its children, preserve focus and query
+
+
+
+
+- New - Enter when query is not empty - New Item from query text
+- Subitem - Insert when query is not empty - New Sub Item of selected from query text
+- Open - F2 - Opens selected items
+- Open - shift+Enter - Opens selected items
+- Close - F4 - Closes all selected items
+- Open - ctrl+Enter - Closess selected items
+- Copy - ctrl+c or ctrl+insert - Copies wikilinks of all selected items
+- Inject - ctrl+v or shift+insert - Injects wikilinks of all selected items
+- Done - F8 - list all items of type that are done
+- Done - ctrl+F8 - mark all selected items as done
+- Todo - F7 - list all items of type that are todo
+- Done - ctrl+F7 - mark all selected items as done
+- Retitle - F9 - Retitle selected items (do as a picklist)
+- Multi - F9 - toggle multiselect for list
+
+
 
 
 

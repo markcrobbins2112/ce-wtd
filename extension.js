@@ -358,15 +358,22 @@ async function showTagsListMode(context) {
 		const items = [];
 
 		tags.forEach(t => {
-			const typeIcons = Object.entries(t.usage.byType).map(([p, count]) => {
+			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
+			const isOpen = openPaths.has(tagPath);
+
+			const typeIcons = (t.yaml.types || '').split('').map(p => {
+				const count = t.usage.byType[p] || 0;
+				if (count === 0) return '';
 				const spec = SPECS.find(s => s.prefix === p);
 				return spec ? `${spec.icon}${count}` : '';
 			}).filter(x => x).join('');
 
-			const sepLabel = `🏷️${t.usage.total} ${typeIcons} ${ICON_TODO}${t.usage.todo} ${ICON_DONE}${t.usage.done} ${ICON_OPEN}${t.usage.open}`;
+			const statusIcon = t.stats.completed ? ICON_DONE : ICON_TODO;
+			const openIcon = isOpen ? ICON_OPEN : ICON_CLOSED;
+
+			const sepLabel = `🏷️${t.usage.total} ${typeIcons} ${statusIcon}${openIcon}`;
 			items.push({ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator });
 
-			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
 			const label = `${t.yaml.icon || '🏷️'}${t.id}`;
 			items.push({
 				label,
@@ -1645,8 +1652,8 @@ function getTags() {
 
 	return fs.readdirSync(tagsDir).filter(f => f.endsWith('.md')).map(f => {
 		const fp = path.join(tagsDir, f);
-		const content = fs.readFileSync(fp, 'utf8');
-		const yaml = getYaml(content);
+		const stats = getFileStats(fp);
+		const yaml = stats.yaml;
 		const tagId = f.replace('.md', '');
 
 		if (yaml.types) {
@@ -1656,6 +1663,7 @@ function getTags() {
 		return {
 			id: tagId,
 			yaml,
+			stats,
 			usage: tagUsage[tagId] || { total: 0, byType: {}, done: 0, todo: 0, open: 0 }
 		};
 	});

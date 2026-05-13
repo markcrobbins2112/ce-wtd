@@ -1,4 +1,5 @@
----\ntags: tag1\ntags: tag1, tag four\ntags: tag1, tag four
+---
+tags: tag1
 title: test one
 description: Test one desc
 created: 2026-05-11 15:47

@@ -357,8 +357,12 @@ notify popup
 if one selected-
 if query = ''-
 if not is current subitem-
-new child list with selected item at top (unselectable text)
+if not selected has children
+start making subitem for selected
+stay in selected item child list
 keep focus
+
+new child list with selected item at top (unselectable text)
 
 14 On file item key Insert-
 if one selected-
@@ -382,6 +386,17 @@ if is current subitem-
 new child list with selected item at top (unselectable text)
 keep focus
 
+
+
+
+13 On file item key Insert-
+if one selected-
+if not selected has children
+pick type for new !! item DID NOT SEE THIS
+enter name, slugify, create file
+enter yaml.title, yaml.desc
+show list for selected children
+keep focus
 
 
 

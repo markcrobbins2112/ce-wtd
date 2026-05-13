@@ -1,4 +1,4 @@
-// Version: 0.0.43
+// Version: 0.0.44
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -377,7 +377,7 @@ async function showMainMenu(context) {
 	});
 
 	quickPick.items = items;
-	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
+	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
 	quickPick.onDidAccept(() => {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
@@ -674,7 +674,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			refresh(false, item);
 		}
 	});
-	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
+	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
 	quickPick.updateState = (m, toggle) => {
 		if (m) { mode = m; }
 		if (toggle) { multiSelect = MULTI_SUPPORTED_MODES.includes(mode) ? !multiSelect : false; }
@@ -856,6 +856,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		];
 		vscode.window.showQuickPick(items, { placeHolder: "WTD: Subitem Picker Help" });
 	};
+	quickPick.onDidHide(() => { if (activePicker === quickPick) activePicker = null; setWtdContext(false); });
 	quickPick.onDidChangeValue(() => refresh());
 	quickPick.onDidAccept(async () => {
 		const selected = quickPick.activeItems[0];
@@ -1033,4 +1034,4 @@ function activate(context) {
 
 exports.activate = activate;
 
-// Version: 0.0.43
+// Version: 0.0.44

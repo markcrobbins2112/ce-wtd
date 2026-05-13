@@ -271,6 +271,8 @@ function getFileStats(filePath) {
 	const stats = fs.statSync(filePath);
 	const content = fs.readFileSync(filePath, 'utf8');
 	const yaml = getYaml(content);
+	const rawTags = (yaml.tags || '').split(',').map(t => t.trim()).filter(t => t);
+	const uniqueTags = [...new Set(rawTags)];
 	return {
 		yaml,
 		mtime: stats.mtime,
@@ -280,7 +282,7 @@ function getFileStats(filePath) {
 		status: yaml.status || 'undetermined ⬜',
 		priority: yaml.priority || 'undetermined 🤍',
 		prioritynum: parseInt(yaml.prioritynum) || -1,
-		tags: (yaml.tags || '').split(',').map(t => t.trim()).filter(t => t)
+		tags: uniqueTags
 	};
 }
 
@@ -354,37 +356,33 @@ async function showTagsListMode(context) {
 		const openPaths = getOpenPaths();
 		const items = [];
 
-		const groups = {};
 		tags.forEach(t => {
-			const typePrefixes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : ['All'];
-			const typeIcons = typePrefixes.map(p => {
+			const typeIcons = (t.yaml.types || '').split('').map(p => {
 				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? spec.icon : p;
-			}).join('');
-			const sep = typeIcons || "All";
-			if (!groups[sep]) groups[sep] = [];
-			groups[sep].push(t);
-		});
+				return spec ? `${spec.icon}${t.usage.byType[p] || 0}` : '';
+			}).filter(x => x).join(' ');
 
-		Object.entries(groups).forEach(([sep, tList]) => {
-			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
-			tList.forEach(t => {
-				const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
-				const isOpen = openPaths.has(tagPath);
-				const label = `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`;
-				items.push({
-					label,
-					description: t.yaml.description || "",
-					tagId: t.id,
-					tag: t,
-					fullPath: tagPath,
-					isFile: true // So common actions work
-				});
+			const sepLabel = `G:${t.usage.total} ${typeIcons}`;
+			items.push({ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator });
+
+			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
+			const isOpen = openPaths.has(tagPath);
+			const label = `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`;
+			items.push({
+				label,
+				description: t.yaml.description || "",
+				tagId: t.id,
+				tag: t,
+				fullPath: tagPath,
+				isFile: true
 			});
 		});
 
 		quickPick.items = items;
-		if (items.length > 0) quickPick.activeItems = [items[0]];
+		if (items.length > 0) {
+			const firstItem = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
+			quickPick.activeItems = [firstItem || items[0]];
+		}
 	};
 
 	quickPick.onAction = async (action) => {
@@ -432,7 +430,7 @@ async function showTagItemsPicker(tag, context) {
 
 	const title = `${tag.yaml.icon || '🏷️'} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
 
-	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title);
+	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id);
 }
 
 async function showMainMenu(context, initialFocusSpec = null) {
@@ -730,7 +728,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	quickPick.show();
 }
 
-async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null) {
+async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null, activeTagId = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) { return; }
 	const availableTags = getTags();
@@ -742,6 +740,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	let lastItemPath = null;
 	const quickPick = vscode.window.createQuickPick();
 	if (customTitle) quickPick.title = customTitle;
+	quickPick.activeTagId = activeTagId; // Store it for command access
 	updateActivePicker(quickPick);
 	quickPick.ignoreFocusOut = true;
 
@@ -1637,6 +1636,11 @@ function getTags() {
 		const content = fs.readFileSync(fp, 'utf8');
 		const yaml = getYaml(content);
 		const tagId = f.replace('.md', '');
+
+		if (yaml.types) {
+			yaml.types = yaml.types.toUpperCase().split('').sort().join('').trim();
+		}
+
 		return {
 			id: tagId,
 			yaml,
@@ -1897,13 +1901,14 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			return;
 		}
 
-		const newTagList = picks.map(p => p.tagId).join(', ');
 		for (const item of fileItems) {
 			let content = fs.readFileSync(item.fullPath, 'utf8');
+			const stats = getFileStats(item.fullPath);
+			const mergedTags = [...new Set([...stats.tags, ...picks.map(p => p.tagId)])].join(', ');
 			if (content.match(/^tags: .*/m)) {
-				content = content.replace(/^tags: .*/m, `tags: ${newTagList}`);
+				content = content.replace(/^tags: .*/m, `tags: ${mergedTags}`);
 			} else {
-				content = content.replace(/^---/m, `---\ntags: ${newTagList}`);
+				content = content.replace(/^---/m, `---\\ntags: ${mergedTags}`);
 			}
 			fs.writeFileSync(item.fullPath, content);
 		}
@@ -2079,6 +2084,27 @@ function activate(context) {
 		['wtd.setPriority', () => onAction('setPriority')],
 		['wtd.setStatus', () => onAction('setStatus')],
 		['wtd.manageTags', () => onAction('manageTags')],
+		['wtd.removeTag', async () => {
+			const p = activePicker || lastUsedPicker;
+			if (!p || !p.activeTagId) return;
+			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
+			const fileItems = selected.filter(i => i.isFile);
+			if (fileItems.length === 0) return;
+
+			for (const item of fileItems) {
+				let content = fs.readFileSync(item.fullPath, 'utf8');
+				const stats = getFileStats(item.fullPath);
+				const newTagList = stats.tags.filter(t => t !== p.activeTagId).join(', ');
+				if (content.match(/^tags: .*/m)) {
+					content = content.replace(/^tags: .*/m, `tags: ${newTagList}`);
+				} else {
+					content = content.replace(/^---/m, `---\\ntags: ${newTagList}`);
+				}
+				fs.writeFileSync(item.fullPath, content);
+			}
+			p.refresh?.();
+			vscode.window.showInformationMessage(`WTD: Removed tag from ${fileItems.length} items`);
+		}],
 		['wtd.priorityUp', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;

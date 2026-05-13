@@ -186,6 +186,11 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.removeTag",
+				"title": "Picker: Remove Tag from Item",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.update",
 				"title": "Update: 🔄 Update All Hierarchies",
 				"category": "WTD"

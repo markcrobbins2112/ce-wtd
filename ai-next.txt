@@ -192,6 +192,9 @@ Set status: f6
 Both bring up a menu with the item at top and priority/status list
 
 
+
+
+
 phase 4 v0.0.51:
 the templates in the extension folder 'templates' must be copied into the workspace folder '_templates' if not present
 the tags in the extension folder 'tags' must be copied into the workspace folder '_tags' if not present
@@ -400,6 +403,18 @@ keep focus
 
 
 picker loses focus after f4, picker needs repaint after f2
+
+picker loses focus after f4
+these bindings will have to be written to keybindings.JSON
+F5 set priority
+F11 set status
+F12 set tags
+add keybindings for incrementing/decrementing priority - alt+= alt+-
+after setting tags I cannot get f12 to show anything to set tags again
+
+
+
+
 
 
 ❤️

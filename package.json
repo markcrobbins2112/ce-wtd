@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.52",
+	"version": "0.0.55",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -24,7 +24,8 @@
 	"scripts": {
 		"package": "vsce package",
 		"install-vsix": "code --install-extension *.vsix",
-		"build": "echo 'No build step required for this extension'"
+		"build": "echo 'No build step required for this extension'",
+		"lint": "node --check extension.js"
 	},
 	"repository": {
 		"type": "git",
@@ -152,6 +153,16 @@
 			{
 				"command": "wtd.setPriority",
 				"title": "Picker: Set Priority",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.priorityUp",
+				"title": "Picker: Priority Up",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.priorityDown",
+				"title": "Picker: Priority Down",
 				"category": "WTD"
 			},
 			{
@@ -288,7 +299,17 @@
 			},
 			{
 				"command": "wtd.setStatus",
-				"key": "f6",
+				"key": "f11",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.priorityUp",
+				"key": "alt+=",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.priorityDown",
+				"key": "alt+-",
 				"when": "wtdPickerVisible"
 			},
 			{

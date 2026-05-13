@@ -1,4 +1,4 @@
-// Version: 0.0.52
+// Version: 0.0.55
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -106,6 +106,26 @@ async function setupUserKeybindings(context) {
 
 function setWtdContext(visible) {
 	vscode.commands.executeCommand('setContext', 'wtdPickerVisible', visible);
+}
+
+function reFocus(picker, refreshCb = null) {
+	if (!picker) return;
+	const poke = () => {
+		activePicker = picker;
+		setWtdContext(true);
+		picker.show();
+	};
+	poke();
+	if (refreshCb) refreshCb();
+	// More frequent polls early on to fight tab-switch focus theft
+	[50, 150, 300, 600, 1000, 2000, 4000].forEach(ms => {
+		setTimeout(() => {
+			if (activePicker === picker) {
+				poke();
+				if (refreshCb && (ms === 600 || ms === 2000)) refreshCb();
+			}
+		}, ms);
+	});
 }
 
 function getOpenPaths() {
@@ -414,12 +434,9 @@ async function showMainMenu(context) {
 			for (const f of targets) {
 				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: true });
 			}
-			vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items. Select again to close list.`, 4000);
-			setTimeout(() => {
-				quickPick.show();
-				refresh();
-				setTimeout(() => refresh(), 800); // Delayed repaint for tab state consistency
-			}, 400);
+			vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
+			activePicker = quickPick;
+			reFocus(quickPick, refresh);
 		} else if (action === 'close') {
 			const targetPaths = new Set(targets);
 			const promises = [];
@@ -431,12 +448,9 @@ async function showMainMenu(context) {
 				});
 			});
 			await Promise.all(promises);
-			vscode.window.setStatusBarMessage(`WTD: Closed ${targets.length} items. Select again to close list.`, 4000);
-			setTimeout(() => {
-				quickPick.show();
-				refresh();
-				setTimeout(() => refresh(), 1000); // Delayed repaint for tab state consistency
-			}, 500);
+			vscode.window.setStatusBarMessage(`WTD: Closed ${targets.length} items.`, 4000);
+			activePicker = quickPick;
+			reFocus(quickPick, refresh);
 		} else if (action === 'copyAll') {
 			const links = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
 			vscode.env.clipboard.writeText(links);
@@ -490,6 +504,7 @@ async function showMainMenu(context) {
 	});
 
 	quickPick.items = mainMenuCategories;
+	quickPick.refresh = refresh;
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {
 			activePicker = null;
@@ -618,12 +633,9 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			for (const item of fileItems) {
 				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(item.fullPath)), { preview: false, preserveFocus: true });
 			}
-			vscode.window.setStatusBarMessage(`WTD: Opened ${fileItems.length} items. Select again to close list.`, 4000);
-			setTimeout(() => {
-				quickPick.show();
-				refresh();
-				setTimeout(() => refresh(), 800);
-			}, 400);
+			vscode.window.setStatusBarMessage(`WTD: Opened ${fileItems.length} items.`, 4000);
+			activePicker = quickPick;
+			reFocus(quickPick, refresh);
 		} else if (action === 'close') {
 			const paths = new Set(fileItems.map(i => i.fullPath));
 			const promises = [];
@@ -635,12 +647,9 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				});
 			});
 			await Promise.all(promises);
-			vscode.window.setStatusBarMessage(`WTD: Closed ${fileItems.length} items. Select again to close list.`, 4000);
-			setTimeout(() => {
-				quickPick.show();
-				refresh();
-				setTimeout(() => refresh(), 1000);
-			}, 500);
+			vscode.window.setStatusBarMessage(`WTD: Closed ${fileItems.length} items.`, 4000);
+			activePicker = quickPick;
+			reFocus(quickPick, refresh);
 		} else if (action === 'copyAll') {
 			const links = fileItems.map(i => `[[${path.basename(i.fullPath, '.md')}]]`).join('\n');
 			vscode.env.clipboard.writeText(links);
@@ -848,6 +857,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			isRefreshing = false;
 		}
 	};
+	quickPick.refresh = refresh;
 
 
 	quickPick.onDidChangeValue(() => { refresh(); });
@@ -909,11 +919,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(item.fullPath)), { preserveFocus: true });
 		}
 		vscode.window.setStatusBarMessage(`WTD: Opened ${selected.length} items`, 4000);
-		setTimeout(() => {
-			quickPick.show();
-			refresh();
-			setTimeout(() => refresh(), 800);
-		}, 400);
+		activePicker = quickPick;
+		reFocus(quickPick, refresh);
 	});
 
 	refresh(true);
@@ -1060,6 +1067,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			if (stillThere) quickPick.activeItems = [stillThere];
 		}
 	};
+	quickPick.refresh = refresh;
 
 	const performBatchAction = async (action) => {
 		const selected = quickPick.activeItems[0];
@@ -1074,12 +1082,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 		if (action === 'open') {
 			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)), { preview: false, preserveFocus: true });
-			vscode.window.setStatusBarMessage(`WTD: Opened subitem. Select again to close list.`, 4000);
-			setTimeout(() => {
-				quickPick.show();
-				refresh();
-				setTimeout(() => refresh(), 800);
-			}, 400);
+			vscode.window.setStatusBarMessage(`WTD: Opened subitem.`, 4000);
+			activePicker = quickPick;
+			reFocus(quickPick, refresh);
 		} else if (action === 'close') {
 			const promises = [];
 			vscode.window.tabGroups.all.forEach(g => {
@@ -1090,12 +1095,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 				});
 			});
 			await Promise.all(promises);
-			vscode.window.setStatusBarMessage(`WTD: Closed subitem. Select again to close list.`, 4000);
-			setTimeout(() => {
-				quickPick.show();
-				refresh();
-				setTimeout(() => refresh(), 1000);
-			}, 500);
+			vscode.window.setStatusBarMessage(`WTD: Closed subitem.`, 4000);
+			activePicker = quickPick;
+			reFocus(quickPick, refresh);
 		} else if (action === 'copyAll') {
 			vscode.env.clipboard.writeText(`[[${path.basename(selected.fullPath, '.md')}]]`);
 			vscode.window.setStatusBarMessage(`WTD: Copied wiki-link. Select again to close list.`, 4000);
@@ -1326,10 +1328,9 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	vscode.window.showQuickPick(items, { placeHolder: "WTD: Set Priority" }).then(async pick => {
 		if (pick && pick.priority) {
 			for (const item of fileItems) await setPriority(item.fullPath, pick.priority);
-			refresh();
-			quickPick.show();
+			reFocus(quickPick, refresh);
 		} else {
-			quickPick.show();
+			reFocus(quickPick, refresh);
 		}
 	});
 }
@@ -1343,10 +1344,9 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	vscode.window.showQuickPick(items, { placeHolder: "WTD: Set Status" }).then(async pick => {
 		if (pick && pick.status) {
 			for (const item of fileItems) await setStatus(item.fullPath, pick.status);
-			refresh();
-			quickPick.show();
+			reFocus(quickPick, refresh);
 		} else {
-			quickPick.show();
+			reFocus(quickPick, refresh);
 		}
 	});
 }
@@ -1453,10 +1453,10 @@ async function showTagManager(refreshParent, parentPicker) {
 				fs.writeFileSync(fp, content);
 				showTagManager(refreshParent, parentPicker);
 			} else {
-				quickPick.show();
+				reFocus(quickPick);
 			}
 		} else {
-			quickPick.goBack();
+			reFocus(parentPicker, refreshParent);
 		}
 	});
 
@@ -1528,7 +1528,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 
 	quickPick.goBack = () => {
 		quickPick.hide();
-		parentPicker.show();
+		reFocus(parentPicker, refreshParent);
 	};
 
 	quickPick.onDidAccept(() => {
@@ -1544,8 +1544,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			fs.writeFileSync(item.fullPath, content);
 		}
 		quickPick.hide();
-		refreshParent();
-		parentPicker.show();
+		reFocus(parentPicker, refreshParent);
 	});
 
 	quickPick.onDidHide(() => {
@@ -1675,7 +1674,28 @@ function activate(context) {
 		}
 	}
 
-	// Activation for new commands
+	async function shiftPriority(fileItems, refresh, quickPick, direction) {
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
+
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+		}
+
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => activePicker?.showHelp();
 	const showActions = () => activePicker?.showActions?.();
 	const onAction = (a) => activePicker?.onAction?.(a);
@@ -1695,6 +1715,18 @@ function activate(context) {
 		['wtd.setPriority', () => onAction('setPriority')],
 		['wtd.setStatus', () => onAction('setStatus')],
 		['wtd.manageTags', () => onAction('manageTags')],
+		['wtd.priorityUp', () => {
+			if (!activePicker) return;
+			const selected = activePicker.canSelectMany ? activePicker.selectedItems : activePicker.activeItems;
+			const fileItems = selected.filter(i => i.isFile);
+			if (fileItems.length > 0) shiftPriority(fileItems, activePicker.refresh || (() => {}), activePicker, 1);
+		}],
+		['wtd.priorityDown', () => {
+			if (!activePicker) return;
+			const selected = activePicker.canSelectMany ? activePicker.selectedItems : activePicker.activeItems;
+			const fileItems = selected.filter(i => i.isFile);
+			if (fileItems.length > 0) shiftPriority(fileItems, activePicker.refresh || (() => {}), activePicker, -1);
+		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
 		['wtd.listDone', () => onAction('listDone')],

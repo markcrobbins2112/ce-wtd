@@ -77,7 +77,17 @@ console.ts:139 [Extension Host] [2026-05-13 00:31:15:419] [Atlassian] Unhandled 
     at showTypePicker (c:\_\wtd\extension.js:392:12)
     at showMainMenu (c:\_\wtd\extension.js:282:25) (at console.<anonymous> (
 phase 1f v0.0.37:
+in a file list, cannot focus any item but top item
 
+phase 1f v0.0.37:
+in a file list, when focusing an item with children the focused keeps fluttering from the item with children to the top item
+
+phase 1f v0.0.37:
+STILL: in a file list, when focusing an item with children the focused keeps fluttering from the item with children to the top item
+
+phase 2 v0.0.38:
+get rid of auto focusing on items when list is first shown, except for picking the first item
+when items are focused and need to change the prompt or the mode items, ensure the update doesn't trigger a refocus, refocus on the item that was focused
 
 
 phase 2:

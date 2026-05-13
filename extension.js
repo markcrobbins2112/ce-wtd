@@ -71,24 +71,11 @@ let lastUsedPicker = null;
 // ==========================
 // PROGRAMMATIC BINDING SETUP
 // ==========================
-function itemTagsString(item) {
-	const stats = getFileStats(item.fullPath);
-	const tagString = stats.tags.map(tagId => {
-		const tag = availableTags.find(t => t.id === tagId);
-		return tag ? (tag.yaml.icon || '🏷️') : tagId;
-	}).join(' ');
-	return tagString;
-	//quickPick.prompt = `Tags: ${tagString || 'None'}`;
+function itemTagsString(mdFile, availableTags = []) {
+	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(item){
-	let gaugeText = "";
-	if (children.length > 0) {
-		const pct = Math.round((cDone / children.length) * 100);
-		const filled = Math.floor(pct / 10);
-		// Phase 1d: Completed = 🔲, Todo = ◼️
-		const gauge = "🔲".repeat(filled) + "◼️".repeat(10 - filled);
-		gaugeText = ` ${ICON_CHILDREN}${children.length} ${typeIcons} ${gauge} ${pct}%`;
-	}
+function itemsChildGauge(mdFile, allFiles, openPaths){
+	return mdFile.renderGauge(allFiles, openPaths);
 }
 async function setupUserKeybindings(context) {
 	const platform = process.platform;
@@ -354,6 +341,52 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 		children,
 		detail: `${gaugeText.trim()}`
 	};
+}
+
+class MdFile {
+	constructor(filePath) {
+		this.fullPath = filePath;
+		this.info = parseFile(path.basename(filePath));
+		this.refresh();
+	}
+
+	refresh() {
+		this.stats = getFileStats(this.fullPath);
+		this.content = fs.readFileSync(this.fullPath, 'utf8');
+	}
+
+	get yaml() { return this.stats.yaml; }
+	get completed() { return this.stats.completed; }
+	get tags() { return this.stats.tags; }
+	get title() { return this.yaml.title || this.info.slug || this.info.idPath; }
+	get description() { return this.yaml.description || this.yaml.desc || ""; }
+
+	async save(content) {
+		this.content = content;
+		fs.writeFileSync(this.fullPath, content, 'utf8');
+		this.refresh();
+	}
+
+	getChildren(allFiles) {
+		const parentId = `${this.info.prefix}-${this.info.idPath}`;
+		return allFiles.filter(cf => {
+			const cInfo = parseFile(path.basename(cf));
+			if (!cInfo || cInfo.hierarchy.length !== this.info.hierarchy.length + 1) return false;
+			return cInfo.hierarchy[1].startsWith(parentId);
+		});
+	}
+
+	renderGauge(allFiles, openPaths) {
+		const res = getFileItemDetail(this.info, this.stats, allFiles, openPaths);
+		return res.detail;
+	}
+
+	renderTags(availableTags = []) {
+		return this.stats.tags.map(tagId => {
+			const tag = availableTags.find(t => t.id === tagId);
+			return tag ? (tag.yaml.icon || '🏷️') : tagId;
+		}).join(' ');
+	}
 }
 
 // ==========================
@@ -1021,15 +1054,14 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				const parentPrefix = info.hierarchy[1].split('-')[0];
 				return parentPrefix !== spec.prefix;
 			}).map(f => {
-				const info = parseFile(path.basename(f));
-				const stats = getFileStats(f);
-				const detailInfo = getFileItemDetail(info, stats, allFiles, currentOpenPaths);
+				const mdFile = new MdFile(f);
 				return {
 					path: f,
-					info,
-					stats,
-					detail: detailInfo.detail,
-					childCount: detailInfo.children.length
+					info: mdFile.info,
+					stats: mdFile.stats,
+					detail: mdFile.renderGauge(allFiles, currentOpenPaths),
+					childCount: mdFile.getChildren(allFiles).length,
+					mdFile
 				};
 			}).sort((a, b) => { return b.stats.mtime - a.stats.mtime; });
 
@@ -1197,11 +1229,11 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 	const items = [];
 	items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 	const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
-	const parentStats = parentPath ? getFileStats(parentPath) : { yaml: {}, tags: [] };
+	const parentMdFile = parentPath ? new MdFile(parentPath) : null;
 	items.push({
 		label: ICON_CURSOR + CLEAR_SPACER,
 		description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
-		detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths).detail,
+		detail: parentMdFile ? parentMdFile.renderGauge(allFiles, openPaths) : "",
 		isParent: true,
 		alwaysShow: true
 	});
@@ -1257,38 +1289,28 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		const userInput = quickPick.value.trim();
 
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
-		const parentStats = parentPath ? getFileStats(parentPath) : { yaml: {}, tags: [] };
-		const parentDetail = getFileItemDetail(parentInfo, parentStats, allFiles, currentOpenPaths).detail;
+		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
+		const parentDetail = parentMdFile ? parentMdFile.renderGauge(allFiles, currentOpenPaths) : "";
 		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		if (userInput && spec) {
 			items.push({ label: `$(plus) Create Subitem: "${userInput}"`, isCreateAction: true, val: userInput, alwaysShow: true });
 		}
 
-		const children = allFiles.filter(f => {
-			const info = parseFile(path.basename(f));
-			if (!info || info.hierarchy.length <= parentInfo.hierarchy.length) return false;
-			const parentId = `${parentInfo.prefix}-${parentInfo.idPath}`;
-			return info.hierarchy[1].startsWith(parentId);
-		}).map(f => {
-			const info = parseFile(path.basename(f));
-			const stats = getFileStats(f);
-			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, currentOpenPaths).detail };
-		});
+		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
+			const mdFile = new MdFile(f);
+			return { path: f, info: mdFile.info, stats: mdFile.stats, detail: mdFile.renderGauge(allFiles, currentOpenPaths), mdFile };
+		}) : [];
 
 		quickPick.onDidChangeActive(active => {
-		const item = active[0];
-		if (item && item.isFile) {
-			const stats = getFileStats(item.fullPath);
-			const tagString = stats.tags.map(tagId => {
-				const tag = availableTags.find(t => t.id === tagId);
-				return tag ? (tag.yaml.icon || '🏷️') : tagId;
-			}).join(' ');
-			quickPick.prompt = `Tags: ${tagString || 'None'}`;
-		} else {
-			quickPick.prompt = '';
-		}
-	});
+			const item = active[0];
+			if (item && item.isFile) {
+				const mdFile = item.mdFile || new MdFile(item.fullPath);
+				quickPick.prompt = `Tags: ${mdFile.renderTags(availableTags) || 'None'}`;
+			} else {
+				quickPick.prompt = '';
+			}
+		});
 
 	const typeChildren = spec ? children.filter(c => c.info.prefix === spec.prefix) : [];
 		const otherChildren = spec ? children.filter(c => c.info.prefix !== spec.prefix) : children;
@@ -1301,11 +1323,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 				const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
-				const parentTitle = parentStats.yaml.title || parentInfo.slug || parentInfo.idPath;
+				const parentTitle = parentMdFile ? parentMdFile.title : (parentInfo.slug || parentInfo.idPath);
 				const description = `${c.detail}${c.detail ? ', ' : ''}${parentTitle}`;
 				const detail = c.stats.yaml.description || "";
 
-				items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info });
+				items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info, mdFile: c.mdFile });
 			});
 		}
 
@@ -1321,11 +1343,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 				items.push({ label: `${cSpec.name}${cSpec.icon}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 				grouped[prefix].forEach(c => {
 					const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
-					const parentTitle = parentStats.yaml.title || parentInfo.slug || parentInfo.idPath;
+					const parentTitle = parentMdFile ? parentMdFile.title : (parentInfo.slug || parentInfo.idPath);
 					const description = `${c.detail}${c.detail ? ', ' : ''}${parentTitle}`;
 					const detail = c.stats.yaml.description || "";
 
-					items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info });
+					items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info, mdFile: c.mdFile });
 				});
 			});
 		}

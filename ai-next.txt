@@ -454,7 +454,7 @@ all items yaml.tags should be unique and no duplicate tags, remove them
 
 ==========
 in the tags list, reformat the tag items to be:
-seperator: 🏷️{global tag use count} {for each tag.type if count for type {tag.type.icon}{tag.type tag use count}} ☑️{todo count for tags} ✅{done count for tags} 🔵{open count for tags}
+seperator: 🏷️{global tag use count} {for each tag.type in tag.yaml.types if count for type tag.yaml.types {tag.type.icon}{tag.type in tag.yaml.types use count}} {if tag.yaml.completed,✅ else☑️}{if tag is open 🔵, else ⚫}
 label: {tag.icon}{tag.name}
 description: {tag.title}
 detail: {tag.description}

@@ -363,7 +363,7 @@ async function showTagsListMode(context) {
 				return spec ? `${spec.icon}${count}` : '';
 			}).filter(x => x).join('');
 
-			const sepLabel = `G:${t.usage.total}${typeIcons} ${ICON_TODO}${t.usage.todo} ${ICON_DONE}${t.usage.done} ${ICON_OPEN}${t.usage.open}`;
+			const sepLabel = `🏷️${t.usage.total} ${typeIcons} ${ICON_TODO}${t.usage.todo} ${ICON_DONE}${t.usage.done} ${ICON_OPEN}${t.usage.open}`;
 			items.push({ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator });
 
 			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
@@ -579,9 +579,14 @@ async function showMainMenu(context, initialFocusSpec = null) {
 
 		const allTagsCount = fileData.reduce((acc, d) => acc + d.stats.tags.length, 0);
 
+		const taggedFileData = fileData.filter(d => d.stats.tags.length > 0);
+		const tagsDone = taggedFileData.filter(d => d.stats.completed).length;
+		const tagsTodo = taggedFileData.length - tagsDone;
+		const tagsOpen = taggedFileData.filter(d => d.isOpen).length;
+
 		const items = [];
 		// Tags List item
-		items.push({ label: `🏷️${tags.length} ${tagDeclaredDesc}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🏷️${tags.length} ${tagDeclaredDesc} ${ICON_TODO}${tagsTodo} ${ICON_DONE}${tagsDone} ${ICON_OPEN}${tagsOpen}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🏷️#`, description: "Tags List", detail: "All tags", isTags: true });
 
 		// All Items item

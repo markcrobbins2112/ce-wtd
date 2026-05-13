@@ -361,17 +361,18 @@ async function showTagsListMode(context) {
 			const typeIcons = (t.yaml.types || '').split('').map(p => {
 				const spec = SPECS.find(s => s.prefix === p);
 				return spec ? `${spec.icon}${t.usage.byType[p] || 0}` : '';
-			}).filter(x => x).join(' ');
+			}).filter(x => x).join('');
 
-			const sepLabel = `G:${t.usage.total} ${typeIcons}`;
+			const sepLabel = `G:${t.usage.total}${typeIcons} ${ICON_TODO}${t.usage.todo} ${ICON_DONE}${t.usage.done} ${ICON_OPEN}${t.usage.open}`;
 			items.push({ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator });
 
 			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
 			const isOpen = openPaths.has(tagPath);
-			const label = `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`;
+			const label = `${t.yaml.icon || '🏷️'}${t.id}`;
 			items.push({
 				label,
-				description: t.yaml.description || "",
+				description: t.yaml.title || "",
+				detail: t.yaml.description || "",
 				tagId: t.id,
 				tag: t,
 				fullPath: tagPath,
@@ -557,24 +558,35 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			return count ? `${s.icon}${count}` : '';
 		}).filter(x => x).join(' ');
 
-		// Tags description
-		const typeTagCounts = {};
+		// Tag usage stats per type
+		const typeTagUsages = {};
 		tags.forEach(t => {
 			Object.entries(t.usage.byType).forEach(([p, count]) => {
-				typeTagCounts[p] = (typeTagCounts[p] || 0) + count;
+				typeTagUsages[p] = (typeTagUsages[p] || 0) + count;
 			});
 		});
-		const tagDesc = SPECS.map(s => {
-			const count = typeTagCounts[s.prefix];
+
+		// Tags declared types stats (for #Tags separator)
+		const tagDeclaredCounts = {};
+		tags.forEach(t => {
+			(t.yaml.types || '').split('').forEach(p => {
+				tagDeclaredCounts[p] = (tagDeclaredCounts[p] || 0) + 1;
+			});
+		});
+		const tagDeclaredDesc = SPECS.map(s => {
+			const count = tagDeclaredCounts[s.prefix];
 			return count ? `${s.icon}${count}` : '';
 		}).filter(x => x).join(' ');
 
+		const allTagsCount = fileData.reduce((acc, d) => acc + d.stats.tags.length, 0);
+
 		const items = [];
-		items.push({ label: `🏷️ Tags List`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🏷️ #Tags ${tags.length}`, description: tagDesc, isTags: true });
+		// Tags List item
+		items.push({ label: `🏷️${tags.length} ${tagDeclaredDesc}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🏷️#`, description: "Tags List", detail: "All tags", isTags: true });
 
 		// All Items item
-		items.push({ label: `${fileData.length}/${ICON_TODO}${allTodo}/${ICON_DONE}${allDone}/${ICON_OPEN}${allOpen}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🌐${fileData.length} 🏷️${allTagsCount} ${ICON_TODO}${allTodo} ${ICON_DONE}${allDone} ${ICON_OPEN}${allOpen}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🌐 0`, description: "All Items", detail: allDetails, isAll: true });
 
 		SPECS.forEach(s => {
@@ -582,8 +594,9 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			const done = tData.filter(d => d.stats.completed).length;
 			const todo = tData.length - done;
 			const open = tData.filter(d => d.isOpen).length;
+			const tagUsages = typeTagUsages[s.prefix] || 0;
 
-			items.push({ label: `${tData.length}/${ICON_TODO}${todo}/${ICON_DONE}${done}/${ICON_OPEN}${open}`, kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: `${s.icon}${tData.length} 🏷️${tagUsages} ${ICON_TODO}${todo} ${ICON_DONE}${done} ${ICON_OPEN}${open}`, kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc, spec: s });
 		});
 
@@ -1608,16 +1621,21 @@ function getTags() {
 
 	const allFiles = getSpecFiles(noteDir);
 	const tagUsage = {};
+	const openPaths = getOpenPaths();
 
 	allFiles.forEach(f => {
 		const stats = getFileStats(f);
 		const info = parseFile(path.basename(f));
 		if (!info) return;
+		const isOpen = openPaths.has(f);
 		stats.tags.forEach(tag => {
-			if (!tagUsage[tag]) tagUsage[tag] = { total: 0, byType: {} };
+			if (!tagUsage[tag]) tagUsage[tag] = { total: 0, byType: {}, done: 0, todo: 0, open: 0 };
 			tagUsage[tag].total++;
 			if (!tagUsage[tag].byType[info.prefix]) tagUsage[tag].byType[info.prefix] = 0;
 			tagUsage[tag].byType[info.prefix]++;
+			if (stats.completed) tagUsage[tag].done++;
+			else tagUsage[tag].todo++;
+			if (isOpen) tagUsage[tag].open++;
 		});
 	});
 
@@ -1634,7 +1652,7 @@ function getTags() {
 		return {
 			id: tagId,
 			yaml,
-			usage: tagUsage[tagId] || { total: 0, byType: {} }
+			usage: tagUsage[tagId] || { total: 0, byType: {}, done: 0, todo: 0, open: 0 }
 		};
 	});
 }

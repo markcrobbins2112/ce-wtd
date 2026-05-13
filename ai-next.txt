@@ -454,9 +454,9 @@ all items yaml.tags should be unique and no duplicate tags, remove them
 
 ==========
 in the tags list, reformat the tag items to be:
-seperator: G:{global tag use count}{for each tag.type if count for type {tag.type.icon}{tag.type tag use count}}
+seperator: G:{global tag use count}{for each tag.type if count for type {tag.type.icon}{tag.type tag use count}} ☑️{todo count for tags} ✅{done count for tags} 🔵{open count for type}
 label: {tag.icon}{tag.name}
-details: {tag.title}
+description: {tag.title}
 details: {tag.description}
 
 in the types list, reformat the tags item to be:

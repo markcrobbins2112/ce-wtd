@@ -413,6 +413,9 @@ add keybindings for incrementing/decrementing priority - alt+= alt+-
 after setting tags I cannot get f12 to show anything to set tags again
 
 
+want more bindings to be
+alt+f10 {A-Z} - open menu of that type
+
 
 
 

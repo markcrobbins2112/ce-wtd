@@ -123,6 +123,25 @@ keys for files list:
 - Retitle - F9 - Retitle selected items (do as a picklist)
 - Multi - F9 - toggle multiselect for list
 
+phase 3 v0.0.41:
+do not write these to keybindings, remove them if present, do not have these as provided either
+
+		{ "command": "wtd.cycleNext", "key": "alt+right", "when": "wtdPickerVisible" },
+		{ "command": "wtd.cyclePrev", "key": "alt+left", "when": "wtdPickerVisible" },
+		{ "command": "wtd.cycleHome", "key": "alt+home", "when": "wtdPickerVisible" },
+		{ "command": "wtd.cycleEnd", "key": "alt+end", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeNew", "key": "alt+n", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeOpen", "key": "alt+o", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeCopy", "key": "alt+c", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeInject", "key": "alt+i", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeDone", "key": "alt+d", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeUndone", "key": "alt+u", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeRetitle", "key": "alt+r", "when": "wtdPickerVisible" },
+		{ "command": "wtd.modeSubitem", "key": "alt+s", "when": "wtdPickerVisible" },
+		{ "command": "wtd.selToggle", "key": "alt+1", "when": "wtdPickerVisible" },
+the help key does not work
+on types items and file items:
+F3 will show a list of actions available with the users item selection at top
 
 
 

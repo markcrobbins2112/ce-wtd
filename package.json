@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.55",
+	"version": "0.0.56",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -300,16 +300,6 @@
 			{
 				"command": "wtd.setStatus",
 				"key": "f11",
-				"when": "wtdPickerVisible"
-			},
-			{
-				"command": "wtd.priorityUp",
-				"key": "alt+=",
-				"when": "wtdPickerVisible"
-			},
-			{
-				"command": "wtd.priorityDown",
-				"key": "alt+-",
 				"when": "wtdPickerVisible"
 			},
 			{

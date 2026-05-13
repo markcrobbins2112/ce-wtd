@@ -339,6 +339,102 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 // PICKER UI
 // ==========================
 
+async function showTagsListMode(context) {
+	const noteDir = getNoteDir();
+	if (!noteDir) return;
+	setWtdContext(true);
+
+	const quickPick = vscode.window.createQuickPick();
+	updateActivePicker(quickPick);
+	quickPick.placeholder = "WTD: Select Tag";
+	quickPick.ignoreFocusOut = true;
+
+	const refresh = () => {
+		const tags = getTags().sort((a, b) => b.usage.total - a.usage.total);
+		const openPaths = getOpenPaths();
+		const items = [];
+
+		const groups = {};
+		tags.forEach(t => {
+			const typePrefixes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : ['All'];
+			const typeIcons = typePrefixes.map(p => {
+				const spec = SPECS.find(s => s.prefix === p);
+				return spec ? spec.icon : p;
+			}).join('');
+			const sep = typeIcons || "All";
+			if (!groups[sep]) groups[sep] = [];
+			groups[sep].push(t);
+		});
+
+		Object.entries(groups).forEach(([sep, tList]) => {
+			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
+			tList.forEach(t => {
+				const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
+				const isOpen = openPaths.has(tagPath);
+				const label = `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`;
+				items.push({
+					label,
+					description: t.yaml.description || "",
+					tagId: t.id,
+					tag: t,
+					fullPath: tagPath,
+					isFile: true // So common actions work
+				});
+			});
+		});
+
+		quickPick.items = items;
+		if (items.length > 0) quickPick.activeItems = [items[0]];
+	};
+
+	quickPick.onAction = async (action) => {
+		const focused = quickPick.activeItems[0];
+		if (!focused || !focused.tagId) return;
+		const tagPath = focused.fullPath;
+		if (action === 'open') {
+			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(tagPath)), { preview: false, preserveFocus: true });
+			refresh();
+		} else if (action === 'close') {
+			const promises = [];
+			vscode.window.tabGroups.all.forEach(g => {
+				g.tabs.forEach(t => {
+					if (t.input && t.input.uri && t.input.uri.fsPath === tagPath) {
+						promises.push(vscode.window.tabGroups.close(t));
+					}
+				});
+			});
+			await Promise.all(promises);
+			refresh();
+		}
+	};
+
+	quickPick.onDidAccept(() => {
+		const pick = quickPick.activeItems[0];
+		if (pick && pick.tag) {
+			quickPick.hide();
+			showTagItemsPicker(pick.tag, context);
+		}
+	});
+
+	quickPick.goBack = () => {
+		quickPick.hide();
+		showMainMenu(context);
+	};
+
+	refresh();
+	quickPick.show();
+}
+
+async function showTagItemsPicker(tag, context) {
+	const noteDir = getNoteDir();
+	const allFiles = getSpecFiles(noteDir);
+	const taggedFiles = allFiles.filter(f => getFileStats(f).tags.includes(tag.id));
+
+	const title = `${tag.yaml.icon || '🏷️'} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
+
+	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title);
+}
+
 async function showMainMenu(context, initialFocusSpec = null) {
 	const noteDir = getNoteDir();
 	const files = getSpecFiles(noteDir);
@@ -577,10 +673,26 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	const allFilesCount = files.length;
 	const allDoneCount = files.map(f => getFileStats(f)).filter(d => d.completed).length;
 
-	const mainMenuCategories = [
-		{ label: `${allFilesCount} ${ICON_DONE}${allDoneCount} ${ICON_TODO}${allFilesCount - allDoneCount}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `🌐 ALL ITEMS`, description: "View every file across all types", detail: `Total: ${allFilesCount} items`, isAll: true }
-	];
+	// Stats for "#Tags"
+	const tags = getTags();
+	const typeTagCounts = {};
+	tags.forEach(t => {
+		Object.entries(t.usage.byType).forEach(([p, count]) => {
+			if (!typeTagCounts[p]) typeTagCounts[p] = 0;
+			typeTagCounts[p] += count;
+		});
+	});
+	const tagDesc = SPECS.map(s => {
+		const count = typeTagCounts[s.prefix];
+		return count ? `${s.icon}${count}` : '';
+	}).filter(x => x).join(' ');
+
+	const mainMenuCategories = [];
+	mainMenuCategories.push({ label: `🏷️ Tags List`, kind: vscode.QuickPickItemKind.Separator });
+	mainMenuCategories.push({ label: `🏷️ #Tags ${tags.length}`, description: tagDesc, isTags: true });
+
+	mainMenuCategories.push({ label: `${allFilesCount} ${ICON_DONE}${allDoneCount} ${ICON_TODO}${allFilesCount - allDoneCount}`, kind: vscode.QuickPickItemKind.Separator });
+	mainMenuCategories.push({ label: `🌐 ALL ITEMS`, description: "View every file across all types", detail: `Total: ${allFilesCount} items`, isAll: true });
 
 	SPECS.forEach(s => {
 		const tFiles = files.filter(f => parseFile(path.basename(f))?.prefix === s.prefix);
@@ -595,6 +707,10 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	});
 
 	quickPick.items = mainMenuCategories;
+	if (mainMenuCategories.length > 0) {
+		const firstReal = mainMenuCategories.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
+		quickPick.activeItems = [firstReal || mainMenuCategories[0]];
+	}
 	quickPick.refresh = refresh;
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {
@@ -604,7 +720,8 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	quickPick.onDidAccept(() => {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
-			if (pick.isAll) { showTypePicker({ name: "All", icon: "🌐", prefix: "*" }, context, openPaths, true); }
+			if (pick.isTags) { showTagsListMode(context); }
+			else if (pick.isAll) { showTypePicker({ name: "All", icon: "🌐", prefix: "*" }, context, openPaths, true); }
 			else if (pick.spec) { showTypePicker(pick.spec, context, openPaths, false); }
 			quickPick.hide();
 		}
@@ -613,7 +730,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	quickPick.show();
 }
 
-async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null) {
+async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) { return; }
 	const availableTags = getTags();
@@ -624,6 +741,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	let lastAction = null;
 	let lastItemPath = null;
 	const quickPick = vscode.window.createQuickPick();
+	if (customTitle) quickPick.title = customTitle;
 	updateActivePicker(quickPick);
 	quickPick.ignoreFocusOut = true;
 
@@ -938,14 +1056,16 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					setTimeout(() => { isPreservingFocus = false; }, 10);
 				} else if (focusFirst && items.length > 0) {
 					isPreservingFocus = true;
-					quickPick.activeItems = [items[0]];
-					activeItem = items[0];
+					const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
+					quickPick.activeItems = [firstReal || items[0]];
+					activeItem = firstReal || items[0];
 					setTimeout(() => { isPreservingFocus = false; }, 10);
 				}
 			} else if (focusFirst && items.length > 0) {
 				isPreservingFocus = true;
-				quickPick.activeItems = [items[0]];
-				activeItem = items[0];
+				const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
+				quickPick.activeItems = [firstReal || items[0]];
+				activeItem = firstReal || items[0];
 				setTimeout(() => { isPreservingFocus = false; }, 10);
 			}
 		} finally {
@@ -1102,7 +1222,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	const refresh = (itemToPreserve = null) => {
 		const items = [];
 		const currentOpenPaths = getOpenPaths();
-		const formerActive = itemToPreserve || quickPick.activeItems[0];
+		let formerActive = itemToPreserve || quickPick.activeItems[0];
 		const userInput = quickPick.value.trim();
 
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
@@ -1180,6 +1300,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		}
 
 		quickPick.items = items;
+		if (!formerActive && items.length > 0) {
+			const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
+			formerActive = firstReal || items[0];
+		}
+
 		if (formerActive) {
 			const stillThere = items.find(i => {
 				if (i.isFile && formerActive.isFile) return i.fullPath === formerActive.fullPath;

@@ -441,7 +441,13 @@ F4 will close a tag
 clicking on a tag will show a list of all file items using the tag
 picker.title: {tag.icon}{tag.title||tag.name||filename} {tag.description}
 
+tags with types 'ABc' should always be interpreted as upper case and sorted
+the tags list from tthe types list should have:
+when the tag appears in the tags list - it should appear one time with:
+seperator: G:{global tag use count}{for each tag.type if count for type {tag.type.icon}{tag.type tag use count}}
 
+in the tags items list, the key ctrl+u will remove the tag from the item
+all items yaml.tags should be unique and no duplicate tags, remove them
 
 
 

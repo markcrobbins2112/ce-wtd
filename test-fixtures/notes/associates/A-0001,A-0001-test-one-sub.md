@@ -1,10 +1,11 @@
 ---
 title: test one sub
-description: 
+description:
 created: 2026-05-12 23:52
 updated: 2026-05-12 23:52
-tags: 
+tags:
 ---
+[[A-0001-test-one]]
 # Children
 # Siblings
 # Parent

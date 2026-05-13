@@ -532,29 +532,59 @@ async function showMainMenu(context, initialFocusSpec = null) {
 		const allFiles = getSpecFiles(noteDir);
 		const currentOpen = getOpenPaths();
 		const formerActive = quickPick.activeItems;
+		const tags = getTags();
 
-		// Stats for "ALL"
-		const allYaml = allFiles.map(f => { return getFileStats(f); });
-		const allDone = allYaml.filter(d => { return d.completed; }).length;
-		const allNewest = allYaml.length ? new Date(Math.max(...allYaml.map(d => { return d.mtime; }))).toISOString().slice(0, 10) : 'N/A';
-		const allOldest = allYaml.length ? allYaml.reduce((a, b) => { return (a.yaml.created || '9999') < (b.yaml.created || '9999') ? a : b; }).yaml.created?.slice(0, 10) : 'N/A';
+		// One pass for stats
+		const fileData = allFiles.map(f => {
+			const info = parseFile(path.basename(f));
+			const stats = getFileStats(f);
+			return { f, info, stats, isOpen: currentOpen.has(f) };
+		});
 
-		const items = [
-			{ label: `${allFiles.length} ${ICON_DONE}${allDone} ${ICON_TODO}${allFiles.length - allDone}`, kind: vscode.QuickPickItemKind.Separator },
-			{ label: `🌐 ALL ITEMS`, description: "View every file across all types", detail: `Total: ${allFiles.length} items`, isAll: true }
-		];
+		const allDone = fileData.filter(d => d.stats.completed).length;
+		const allTodo = fileData.length - allDone;
+		const allOpen = fileData.filter(d => d.isOpen).length;
+
+		// Summary for All Items details
+		const typeCounts = {};
+		fileData.forEach(d => {
+			if (d.info) {
+				typeCounts[d.info.prefix] = (typeCounts[d.info.prefix] || 0) + 1;
+			}
+		});
+		const allDetails = SPECS.map(s => {
+			const count = typeCounts[s.prefix];
+			return count ? `${s.icon}${count}` : '';
+		}).filter(x => x).join(' ');
+
+		// Tags description
+		const typeTagCounts = {};
+		tags.forEach(t => {
+			Object.entries(t.usage.byType).forEach(([p, count]) => {
+				typeTagCounts[p] = (typeTagCounts[p] || 0) + count;
+			});
+		});
+		const tagDesc = SPECS.map(s => {
+			const count = typeTagCounts[s.prefix];
+			return count ? `${s.icon}${count}` : '';
+		}).filter(x => x).join(' ');
+
+		const items = [];
+		items.push({ label: `🏷️ Tags List`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🏷️ #Tags ${tags.length}`, description: tagDesc, isTags: true });
+
+		// All Items item
+		items.push({ label: `${fileData.length}/${ICON_TODO}${allTodo}/${ICON_DONE}${allDone}/${ICON_OPEN}${allOpen}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🌐 0`, description: "All Items", detail: allDetails, isAll: true });
 
 		SPECS.forEach(s => {
-			const tFiles = allFiles.filter(f => { return parseFile(path.basename(f))?.prefix === s.prefix; });
-			if (tFiles.length === 0) {
-				items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: "No items", spec: s });
-			} else {
-				const data = tFiles.map(f => { return getFileStats(f); });
-				const done = data.filter(d => { return d.completed; }).length;
+			const tData = fileData.filter(d => d.info?.prefix === s.prefix);
+			const done = tData.filter(d => d.stats.completed).length;
+			const todo = tData.length - done;
+			const open = tData.filter(d => d.isOpen).length;
 
-				items.push({ label: `${tFiles.length} ${ICON_DONE}${done} ${ICON_TODO}${tFiles.length - done}`, kind: vscode.QuickPickItemKind.Separator });
-				items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: `Total: ${tFiles.length} items`, spec: s });
-			}
+			items.push({ label: `${tData.length}/${ICON_TODO}${todo}/${ICON_DONE}${done}/${ICON_OPEN}${open}`, kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc, spec: s });
 		});
 
 		quickPick.items = items;
@@ -668,48 +698,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 		else performBatchAction(action, quickPick.activeItems[0]);
 	};
 
-	// Stats for "ALL"
-	const allFilesCount = files.length;
-	const allDoneCount = files.map(f => getFileStats(f)).filter(d => d.completed).length;
-
-	// Stats for "#Tags"
-	const tags = getTags();
-	const typeTagCounts = {};
-	tags.forEach(t => {
-		Object.entries(t.usage.byType).forEach(([p, count]) => {
-			if (!typeTagCounts[p]) typeTagCounts[p] = 0;
-			typeTagCounts[p] += count;
-		});
-	});
-	const tagDesc = SPECS.map(s => {
-		const count = typeTagCounts[s.prefix];
-		return count ? `${s.icon}${count}` : '';
-	}).filter(x => x).join(' ');
-
-	const mainMenuCategories = [];
-	mainMenuCategories.push({ label: `🏷️ Tags List`, kind: vscode.QuickPickItemKind.Separator });
-	mainMenuCategories.push({ label: `🏷️ #Tags ${tags.length}`, description: tagDesc, isTags: true });
-
-	mainMenuCategories.push({ label: `${allFilesCount} ${ICON_DONE}${allDoneCount} ${ICON_TODO}${allFilesCount - allDoneCount}`, kind: vscode.QuickPickItemKind.Separator });
-	mainMenuCategories.push({ label: `🌐 ALL ITEMS`, description: "View every file across all types", detail: `Total: ${allFilesCount} items`, isAll: true });
-
-	SPECS.forEach(s => {
-		const tFiles = files.filter(f => parseFile(path.basename(f))?.prefix === s.prefix);
-		if (tFiles.length === 0) {
-			mainMenuCategories.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: "No items", spec: s });
-		} else {
-			const doneCount = tFiles.map(f => getFileStats(f)).filter(d => d.completed).length;
-
-			mainMenuCategories.push({ label: `${tFiles.length} ${ICON_DONE}${doneCount} ${ICON_TODO}${tFiles.length - doneCount}`, kind: vscode.QuickPickItemKind.Separator });
-			mainMenuCategories.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, detail: `Total: ${tFiles.length} items`, spec: s });
-		}
-	});
-
-	quickPick.items = mainMenuCategories;
-	if (mainMenuCategories.length > 0) {
-		const firstReal = mainMenuCategories.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
-		quickPick.activeItems = [firstReal || mainMenuCategories[0]];
-	}
+	refresh();
 	quickPick.refresh = refresh;
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {

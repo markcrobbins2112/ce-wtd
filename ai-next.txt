@@ -445,9 +445,37 @@ tags with types 'ABc' should always be interpreted as upper case and sorted
 the tags list from tthe types list should have:
 when the tag appears in the tags list - it should appear one time with:
 seperator: G:{global tag use count}{for each tag.type if count for type {tag.type.icon}{tag.type tag use count}}
+label:{tag.icon}{tag.title||tag.name||filename}
+details: {tag.description}
+
 
 in the tags items list, the key ctrl+u will remove the tag from the item
 all items yaml.tags should be unique and no duplicate tags, remove them
+
+==========
+in the tags list, reformat the tag items to be:
+seperator: G:{global tag use count}{for each tag.type if count for type {tag.type.icon}{tag.type tag use count}}
+label: {tag.icon}{tag.name}
+details: {tag.title}
+details: {tag.description}
+
+in the types list, reformat the tags item to be:
+seperator: 🏷️{tag count} {for each type if tags has type in tag.yaml.types {type.icon}{tag count for type in yaml.types} }
+label: 🏷️#
+description: Tags List
+details: All tags
+
+in the types list, reformat the type to be:
+seperator: {type.icon}{item count for type} 🏷️{tag count for type} ☑️{todo count for type} ✅{done count for type} 🔵{open count for type}
+label: {type.icon}{type.prefix}
+description: {type.title||type.filename}
+details: {type.desc}
+
+in the types list, reformat the All Items item to be:
+seperator: 🌐{item count of all} 🏷️{tag count for type} ☑️{todo count for type} ✅{done count for type} 🔵{open count for type}
+label: 🌐 0
+description: All Items
+details: {for each type if type has count: {type.icon}{type count}{space}}
 
 
 

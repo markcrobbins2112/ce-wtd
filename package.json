@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.39",
+	"version": "0.0.43",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -21,7 +21,8 @@
 	],
 	"scripts": {
 		"package": "vsce package",
-		"install-vsix": "code --install-extension *.vsix"
+		"install-vsix": "code --install-extension *.vsix",
+		"build": "echo 'No build step required for this extension'"
 	},
 	"repository": {
 		"type": "git",
@@ -62,63 +63,88 @@
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.cycleNext",
-				"title": "Picker: Cycle Mode Forward",
+				"command": "wtd.help",
+				"title": "Picker: Help",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.cyclePrev",
-				"title": "Picker: Cycle Mode Backward",
+				"command": "wtd.actions",
+				"title": "Picker: Actions Menu",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.cycleHome",
-				"title": "Picker: Mode New",
+				"command": "wtd.open",
+				"title": "Picker: Open Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.cycleEnd",
-				"title": "Picker: Mode Retitle",
+				"command": "wtd.close",
+				"title": "Picker: Close Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeNew",
-				"title": "Picker: Mode New",
+				"command": "wtd.openAlt",
+				"title": "Picker: Open Alt Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeOpen",
-				"title": "Picker: Mode Open",
+				"command": "wtd.openAltShift",
+				"title": "Picker: Open Alt Shift Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeCopy",
-				"title": "Picker: Mode Copy",
+				"command": "wtd.closeAlt",
+				"title": "Picker: Close Alt Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeInject",
-				"title": "Picker: Mode Inject",
+				"command": "wtd.closeAltShift",
+				"title": "Picker: Close Alt Shift Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeDone",
-				"title": "Picker: Mode Done",
+				"command": "wtd.copyAll",
+				"title": "Picker: Copy Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeUndone",
-				"title": "Picker: Mode Undone",
+				"command": "wtd.injectAll",
+				"title": "Picker: Inject Action",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.modeRetitle",
-				"title": "Picker: Mode Retitle",
+				"command": "wtd.listDone",
+				"title": "Picker: Action Done",
 				"category": "WTD"
 			},
 			{
-				"command": "wtd.selToggle",
-				"title": "Picker: Toggle Multi Select",
+				"command": "wtd.listTodo",
+				"title": "Picker: Action Todo",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.listUndone",
+				"title": "Picker: Action Undone",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.markDone",
+				"title": "Picker: Mark Done",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.markTodo",
+				"title": "Picker: Mark Todo",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.retitleSelected",
+				"title": "Picker: Retitle Selected",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.newSubitemQuery",
+				"title": "Picker: New Subitem from Query",
 				"category": "WTD"
 			},
 			{
@@ -129,63 +155,108 @@
 		],
 		"keybindings": [
 			{
-				"command": "wtd.cycleNext",
-				"key": "alt+right",
+				"command": "wtd.help",
+				"key": "f1",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.cyclePrev",
-				"key": "alt+left",
+				"command": "wtd.actions",
+				"key": "f3",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.cycleHome",
-				"key": "alt+home",
+				"command": "wtd.open",
+				"key": "f2",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.cycleEnd",
-				"key": "alt+end",
+				"command": "wtd.open",
+				"key": "shift+enter",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeNew",
-				"key": "alt+n",
+				"command": "wtd.close",
+				"key": "f4",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeOpen",
-				"key": "alt+o",
+				"command": "wtd.close",
+				"key": "ctrl+enter",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeCopy",
-				"key": "alt+c",
+				"command": "wtd.openAlt",
+				"key": "alt+f2",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeInject",
-				"key": "alt+i",
+				"command": "wtd.openAltShift",
+				"key": "alt+shift+f2",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeDone",
-				"key": "alt+d",
+				"command": "wtd.closeAlt",
+				"key": "alt+f4",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeUndone",
-				"key": "alt+u",
+				"command": "wtd.closeAltShift",
+				"key": "alt+shift+f4",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.modeRetitle",
-				"key": "alt+r",
+				"command": "wtd.copyAll",
+				"key": "ctrl+c",
 				"when": "wtdPickerVisible"
 			},
 			{
-				"command": "wtd.selToggle",
-				"key": "alt+1",
+				"command": "wtd.copyAll",
+				"key": "ctrl+insert",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.injectAll",
+				"key": "ctrl+v",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.injectAll",
+				"key": "shift+insert",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.listDone",
+				"key": "f8",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.listTodo",
+				"key": "f9",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.listUndone",
+				"key": "f7",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.markDone",
+				"key": "ctrl+f8",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.markTodo",
+				"key": "ctrl+f7",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.retitleSelected",
+				"key": "f9",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.newSubitemQuery",
+				"key": "insert",
 				"when": "wtdPickerVisible"
 			}
 		]

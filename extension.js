@@ -1,4 +1,4 @@
-// Version: 0.0.42
+// Version: 0.0.43
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -59,61 +59,23 @@ async function setupUserKeybindings(context) {
 
 	if (!fs.existsSync(configPath)) { return; }
 
-	const newBindings = [
-		{ "command": "wtd.cycleNext", "key": "alt+right", "when": "wtdPickerVisible" },
-		{ "command": "wtd.cyclePrev", "key": "alt+left", "when": "wtdPickerVisible" },
-		{ "command": "wtd.cycleHome", "key": "alt+home", "when": "wtdPickerVisible" },
-		{ "command": "wtd.cycleEnd", "key": "alt+end", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeNew", "key": "alt+n", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeOpen", "key": "alt+o", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeCopy", "key": "alt+c", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeInject", "key": "alt+i", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeDone", "key": "alt+d", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeUndone", "key": "alt+u", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeRetitle", "key": "alt+r", "when": "wtdPickerVisible" },
-		{ "command": "wtd.modeSubitem", "key": "alt+s", "when": "wtdPickerVisible" },
-		{ "command": "wtd.selToggle", "key": "alt+1", "when": "wtdPickerVisible" },
-		{ "command": "wtd.help", "key": "f1", "when": "wtdPickerVisible" },
-		{ "command": "wtd.open", "key": "f2", "when": "wtdPickerVisible" },
-		{ "command": "wtd.open", "key": "shift+enter", "when": "wtdPickerVisible" },
-		{ "command": "wtd.close", "key": "f4", "when": "wtdPickerVisible" },
-		{ "command": "wtd.close", "key": "ctrl+enter", "when": "wtdPickerVisible" },
-		{ "command": "wtd.openAlt", "key": "alt+f2", "when": "wtdPickerVisible" },
-		{ "command": "wtd.openAltShift", "key": "alt+shift+f2", "when": "wtdPickerVisible" },
-		{ "command": "wtd.closeAlt", "key": "alt+f4", "when": "wtdPickerVisible" },
-		{ "command": "wtd.closeAltShift", "key": "alt+shift+f4", "when": "wtdPickerVisible" },
-		{ "command": "wtd.copyAll", "key": "ctrl+c", "when": "wtdPickerVisible" },
-		{ "command": "wtd.copyAll", "key": "ctrl+insert", "when": "wtdPickerVisible" },
-		{ "command": "wtd.injectAll", "key": "ctrl+v", "when": "wtdPickerVisible" },
-		{ "command": "wtd.injectAll", "key": "shift+insert", "when": "wtdPickerVisible" },
-		{ "command": "wtd.listDone", "key": "f8", "when": "wtdPickerVisible" },
-		{ "command": "wtd.listTodo", "key": "f9", "when": "wtdPickerVisible" },
-		{ "command": "wtd.listUndone", "key": "f7", "when": "wtdPickerVisible" },
-		{ "command": "wtd.markDone", "key": "ctrl+f8", "when": "wtdPickerVisible" },
-		{ "command": "wtd.markTodo", "key": "ctrl+f7", "when": "wtdPickerVisible" },
-		{ "command": "wtd.retitleSelected", "key": "f9", "when": "wtdPickerVisible" },
-		{ "command": "wtd.newSubitemQuery", "key": "insert", "when": "wtdPickerVisible" }
+	const legacyCommands = [
+		"wtd.cycleNext", "wtd.cyclePrev", "wtd.cycleHome", "wtd.cycleEnd",
+		"wtd.modeNew", "wtd.modeOpen", "wtd.modeCopy", "wtd.modeInject",
+		"wtd.modeDone", "wtd.modeUndone", "wtd.modeRetitle", "wtd.modeSubitem",
+		"wtd.selToggle"
 	];
 
 	try {
 		const raw = fs.readFileSync(configPath, 'utf8');
 		const currentBindings = JSON.parse(raw.replace(/\/\/.*/g, ''));
-		const missing = newBindings.filter(nb => {
-			return !currentBindings.some(cb => { return cb.command === nb.command; });
-		});
+		const toRemove = currentBindings.filter(cb => legacyCommands.includes(cb.command));
 
-		if (missing.length === 0) { return; }
+		if (toRemove.length === 0) { return; }
 
-		const answer = await vscode.window.showInformationMessage(
-			`WTD: Detected ${missing.length} missing user keybindings. Inject them?`,
-			"Yes", "No"
-		);
-
-		if (answer === "Yes") {
-			const updated = [...currentBindings, ...missing];
-			fs.writeFileSync(configPath, JSON.stringify(updated, null, 4), 'utf8');
-			vscode.window.showInformationMessage("WTD: Keybindings injected.");
-		}
+		const updated = currentBindings.filter(cb => !legacyCommands.includes(cb.command));
+		fs.writeFileSync(configPath, JSON.stringify(updated, null, 4), 'utf8');
+		console.log(`WTD: Removed ${toRemove.length} legacy keybindings.`);
 	} catch (e) { console.error(e); }
 }
 
@@ -275,10 +237,36 @@ async function showMainMenu(context) {
 	activePicker = quickPick;
 	quickPick.placeholder = "WTD: Select Category";
 
-	// Help for Main Menu
+	// Actions for Main Menu
+	quickPick.showActions = () => {
+		const selected = quickPick.activeItems[0];
+		const actions = [];
+		if (selected) {
+			const label = selected.isAll ? "🌐 ALL ITEMS" : selected.spec?.name;
+			actions.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+			actions.push({ label: "Open ALL top-level", action: 'open' });
+			actions.push({ label: "Close ALL top-level", action: 'close' });
+			actions.push({ label: "Copy ALL top-level links", action: 'copyAll' });
+			actions.push({ label: "Inject ALL top-level links", action: 'injectAll' });
+			actions.push({ label: "List Open top-level", action: 'listOpenTop' });
+			actions.push({ label: "List All open", action: 'listOpenAll' });
+			actions.push({ label: "List Closed top-level", action: 'listClosedTop' });
+			actions.push({ label: "List All closed", action: 'listClosedAll' });
+			actions.push({ label: "List Done items", action: 'listDone' });
+			actions.push({ label: "List Todo items", action: 'listTodo' });
+			actions.push({ label: "List Undone items", action: 'listUndone' });
+		}
+
+		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Choose Action" }).then(pick => {
+			if (pick) performBatchAction(pick.action, selected);
+		});
+	};
+
 	quickPick.showHelp = () => {
 		const items = [
 			{ label: "Types List Commands", kind: vscode.QuickPickItemKind.Separator },
+			{ label: "F1", description: "This help menu" },
+			{ label: "F3", description: "Show Actions Menu" },
 			{ label: "F2", description: "Open all top-level items of type" },
 			{ label: "alt+F2", description: "List all top-level open items" },
 			{ label: "alt+shift+F2", description: "List ALL items that are open" },
@@ -389,7 +377,7 @@ async function showMainMenu(context) {
 	});
 
 	quickPick.items = items;
-	quickPick.onDidHide(() => setWtdContext(false));
+	quickPick.onDidHide(() => { activePicker = null; setWtdContext(false); });
 	quickPick.onDidAccept(() => {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
@@ -416,10 +404,40 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	let isRefreshing = false;
 	let isPreservingFocus = false;
 
+	// Actions for Files Menu
+	quickPick.showActions = () => {
+		const selected = quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems;
+		const fileItems = selected.filter(i => i.isFile);
+		const actions = [];
+
+		if (fileItems.length > 0) {
+			const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
+			actions.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+			actions.push({ label: "Open selected", action: 'open' });
+			actions.push({ label: "Close selected", action: 'close' });
+			actions.push({ label: "Copy wiki-links", action: 'copyAll' });
+			actions.push({ label: "Inject wiki-links", action: 'injectAll' });
+			actions.push({ label: "Mark as Done", action: 'markDone' });
+			actions.push({ label: "Mark as Todo", action: 'markTodo' });
+			actions.push({ label: "Retitle", action: 'retitleSelected' });
+			if (fileItems.length === 1) actions.push({ label: "New Subitem", action: 'newSubitemQuery' });
+		}
+
+		actions.push({ label: "Global Picker Actions", kind: vscode.QuickPickItemKind.Separator });
+		actions.push({ label: "List Done items of type", action: 'listDone' });
+		actions.push({ label: "List Todo items of type", action: 'listTodo' });
+
+		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Choose Action" }).then(pick => {
+			if (pick) performBatchAction(pick.action);
+		});
+	};
+
 	// Help for Files Menu
 	quickPick.showHelp = () => {
 		const items = [
 			{ label: "Files List Commands", kind: vscode.QuickPickItemKind.Separator },
+			{ label: "F1", description: "This help menu" },
+			{ label: "F3", description: "Show Actions Menu" },
 			{ label: "Enter", description: "New Item from query text (if not empty)" },
 			{ label: "Insert", description: "New Sub-Item of selected from query text (if not empty)" },
 			{ label: "F2 / shift+Enter", description: "Open selected items" },
@@ -805,12 +823,31 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 	quickPick.onAction = performBatchAction;
 
+	// Actions for Subitem Menu
+	quickPick.showActions = () => {
+		const selected = quickPick.activeItems[0];
+		const actions = [];
+		if (selected && selected.isFile) {
+			actions.push({ label: `Actions for: ${selected.label}`, kind: vscode.QuickPickItemKind.Separator });
+			actions.push({ label: "Open selected", action: 'open' });
+			actions.push({ label: "Close selected", action: 'close' });
+			actions.push({ label: "Copy wiki-links", action: 'copyAll' });
+			actions.push({ label: "Inject wiki-links", action: 'injectAll' });
+			actions.push({ label: "New Subitem under this", action: 'newSubitemQuery' });
+		}
+
+		vscode.window.showQuickPick(actions, { placeHolder: "WTD: Choose Action" }).then(pick => {
+			if (pick) performBatchAction(pick.action);
+		});
+	};
+
 	// Help for Subitem Menu
 	quickPick.showHelp = () => {
 		const items = [
 			{ label: "Subitem Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "Enter", description: "Create subitem from query (if Create action active)" },
 			{ label: "F1", description: "This help menu" },
+			{ label: "F3", description: "Show Actions Menu" },
+			{ label: "Enter", description: "Create subitem from query (if Create action active)" },
 			{ label: "Insert", description: "New Sub-Item of selected from query text" },
 			{ label: "F2 / shift+Enter", description: "Open selected items" },
 			{ label: "F4 / ctrl+Enter", description: "Close selected items" },
@@ -949,50 +986,16 @@ async function createNewFile(spec, name, parent = null) {
 
 function activate(context) {
 	setupUserKeybindings(context);
-	const setMode = (m) => { context.workspaceState.update('wtdMode', m); if (activePicker) { activePicker.updateState(m); } };
-	const cycle = (dir) => {
-		let m = context.workspaceState.get('wtdMode', 'Open');
-		const activeHasChildren = activePicker?.activeItems[0]?.isFile && activePicker.activeItems[0].childCount > 0;
-		const allowedModes = MODES.filter(mod => mod !== 'New Subitem' || activeHasChildren);
-
-		let idx = allowedModes.indexOf(m);
-		if (idx === -1) { idx = allowedModes.indexOf('Open'); }
-
-		if (dir === 'home') { idx = 0; }
-		else if (dir === 'end') { idx = allowedModes.length - 1; }
-		else { idx = (idx + (dir === 'next' ? 1 : -1) + allowedModes.length) % allowedModes.length; }
-		setMode(allowedModes[idx]);
-	};
 
 	// Activation for new commands
 	const help = () => activePicker?.showHelp();
+	const showActions = () => activePicker?.showActions?.();
 	const onAction = (a) => activePicker?.onAction?.(a);
 
 	const cmds = [
 		['wtd.types', () => { showMainMenu(context); }],
-		['wtd.cycleNext', () => { cycle('next'); }],
-		['wtd.cyclePrev', () => { cycle('prev'); }],
-		['wtd.cycleHome', () => { cycle('home'); }],
-		['wtd.cycleEnd', () => { cycle('end'); }],
-		['wtd.modeNew', () => { setMode('New'); }],
-		['wtd.modeOpen', () => { setMode('Open'); }],
-		['wtd.modeCopy', () => { setMode('Copy'); }],
-		['wtd.modeInject', () => { setMode('Inject'); }],
-		['wtd.modeDone', () => { setMode('Done'); }],
-		['wtd.modeUndone', () => { setMode('Undone'); }],
-		['wtd.modeRetitle', () => { setMode('Retitle'); }],
-		['wtd.modeSubitem', () => {
-			const item = activePicker?.activeItems[0];
-			if (item?.isFile) {
-				const openPaths = getOpenPaths();
-				activePicker.hide();
-				showSubitemNamePicker(null, item.info, context, openPaths);
-			} else {
-				setMode('New Subitem');
-			}
-		}],
-		['wtd.selToggle', () => { activePicker?.updateState(null, true); }],
 		['wtd.help', help],
+		['wtd.actions', showActions],
 		['wtd.open', () => onAction('open')],
 		['wtd.close', () => onAction('close')],
 		['wtd.openAlt', () => onAction('listOpenTop')],
@@ -1030,4 +1033,4 @@ function activate(context) {
 
 exports.activate = activate;
 
-// Version: 0.0.42
+// Version: 0.0.43

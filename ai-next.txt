@@ -226,6 +226,24 @@ adding tags to an item brings up multi-select of tags, with the items tags in us
 15 Insert    1        1     0    list  child            2     0
 16 Insert    1        1     1    list  child            2     0
 
+remove dates from detail of file items
+
+1 On file item key Enter-
+if one selected-
+new child list with selected item at top (unselectable text)
+keep focus
+repaint items
+
+
+I want this:
+new child list with selected item at top (unselectable text)
+to mean:
+the selected items children are to be in a new list with the selected item at top
+not:
+pick a type to add as child
+
+
+
 1 On file item key Enter-
 if none selected-
 if query = ''-
@@ -265,37 +283,29 @@ notify popup
 if one selected-
 if query = ''-
 if not is current subitem-
-open selected
+new child list with selected item at top (unselectable text)
 keep focus
-repaint items
-notify popup
 
 6 On file item key Enter-
 if one selected-
 if query = ''-
 if is current subitem-
-open selected
+new child list with selected item at top (unselectable text)
 keep focus
-repaint items
-notify popup
 
 7 On file item key Enter-
 if one selected-
 if query != ''-
 if not is current subitem-
-open selected
+new child list with selected item at top (unselectable text)
 keep focus
-repaint items
-notify popup
 
 8 On file item key Enter-
 if one selected-
 if query != ''-
 if is current subitem-
-open selected
+new child list with selected item at top (unselectable text)
 keep focus
-repaint items
-notify popup
 
 ====
 
@@ -344,23 +354,21 @@ notify popup
 if one selected-
 if query = ''-
 if not is current subitem-
-list item children
-clear query
+new child list with selected item at top (unselectable text)
 keep focus
 
 14 On file item key Insert-
 if one selected-
 if query = ''-
 if is current subitem-
-list item children
+new child list with selected item at top (unselectable text)
 keep focus
-clear query
 
 15 On file item key Insert-
 if one selected-
 if query != ''-
 if not is current subitem-
-list item children
+new child list with selected item at top (unselectable text)
 keep focus
 clear query
 
@@ -368,34 +376,9 @@ clear query
 if one selected-
 if query != ''-
 if is current subitem-
-list item children
+new child list with selected item at top (unselectable text)
 keep focus
-clear query
 
-
-
-
-Insert   0         0     0    new    X-         1    1     0
-Insert   1         0     0    subs   child           2     0
-Insert   1         1     0    open   child      1    2     0
-Insert   1         1     1    open                   2     0
-
-
-
-
-while files list is showing, the f1 key should open up a list of keys for file items
-keys for files list:
-- Enter - If any selected, Open selected, notify popup, retain picker focus and repaint items
-- Enter - If none selected, notify popup: must have a selection to open, retain picker focus
-- Alt+enter - if none selected, notify popup: must have a selection to open subitems, retain picker focus
-- Alt+enter - if one selected, new list with subitems, retain picker focus
-- Insert - If any selected, new list with subitems, retain picker focus
-- Insert - If none selected, new list with subitems, retain picker focus
-
-- Insert - When query is empty - if not in subitem mode, if none are selected, notify popup must have a selection to create subitem
-- Insert - When query is not empty - if not in subitem mode, if some are selected, enter subitem mode with new list with the selected item, its children, preserve focus and query
-- Insert - When query is empty - if in subitem mode, if none are selected, notify popup must have a selection to create subitem
-- Insert - When query is not empty - if in subitem mode, if some are selected, enter subitem mode with new list with the selected item, its children, preserve focus and query
 
 
 
@@ -416,7 +399,7 @@ keys for files list:
 - Multi - F9 - toggle multiselect for list
 
 
-
+picker loses focus after f4, picker needs repaint after f2
 
 
 ❤️

@@ -212,6 +212,11 @@
 				"when": "wtdPickerVisible"
 			},
 			{
+				"command": "wtd.openAlt",
+				"key": "alt+enter",
+				"when": "wtdPickerVisible"
+			},
+			{
 				"command": "wtd.openAltShift",
 				"key": "alt+shift+f2",
 				"when": "wtdPickerVisible"

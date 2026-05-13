@@ -7,7 +7,7 @@ const os = require('os');
 // ==========================
 // CONFIGURATION & SPECS
 // ==========================
-const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_OPEN = "🔵", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀";
+const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_OPEN = "🔵", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀", ICON_CHILDREN = "🔻";
 
 const SPECS = [
 	{ prefix: 'A', name: 'Associates', icon: '😎', desc: 'Contacts, Owners, Managers' },
@@ -71,7 +71,25 @@ let lastUsedPicker = null;
 // ==========================
 // PROGRAMMATIC BINDING SETUP
 // ==========================
-
+function itemTagsString(item) {
+	const stats = getFileStats(item.fullPath);
+	const tagString = stats.tags.map(tagId => {
+		const tag = availableTags.find(t => t.id === tagId);
+		return tag ? (tag.yaml.icon || '🏷️') : tagId;
+	}).join(' ');
+	return tagString;
+	//quickPick.prompt = `Tags: ${tagString || 'None'}`;
+}
+function itemsChildGauge(item){
+	let gaugeText = "";
+	if (children.length > 0) {
+		const pct = Math.round((cDone / children.length) * 100);
+		const filled = Math.floor(pct / 10);
+		// Phase 1d: Completed = 🔲, Todo = ◼️
+		const gauge = "🔲".repeat(filled) + "◼️".repeat(10 - filled);
+		gaugeText = ` ${ICON_CHILDREN}${children.length} ${typeIcons} ${gauge} ${pct}%`;
+	}
+}
 async function setupUserKeybindings(context) {
 	const platform = process.platform;
 	let configPath = '';
@@ -329,17 +347,12 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 		const filled = Math.floor(pct / 10);
 		// Phase 1d: Completed = 🔲, Todo = ◼️
 		const gauge = "🔲".repeat(filled) + "◼️".repeat(10 - filled);
-		gaugeText = ` Children: ${children.length} ${typeIcons} ${gauge} ${pct}%`;
+		gaugeText = ` ${ICON_CHILDREN}${children.length} ${typeIcons} ${gauge} ${pct}%`;
 	}
-
-	const itemStatIcon = STATUSES.find(s => stats.status && stats.status.includes(s.icon))?.icon || '⬜';
-	const itemPrioIcon = PRIORITIES.find(p => stats.priority && stats.priority.includes(p.icon))?.icon || '🤍';
-	const updatedStr = stats.updated && stats.updated !== 'N/A' ? ` 🕒${stats.updated}` : '';
-	const desc = stats.yaml.description || stats.yaml.desc || "";
 
 	return {
 		children,
-		detail: `${desc} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}${updatedStr}${gaugeText ? ' ' + gaugeText.trim() : ''}`.trim()
+		detail: `${gaugeText.trim()}`
 	};
 }
 
@@ -898,12 +911,6 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			const active = fileItems[0];
 			if (active && active.isFile) {
 				const qValue = quickPick.value.trim();
-				// Rule 13: if query empty and no children, pick type for new item
-				if (qValue === '' && active.childCount === 0) {
-					quickPick.hide();
-					showSubitemTypePicker(active.info, context, getOpenPaths());
-					return;
-				}
 				if (qValue) quickPick.value = ''; // Rule 15: clear query
 				quickPick.hide();
 				showSubitemNamePicker(null, active.info, context, getOpenPaths());
@@ -973,9 +980,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			name = await vscode.window.showInputBox({ prompt: "WTD: Enter New Item Name" });
 		}
 		if (name && !isAllMode && (action === 'newSubitemQuery')) {
-			const title = await vscode.window.showInputBox({ prompt: "Title", value: name });
-			const desc = await vscode.window.showInputBox({ prompt: "Description" });
-			const newFile = await createNewFile(spec, name, null, title, desc);
+			const newFile = await createNewFile(spec, name);
 			quickPick.value = '';
 			reFocus(quickPick, () => refresh(false, { isFile: true, fullPath: newFile.fullPath }));
 		} else if (action === 'newSubitemQuery') {
@@ -1043,7 +1048,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 				items.push({
 					label: `${f.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(f.path) ? ICON_OPEN : ICON_CLOSED} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
-					description: `${f.info.prefix}-${f.info.idPath}`,
+					description: f.stats.yaml.description || "",
 					detail: f.detail,
 					fullPath: f.path,
 					info: f.info,
@@ -1211,21 +1216,14 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
 	};
 
-	quickPick.onDidAccept(async () => {
+	quickPick.onDidAccept(() => {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
 			if (pick.isParent) {
 				quickPick.goBack();
-			} else if (initialQuery) {
-				// Creation mode: prompt for title and desc
-				quickPick.hide();
-				const title = await vscode.window.showInputBox({ prompt: "Title", value: initialQuery });
-				const desc = await vscode.window.showInputBox({ prompt: "Description" });
-				const newFile = await createNewFile(pick.spec, initialQuery, parentInfo, title, desc);
-				showSubitemNamePicker(null, parentInfo, context, openPaths, false, newFile.info); // Return to list with focus
 			} else {
 				quickPick.hide();
-				showSubitemNamePicker(pick.spec, parentInfo, context, openPaths, true); // Auto-prompt for name
+				showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
 			}
 		}
 	});
@@ -1240,7 +1238,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 	quickPick.show();
 }
 
-async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoPrompt = false, initialFocusInfo = null) {
+async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	setWtdContext(true);
 	const noteDir = getNoteDir();
 	const allFiles = getSpecFiles(noteDir);
@@ -1275,14 +1273,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoP
 		}).map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
-			const detailInfo = getFileItemDetail(info, stats, allFiles, currentOpenPaths);
-			return {
-				path: f,
-				info,
-				stats,
-				detail: detailInfo.detail,
-				childCount: detailInfo.children.length
-			};
+			return { path: f, info, stats, detail: getFileItemDetail(info, stats, allFiles, currentOpenPaths).detail };
 		});
 
 		quickPick.onDidChangeActive(active => {
@@ -1311,10 +1302,10 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoP
 
 				const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
 				const parentTitle = parentStats.yaml.title || parentInfo.slug || parentInfo.idPath;
-				const description = `${c.info.prefix}-${c.info.idPath} | ${parentTitle}`;
-				const detail = c.detail;
+				const description = `${c.detail}${c.detail ? ', ' : ''}${parentTitle}`;
+				const detail = c.stats.yaml.description || "";
 
-				items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info, childCount: c.childCount });
+				items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info });
 			});
 		}
 
@@ -1331,25 +1322,15 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoP
 				grouped[prefix].forEach(c => {
 					const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
 					const parentTitle = parentStats.yaml.title || parentInfo.slug || parentInfo.idPath;
-					const description = `${c.info.prefix}-${c.info.idPath} | ${parentTitle}`;
-					const detail = c.detail;
+					const description = `${c.detail}${c.detail ? ', ' : ''}${parentTitle}`;
+					const detail = c.stats.yaml.description || "";
 
-					items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info, childCount: c.childCount });
+					items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info });
 				});
 			});
 		}
 
 		quickPick.items = items;
-
-		if (initialFocusInfo) {
-			const focusItem = items.find(i => i.isFile && i.info.fullName === initialFocusInfo.fullName);
-			if (focusItem) {
-				quickPick.activeItems = [focusItem];
-				initialFocusInfo = null; // Clear after use
-				return;
-			}
-		}
-
 		if (!formerActive && items.length > 0) {
 			const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
 			formerActive = firstReal || items[0];
@@ -1382,65 +1363,61 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoP
 
 	const performBatchAction = async (action, overrideItems = null) => {
 		const selected = overrideItems || [quickPick.activeItems[0]];
-		const target = (selected[0] && selected[0].isFile) ? selected[0] : null;
+		if (!selected[0] || !selected[0].isFile) return;
+		const target = selected[0];
 
-		if (target) {
-			if (action === lastAction && target.fullPath === lastItemPath && ['open', 'close', 'copyAll'].includes(action)) {
-				quickPick.goBack();
-				return;
-			}
-			lastAction = action;
-			lastItemPath = target.fullPath;
+		if (action === lastAction && target.fullPath === lastItemPath && ['open', 'close', 'copyAll'].includes(action)) {
+			quickPick.goBack();
+			return;
+		}
+		lastAction = action;
+		lastItemPath = target.fullPath;
 
-			if (action === 'open') {
-				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(target.fullPath)), { preview: false, preserveFocus: true });
-				vscode.window.setStatusBarMessage(`WTD: Opened subitem.`, 4000);
-				updateActivePicker(quickPick);
-				reFocus(quickPick, refresh);
-			} else if (action === 'close') {
-				const promises = [];
-				vscode.window.tabGroups.all.forEach(g => {
-					g.tabs.forEach(t => {
-						if (t.input && t.input.uri && t.input.uri.fsPath === target.fullPath) {
-							promises.push(vscode.window.tabGroups.close(t));
-						}
-					});
+		if (action === 'open') {
+			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(target.fullPath)), { preview: false, preserveFocus: true });
+			vscode.window.setStatusBarMessage(`WTD: Opened subitem.`, 4000);
+			updateActivePicker(quickPick);
+			reFocus(quickPick, refresh);
+		} else if (action === 'close') {
+			const promises = [];
+			vscode.window.tabGroups.all.forEach(g => {
+				g.tabs.forEach(t => {
+					if (t.input && t.input.uri && t.input.uri.fsPath === target.fullPath) {
+						promises.push(vscode.window.tabGroups.close(t));
+					}
 				});
-				await Promise.all(promises);
-				vscode.window.setStatusBarMessage(`WTD: Closed subitem.`, 4000);
-				updateActivePicker(quickPick);
-				reFocus(quickPick, refresh);
-			} else if (action === 'copyAll') {
-				vscode.env.clipboard.writeText(`[[${path.basename(target.fullPath, '.md')}]]`);
-				vscode.window.setStatusBarMessage(`WTD: Copied wiki-link. Select again to close list.`, 4000);
-				reFocus(quickPick, refresh);
-			} else if (action === 'injectAll') {
-				const ed = vscode.window.activeTextEditor;
-				if (ed) { await ed.edit(e => e.insert(ed.selection.active, `[[${path.basename(target.fullPath, '.md')}]]\n`)); }
-				vscode.window.setStatusBarMessage(`WTD: Injected wiki-link`, 4000);
-				reFocus(quickPick, refresh);
-			} else if (action === 'newSubitemQuery') {
-				const qValue = quickPick.value.trim();
-				// Rule 13: drill down deeper
-				if (qValue === '' && target.childCount === 0) {
-					quickPick.hide();
-					showSubitemTypePicker(target.info, context, getOpenPaths());
-					return;
-				}
+			});
+			await Promise.all(promises);
+			vscode.window.setStatusBarMessage(`WTD: Closed subitem.`, 4000);
+			updateActivePicker(quickPick);
+			reFocus(quickPick, refresh);
+		} else if (action === 'copyAll') {
+			vscode.env.clipboard.writeText(`[[${path.basename(target.fullPath, '.md')}]]`);
+			vscode.window.setStatusBarMessage(`WTD: Copied wiki-link. Select again to close list.`, 4000);
+			reFocus(quickPick, refresh);
+		} else if (action === 'injectAll') {
+			const ed = vscode.window.activeTextEditor;
+			if (ed) { await ed.edit(e => e.insert(ed.selection.active, `[[${path.basename(target.fullPath, '.md')}]]\n`)); }
+			vscode.window.setStatusBarMessage(`WTD: Injected wiki-link`, 4000);
+			reFocus(quickPick, refresh);
+		} else if (action === 'newSubitemQuery') {
+			if (target.isFile) {
 				quickPick.hide();
 				showSubitemNamePicker(null, target.info, context, getOpenPaths());
 				return;
-			} else if (action === 'openAlt') {
-				quickPick.hide();
-				showSubitemNamePicker(null, target.info, context, getOpenPaths());
-				return;
-			} else if (action === 'setPriority') {
-				showPriorityMenu([target], refresh, quickPick);
-			} else if (action === 'setStatus') {
-				showStatusMenu([target], refresh, quickPick);
-			} else if (action === 'manageTags') {
-				showItemTagPicker([target], refresh, quickPick);
 			}
+		} else if (action === 'openAlt') {
+			if (target.isFile) {
+				quickPick.hide();
+				showSubitemNamePicker(null, target.info, context, getOpenPaths());
+				return;
+			}
+		} else if (action === 'setPriority') {
+			showPriorityMenu([target], refresh, quickPick);
+		} else if (action === 'setStatus') {
+			showStatusMenu([target], refresh, quickPick);
+		} else if (action === 'manageTags') {
+			showItemTagPicker([target], refresh, quickPick);
 		}
 
 		// Creation logic
@@ -1454,9 +1431,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoP
 				showSubitemTypePicker(parentInfo, context, getOpenPaths(), name);
 				return;
 			}
-			const title = await vscode.window.showInputBox({ prompt: "Title", value: name });
-			const desc = await vscode.window.showInputBox({ prompt: "Description" });
-			const newFile = await createNewFile(spec, name, parentInfo, title, desc);
+			const newFile = await createNewFile(spec, name, parentInfo);
 			quickPick.value = '';
 			reFocus(quickPick, () => refresh({ isFile: true, fullPath: newFile.fullPath }));
 		} else if (action === 'newSubitemQuery') {
@@ -1583,7 +1558,6 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, autoP
 	});
 
 	refresh();
-	if (autoPrompt) performBatchAction('newSubitemQuery');
 	quickPick.show();
 }
 
@@ -1968,16 +1942,11 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 		for (const item of fileItems) {
 			let content = fs.readFileSync(item.fullPath, 'utf8');
 			const stats = getFileStats(item.fullPath);
-			const pickIds = picks.map(p => p.tagId);
-			// For single items, we want to allow removing tags (sync).
-			// For multiple items, we stay additive (merge).
-			const finalTags = fileItems.length === 1 ? pickIds : [...new Set([...stats.tags, ...pickIds])];
-			const tagsValue = finalTags.join(', ');
-
+			const mergedTags = [...new Set([...stats.tags, ...picks.map(p => p.tagId)])].join(', ');
 			if (content.match(/^tags: .*/m)) {
-				content = content.replace(/^tags: .*/m, `tags: ${tagsValue}`);
+				content = content.replace(/^tags: .*/m, `tags: ${mergedTags}`);
 			} else {
-				content = content.replace(/^---/m, `---\ntags: ${tagsValue}`);
+				content = content.replace(/^---/m, `---\\ntags: ${mergedTags}`);
 			}
 			fs.writeFileSync(item.fullPath, content);
 		}
@@ -2004,7 +1973,7 @@ async function retitleFile(fp, info, title) {
 	vscode.window.showInformationMessage(`WTD: Retitled to ${title}`);
 }
 
-async function createNewFile(spec, name, parent = null, title = null, desc = null) {
+async function createNewFile(spec, name, parent = null) {
 	const noteDir = getNoteDir();
 	let folder = spec.folder;
 
@@ -2070,7 +2039,7 @@ async function createNewFile(spec, name, parent = null, title = null, desc = nul
 	let body = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : "# Children\n# Siblings\n# Parent";
 
 	// Inject fields if missing or just prepend
-	const frontmatter = `---\ntitle: ${title || name}\ndescription: ${desc || ''}\ncreated: ${now}\nupdated: ${now}\ntags: \n---`;
+	const frontmatter = `---\ntitle: ${name}\ndescription: \ncreated: ${now}\nupdated: ${now}\ntags: \n---`;
 	const content = body.startsWith('---') ? body.replace(/^---[\s\S]*?---/, frontmatter) : `${frontmatter}\n${body}`;
 
 	fs.writeFileSync(fp, content);
@@ -2167,7 +2136,7 @@ function activate(context) {
 				if (content.match(/^tags: .*/m)) {
 					content = content.replace(/^tags: .*/m, `tags: ${newTagList}`);
 				} else {
-					content = content.replace(/^---/m, `---\ntags: ${newTagList}`);
+					content = content.replace(/^---/m, `---\\ntags: ${newTagList}`);
 				}
 				fs.writeFileSync(item.fullPath, content);
 			}

@@ -413,6 +413,38 @@ add keybindings for incrementing/decrementing priority - alt+= alt+-
 after setting tags I cannot get f12 to show anything to set tags again
 
 
+when selecting tags, make the picker title filled with the file item label
+tags items render detail:
+Usage: {count for all useage} {for each type the tag is used in: {type.icon}{count}}
+when file items are focused, the picker prompt should be the tags:
+{for all tags the item uses:{tag.icon if has else tag.title||tag.filename}}
+F2 while a tag is focused will open the tag file
+F4 while a tag is focused will close the tag file
+put open close indicators on tag labels
+when selecting tags, the picker prompt is filled with tag ico, description || title || filename
+
+
+when a file list first opens, the first item should be selected
+in the types list, add an item above 'All' that is
+seperator:{tag icon}'Tags List'
+label:{tag icon}'#Tags' {global count}
+description: {for all types: if type tag count: {type.icon}{type tag count}}
+
+when accepted show a tags list:
+sorted by count
+seperator: {tag.types}
+label:{tag.icon}{tag.title||tag.name||filename}
+details: {tag.description}
+
+F2 will open a tag
+F4 will close a tag
+clicking on a tag will show a list of all file items using the tag
+picker.title: {tag.icon}{tag.title||tag.name||filename} {tag.description}
+
+
+
+
+
 want more bindings to be
 alt+f10 {A-Z} - open menu of that type
 

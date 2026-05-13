@@ -150,6 +150,58 @@ All actions should give notifications
 remove the mode indicator and functionality
 
 
+phase 4 v0.0.41:
+status ⚡:
+all items have status YAML
+undetermined ⬜
+none ⬛
+lost 🟫
+preview 👁️
+work 🏗️
+review 🔬
+test 🧪
+final 🏁
+blocked 🧱
+dropped ◾
+duplicate ♒
+hold 📛
+store the name + emoji in yaml status
+
+
+
+priority 🚦:
+all items have priority YAML
+undetermined 🤍 -1 default
+none 🖤 0
+highest ❤️ 5
+high 🧡 4
+normal 💛 3
+low 💚 2
+lowest 💙 1
+
+store the name + emoji in yaml priority
+store the number in yaml prioritynum
+
+use priority and status as the separator on file items
+seperator: {type.name}{type.icon} {priority icon}:{item priority icon} {status icon}:{item status icon}
+
+Action menu and keys:
+Set priority: f5
+Set status: f6
+
+Both bring up a menu with the item at top and priority/status list
+
+
+
+❤️
+💛
+💙
+🧡
+💚
+💜
+🤎
+🤍
+🖤
 
 
 phase 2:

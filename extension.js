@@ -259,7 +259,10 @@ async function showMainMenu(context) {
 			quickPick.show();
 			if (formerActive.length) quickPick.activeItems = formerActive;
 			if (formerSelected.length) quickPick.selectedItems = formerSelected;
-			if (pick && pick.action) performBatchAction(pick.action, selected);
+			if (pick && pick.action) {
+				if (pick.action === 'back') quickPick.goBack();
+				else performBatchAction(pick.action, selected);
+			}
 		});
 	};
 
@@ -276,6 +279,7 @@ async function showMainMenu(context) {
 			{ label: "F4 Close", description: "Close all top-level items of type", action: 'close' },
 			{ label: "alt+F4 List Closed", description: "List all top-level closed items", action: 'listClosedTop' },
 			{ label: "alt+shift+F4 List All Closed", description: "List ALL items that are closed", action: 'listClosedAll' },
+			{ label: "ctrl+backspace Go Back", description: "Return to previous list", action: 'back' },
 			{ label: "ctrl+c Copy All", description: "Copy wiki-links to all top-level items", action: 'copyAll' },
 			{ label: "ctrl+v Inject All", description: "Inject wiki-links to all top-level items", action: 'injectAll' },
 			{ label: "F8 List Done", description: "List all items in type dir that are Done", action: 'listDone' },
@@ -336,7 +340,7 @@ async function showMainMenu(context) {
 
 		const itemKey = item.isAll ? "ALL" : item.spec.prefix;
 		if (action === lastAction && itemKey === lastItemLabel && ['open', 'close', 'copyAll'].includes(action)) {
-			quickPick.hide();
+			quickPick.goBack();
 			return;
 		}
 		lastAction = action;
@@ -345,6 +349,7 @@ async function showMainMenu(context) {
 		const targetPrefix = item.isAll ? '*' : item.spec.prefix;
 		const allFiles = getAllMdFiles(noteDir);
 		const currentOpen = getOpenPaths();
+
 		const targets = allFiles.filter(f => {
 			const info = parseFile(path.basename(f));
 			if (!info) return false;
@@ -381,17 +386,21 @@ async function showMainMenu(context) {
 			}
 			vscode.window.showInformationMessage(`WTD: Opened ${targets.length} items. Select again to close list.`);
 			refresh();
+			quickPick.show();
 		} else if (action === 'close') {
 			const targetPaths = new Set(targets);
+			const promises = [];
 			vscode.window.tabGroups.all.forEach(g => {
 				g.tabs.forEach(t => {
 					if (t.input && t.input.uri && targetPaths.has(t.input.uri.fsPath)) {
-						vscode.window.tabGroups.close(t);
+						promises.push(vscode.window.tabGroups.close(t));
 					}
 				});
 			});
+			await Promise.all(promises);
 			vscode.window.showInformationMessage(`WTD: Closed ${targets.length} items. Select again to close list.`);
 			refresh();
+			quickPick.show();
 		} else if (action === 'copyAll') {
 			const links = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
 			vscode.env.clipboard.writeText(links);
@@ -413,6 +422,7 @@ async function showMainMenu(context) {
 		}
 	};
 
+	quickPick.goBack = () => quickPick.hide();
 	quickPick.onAction = (action) => performBatchAction(action, quickPick.activeItems[0]);
 
 	// Stats for "ALL"
@@ -508,7 +518,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			quickPick.show();
 			if (formerActive.length) quickPick.activeItems = formerActive;
 			if (formerSelected.length) quickPick.selectedItems = formerSelected;
-			if (pick && pick.action) performBatchAction(pick.action);
+			if (pick && pick.action) {
+				if (pick.action === 'back') quickPick.goBack();
+				else performBatchAction(pick.action);
+			}
 		});
 	};
 
@@ -530,7 +543,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			{ label: "ctrl+F8 Mark Done", description: "Mark all selected items as Done", action: 'markDone' },
 			{ label: "F7 List Todo", description: "List all items of type that are Todo", action: 'listTodo' },
 			{ label: "ctrl+F7 Mark Todo", description: "Mark all selected items as Todo", action: 'markTodo' },
-			{ label: "F9 Retitle/Multi", description: "Retitle selected items / Toggle Multi-select", action: 'retitleSelected' }
+			{ label: "F9 Retitle/Multi", description: "Retitle selected items / Toggle Multi-select", action: 'retitleSelected' },
+			{ label: "ctrl+backspace Go Back", description: "Return to previous list", action: 'back' }
 		];
 		if (fileItems.length > 0) {
 			items.push({ label: "Selection", kind: vscode.QuickPickItemKind.Separator });
@@ -551,8 +565,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		const fileItems = selected.filter(i => i.isFile);
 
 		const itemKey = fileItems.map(i => i.fullPath).join(',');
-		if (action === lastAction && itemKey === lastItemPath && ['open', 'close', 'copyAll'].includes(action)) {
-			quickPick.hide();
+		if (action === lastAction && itemKey === lastItemPath && ['open', 'close', 'copyAll', 'listDone', 'listTodo', 'listUndone'].includes(action)) {
+			quickPick.goBack();
 			return;
 		}
 		lastAction = action;
@@ -564,17 +578,21 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			}
 			vscode.window.showInformationMessage(`WTD: Opened ${fileItems.length} items. Select again to close list.`);
 			refresh();
+			quickPick.show();
 		} else if (action === 'close') {
 			const paths = new Set(fileItems.map(i => i.fullPath));
+			const promises = [];
 			vscode.window.tabGroups.all.forEach(g => {
 				g.tabs.forEach(t => {
 					if (t.input && t.input.uri && paths.has(t.input.uri.fsPath)) {
-						vscode.window.tabGroups.close(t);
+						promises.push(vscode.window.tabGroups.close(t));
 					}
 				});
 			});
+			await Promise.all(promises);
 			vscode.window.showInformationMessage(`WTD: Closed ${fileItems.length} items. Select again to close list.`);
 			refresh();
+			quickPick.show();
 		} else if (action === 'copyAll') {
 			const links = fileItems.map(i => `[[${path.basename(i.fullPath, '.md')}]]`).join('\n');
 			vscode.env.clipboard.writeText(links);
@@ -634,6 +652,14 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		}
 	};
 
+	quickPick.goBack = () => {
+		quickPick.hide();
+		if (overrideFiles) {
+			showTypePicker(spec, context, getOpenPaths(), isAllMode);
+		} else {
+			showMainMenu(context);
+		}
+	};
 	quickPick.onAction = performBatchAction;
 
 	const refresh = (focusFirst = false, itemToPreserve = null) => {
@@ -778,14 +804,18 @@ async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	setWtdContext(true);
 	const noteDir = getNoteDir();
 	const allFiles = getAllMdFiles(noteDir);
+
+	const quickPick = vscode.window.createQuickPick();
+	activePicker = quickPick;
+	quickPick.ignoreFocusOut = true;
+	quickPick.placeholder = `WTD: Choose Subitem Type for "${parentInfo.slug || parentInfo.idPath}"`;
+
 	const items = [];
 	items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
-
 	const parentStats = getFileStats(path.join(noteDir, parentInfo.spec.folder, parentInfo.fullName));
-	const parentLabel = `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`;
 	items.push({
 		label: ICON_CURSOR + CLEAR_SPACER,
-		description: parentLabel,
+		description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
 		detail: getFileItemDetail(parentInfo, parentStats, allFiles, openPaths).detail,
 		isParent: true,
 		alwaysShow: true
@@ -794,19 +824,33 @@ async function showSubitemTypePicker(parentInfo, context, openPaths) {
 	SPECS.forEach(s => {
 		items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
 	});
+	quickPick.items = items;
 
-	const pick = await vscode.window.showQuickPick(items, {
-		placeHolder: `WTD: Choose Subitem Type for "${parentInfo.slug || parentInfo.idPath}"`,
-		onDidHide: () => { if (!activePicker) setWtdContext(false); }
+	quickPick.goBack = () => {
+		quickPick.hide();
+		showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
+	};
+
+	quickPick.onDidAccept(() => {
+		const pick = quickPick.activeItems[0];
+		if (pick) {
+			if (pick.isParent) {
+				quickPick.goBack();
+			} else {
+				quickPick.hide();
+				showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
+			}
+		}
 	});
 
-	if (pick) {
-		if (pick.isParent) {
-			showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo);
-		} else {
-			showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			activePicker = null;
+			setWtdContext(false);
 		}
-	}
+	});
+
+	quickPick.show();
 }
 
 async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
@@ -879,7 +923,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		if (!selected || !selected.isFile) return;
 
 		if (action === lastAction && selected.fullPath === lastItemPath && ['open', 'close', 'copyAll'].includes(action)) {
-			quickPick.hide();
+			quickPick.goBack();
 			return;
 		}
 		lastAction = action;
@@ -889,16 +933,20 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(selected.fullPath)), { preview: false, preserveFocus: true });
 			vscode.window.showInformationMessage(`WTD: Opened subitem. Select again to close list.`);
 			refresh();
+			quickPick.show();
 		} else if (action === 'close') {
+			const promises = [];
 			vscode.window.tabGroups.all.forEach(g => {
 				g.tabs.forEach(t => {
 					if (t.input && t.input.uri && t.input.uri.fsPath === selected.fullPath) {
-						vscode.window.tabGroups.close(t);
+						promises.push(vscode.window.tabGroups.close(t));
 					}
 				});
 			});
+			await Promise.all(promises);
 			vscode.window.showInformationMessage(`WTD: Closed subitem. Select again to close list.`);
 			refresh();
+			quickPick.show();
 		} else if (action === 'copyAll') {
 			vscode.env.clipboard.writeText(`[[${path.basename(selected.fullPath, '.md')}]]`);
 			vscode.window.showInformationMessage(`WTD: Copied wiki-link. Select again to close list.`);
@@ -916,6 +964,10 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		}
 	};
 
+	quickPick.goBack = () => {
+		quickPick.hide();
+		showSubitemTypePicker(parentInfo, context, getOpenPaths());
+	};
 	quickPick.onAction = performBatchAction;
 
 	// Actions for Subitem Menu (F3)
@@ -940,7 +992,10 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			quickPick.show();
 			if (formerActive.length) quickPick.activeItems = formerActive;
 			if (formerSelected.length) quickPick.selectedItems = formerSelected;
-			if (pick && pick.action) performBatchAction(pick.action);
+			if (pick && pick.action) {
+				if (pick.action === 'back') quickPick.goBack();
+				else performBatchAction(pick.action);
+			}
 		});
 	};
 
@@ -957,7 +1012,8 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			{ label: "F2 Open", description: "Open selected items", action: 'open' },
 			{ label: "F4 Close", description: "Close selected items", action: 'close' },
 			{ label: "ctrl+c Copy Links", description: "Copy wiki-links", action: 'copyAll' },
-			{ label: "ctrl+v Inject Links", description: "Inject wiki-links", action: 'injectAll' }
+			{ label: "ctrl+v Inject Links", description: "Inject wiki-links", action: 'injectAll' },
+			{ label: "ctrl+backspace Go Back", description: "Return to previous list", action: 'back' }
 		];
 		if (selected) {
 			items.push({ label: "Selection", kind: vscode.QuickPickItemKind.Separator });
@@ -1106,11 +1162,13 @@ function activate(context) {
 	const help = () => activePicker?.showHelp();
 	const showActions = () => activePicker?.showActions?.();
 	const onAction = (a) => activePicker?.onAction?.(a);
+	const goBack = () => activePicker?.goBack?.();
 
 	const cmds = [
 		['wtd.types', () => { showMainMenu(context); }],
 		['wtd.help', help],
 		['wtd.actions', showActions],
+		['wtd.back', goBack],
 		['wtd.open', () => onAction('open')],
 		['wtd.close', () => onAction('close')],
 		['wtd.openAlt', () => onAction('listOpenTop')],

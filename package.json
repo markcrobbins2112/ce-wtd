@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.46",
+	"version": "0.0.49",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -148,6 +148,11 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.back",
+				"title": "Picker: Go Back",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.update",
 				"title": "Update: 🔄 Update All Hierarchies",
 				"category": "WTD"
@@ -252,6 +257,11 @@
 			{
 				"command": "wtd.newSubitemQuery",
 				"key": "insert",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.back",
+				"key": "ctrl+backspace",
 				"when": "wtdPickerVisible"
 			}
 		]

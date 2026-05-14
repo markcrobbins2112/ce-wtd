@@ -454,20 +454,20 @@ class ActionsMenu {
 	}
 
 	getMenuItems() {
-		let targets = [];
+		let rawTargets = [];
 		if (this.useVisible) {
-			targets = this.picker.items.filter(i => i.isFile);
+			rawTargets = this.picker.items;
 		} else {
 			const hasChecked = this.picker.canSelectMany && this.picker.selectedItems && this.picker.selectedItems.length > 0;
-			targets = hasChecked ? this.picker.selectedItems : (this.picker.activeItems || []);
+			rawTargets = hasChecked ? (this.picker.selectedItems || []) : (this.picker.activeItems || []);
 		}
-		const fileItems = targets.filter(i => i.isFile);
+		const filteredTargets = rawTargets.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+		const fileItems = filteredTargets.filter(i => i.isFile);
 		const items = [];
 
-		if (fileItems.length > 0) {
-			const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
-			items.push({ label: `Actions for: ${label}${this.useVisible ? ' (Visible)' : ''}`, kind: vscode.QuickPickItemKind.Separator });
-			fileItems.forEach(i => items.push({ label: i.label, description: i.description, detail: i.detail, alwaysShow: true }));
+		if (filteredTargets.length > 0) {
+			const label = filteredTargets.length === 1 ? filteredTargets[0].label : `${filteredTargets.length} items`;
+			items.push({ label: `Actions for: ${label}${this.useVisible ? ' (Visible Items)' : ''}`, kind: vscode.QuickPickItemKind.Separator });
 		}
 
 		if (this.menuType === 'Types') {
@@ -485,7 +485,7 @@ class ActionsMenu {
 			items.push({ label: "List Todo Files by Level...", action: 'listTodo', targetType: 'files', isMultiLevel: true });
 			items.push({ label: "WTD Commands", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "Manage Tags", action: 'manageTags' });
-		} else if (this.menuType === 'Items') {
+		} else if (this.menuType === 'Items' || this.menuType === 'TagItems') {
 			items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "Open Selected Files", action: 'open' });
 			items.push({ label: "Open Selected Files by Level...", action: 'open', isMultiLevel: true, targetType: 'files' });
@@ -540,14 +540,76 @@ class ActionsMenu {
 	}
 
 	async handleMultiLevelAction(action, targetType) {
-		const levels = [
-			{ label: "Level 1", value: 1 },
-			{ label: "Level 2", value: 2 },
-			{ label: "Level 3", value: 3 },
-			{ label: "Level 4", value: 4 },
-			{ label: "Level 5", value: 5 },
-			{ label: "ALL Levels", value: -1 }
-		];
+		const noteDir = getNoteDir();
+		let source;
+		if (this.useVisible) {
+			source = this.picker.items.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+		} else {
+			const hasChecked = this.picker.canSelectMany && this.picker.selectedItems && this.picker.selectedItems.length > 0;
+			source = hasChecked ? (this.picker.selectedItems || []) : (this.picker.activeItems || []);
+		}
+
+		let potentialFiles = [];
+		if (this.menuType === 'Types') {
+			const targetPrefixes = source.filter(i => i.spec || i.isAll).map(i => i.isAll ? '*' : i.spec.prefix);
+			if (targetPrefixes.length === 0) return;
+
+			if (targetType === 'files') {
+				const allFiles = getSpecFiles(noteDir);
+				potentialFiles = allFiles.filter(f => {
+					const info = parseFile(path.basename(f));
+					return info && (targetPrefixes.includes('*') || targetPrefixes.includes(info.prefix));
+				});
+			} else if (targetType === 'tags') {
+				const allTags = getTags();
+				potentialFiles = allTags.filter(t => {
+					const info = parseFile(t.id + ".md");
+					return !info || targetPrefixes.includes('*') || targetPrefixes.includes(info.prefix);
+				}).map(t => path.join(noteDir, '_tags', t.id + '.md'));
+			}
+		} else {
+			potentialFiles = source.filter(i => i.isFile).map(i => i.fullPath);
+		}
+
+		const levelMap = new Map(); // level -> { counts: Map(prefix -> count) }
+		for (const f of potentialFiles) {
+			const info = parseFile(path.basename(f));
+			if (!info) continue;
+			const level = info.hierarchy.length;
+			if (!levelMap.has(level)) {
+				levelMap.set(level, { counts: new Map() });
+			}
+			const prefix = info.prefix;
+			const counts = levelMap.get(level).counts;
+			counts.set(prefix, (counts.get(prefix) || 0) + 1);
+		}
+
+		const levels = Array.from(levelMap.keys()).sort((a, b) => a - b).map(lv => {
+			const data = levelMap.get(lv);
+			const detailArr = [];
+			// Sort prefixes alphabetically for consistency
+			const sortedPrefixes = Array.from(data.counts.keys()).sort();
+			for (const prefix of sortedPrefixes) {
+				const count = data.counts.get(prefix);
+				const spec = SPECS.find(s => s.prefix === prefix);
+				const icon = spec ? spec.icon : '';
+				detailArr.push(`${icon}${count}`);
+			}
+			return {
+				label: `📶${lv}`,
+				description: "Level",
+				value: lv,
+				detail: detailArr.join(' ')
+			};
+		});
+
+		if (levels.length === 0) {
+			vscode.window.showInformationMessage("WTD: No items found for multi-level action.");
+			return;
+		}
+
+		levels.push({ label: "📶*", description: "ALL Levels", value: -1, detail: "Perform action on all matching items" });
+
 		const picks = await vscode.window.showQuickPick(levels, { canPickMany: true, placeHolder: "Select Levels" });
 		if (picks && picks.length > 0) {
 			const selectedLevels = picks.map(p => p.value);
@@ -562,10 +624,10 @@ class ActionsMenu {
 
 		let source;
 		if (this.useVisible) {
-			source = this.picker.items.filter(i => i.isFile);
+			source = this.picker.items.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
 		} else {
 			const hasChecked = this.picker.canSelectMany && this.picker.selectedItems && this.picker.selectedItems.length > 0;
-			source = hasChecked ? this.picker.selectedItems : (this.picker.activeItems || []);
+			source = hasChecked ? (this.picker.selectedItems || []) : (this.picker.activeItems || []);
 		}
 		const fileItems = source.filter(i => i.isFile);
 
@@ -576,10 +638,9 @@ class ActionsMenu {
 			if (this.useVisible) {
 				targetPrefixes = this.picker.items.filter(i => i.spec || i.isAll).map(i => i.isAll ? '*' : i.spec.prefix);
 			} else {
-				const focusedItem = this.picker.activeItems[0];
-				if (!focusedItem || (!focusedItem.spec && !focusedItem.isAll)) return;
-				targetPrefixes = [focusedItem.isAll ? '*' : focusedItem.spec.prefix];
+				targetPrefixes = source.filter(i => i.spec || i.isAll).map(i => i.isAll ? '*' : i.spec.prefix);
 			}
+			if (targetPrefixes.length === 0) return;
 
 			for (const targetPrefix of targetPrefixes) {
 				if (targetType === 'files') {
@@ -778,15 +839,20 @@ async function showTagsListMode(context) {
 		{ label: "F12", description: "Return to Main Menu" }
 	]);
 
+	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
 	quickPick.placeholder = "WTD: Select Tag";
 	quickPick.ignoreFocusOut = true;
 
+	let formerSelectedPaths = new Set();
 	const refresh = () => {
 		const tags = getTags().sort((a, b) => b.usage.total - a.usage.total);
 		const openPaths = getOpenPaths();
 		let items = [];
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
+		}
 
 		tags.forEach(t => {
 			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
@@ -817,7 +883,13 @@ async function showTagsListMode(context) {
 			});
 		});
 
+		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
+
+		if (formerSelectedPaths.size > 0) {
+			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
+		}
+
 		if (items.length > 0) {
 			const firstItem = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
 			if (firstItem) quickPick.activeItems = [firstItem];
@@ -825,6 +897,19 @@ async function showTagsListMode(context) {
 	};
 
 	quickPick.showHelp = () => inline.toggle(quickPick);
+
+	quickPick.updateState = (activeItems, toggle) => {
+		if (toggle) {
+			const wasOn = multiSelect;
+			multiSelect = !multiSelect;
+			if (!wasOn && multiSelect && activeItems && activeItems.length > 0) {
+				activeItems.forEach(i => {
+					if (i.fullPath) formerSelectedPaths.add(i.fullPath);
+				});
+			}
+		}
+		refresh();
+	};
 
 	quickPick.showActions = (useVisible = false) => {
 		new ActionsMenu('Tags', quickPick, context).show(useVisible);
@@ -895,6 +980,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	let lastAction = null;
 	let lastItemLabel = null;
 
+	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
 	quickPick.placeholder = "WTD: Select Category";
@@ -908,10 +994,35 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	// Help for Main Menu (F1)
 	quickPick.showHelp = () => inline.toggle(quickPick);
 
+	quickPick.updateState = (activeItems, toggle) => {
+		if (toggle) {
+			const wasOn = multiSelect;
+			multiSelect = !multiSelect;
+			if (!wasOn && multiSelect && activeItems && activeItems.length > 0) {
+				activeItems.forEach(i => {
+					if (i.isTags) formerSelectedKeys.add('TAGS');
+					else if (i.isAll) formerSelectedKeys.add('ALL');
+					else if (i.spec) formerSelectedKeys.add(`SPEC:${i.spec.prefix}`);
+					else formerSelectedKeys.add(i.label);
+				});
+			}
+		}
+		refresh();
+	};
+
+	let formerSelectedKeys = new Set();
 	const refresh = () => {
 		const allFiles = getSpecFiles(noteDir);
 		const currentOpen = getOpenPaths();
 		let formerActive = quickPick.activeItems[0];
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedKeys = new Set(quickPick.selectedItems.map(i => {
+				if (i.isTags) return 'TAGS';
+				if (i.isAll) return 'ALL';
+				if (i.spec) return `SPEC:${i.spec.prefix}`;
+				return i.label;
+			}));
+		}
 		const tags = getTags();
 
 		// One pass for stats
@@ -984,7 +1095,19 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc, spec: s });
 		});
 
+		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
+
+		if (formerSelectedKeys.size > 0) {
+			quickPick.selectedItems = quickPick.items.filter(i => {
+				let key = i.label;
+				if (i.isTags) key = 'TAGS';
+				else if (i.isAll) key = 'ALL';
+				else if (i.spec) key = `SPEC:${i.spec.prefix}`;
+				return formerSelectedKeys.has(key);
+			});
+		}
+
 		if (initialFocusSpec) {
 			const focusItem = quickPick.items.find(i => {
 				if (initialFocusSpec.isAll) return i.isAll;
@@ -1076,27 +1199,29 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	// Help for Files Menu (F1)
 	quickPick.showHelp = () => inline.toggle(quickPick);
 
-	const performBatchAction = async (action, overrideItems = null) => {
-		const am = new ActionsMenu(spec.prefix === 'TAG' ? 'TagItems' : 'Items', quickPick, context, { spec, isAllMode });
-		await am.executeAction(action, { levels: overrideItems ? [] : [] }); // executeAction takes care of context
-	};
-
-	quickPick.goBack = () => {
-		quickPick.hide();
-		if (overrideFiles) {
-			showTypePicker(spec, context, getOpenPaths(), isAllMode);
-		} else {
-			showMainMenu(context, isAllMode ? { isAll: true } : spec);
+	quickPick.updateState = (activeItems, toggle) => {
+		if (toggle) {
+			const wasOn = multiSelect;
+			multiSelect = !multiSelect;
+			if (!wasOn && multiSelect && activeItems && activeItems.length > 0) {
+				activeItems.forEach(i => {
+					if (i.fullPath) formerSelectedPaths.add(i.fullPath);
+					else if (i.val) formerSelectedPaths.add(i.val);
+				});
+			}
 		}
+		refresh();
 	};
-	quickPick.onAction = performBatchAction;
 
+	let formerSelectedPaths = new Set();
 	const refresh = (focusFirst = false, itemToPreserve = null) => {
 		if (isRefreshing) return;
 		isRefreshing = true;
 		try {
 			const currentOpenPaths = getOpenPaths();
-			const formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
+			if (quickPick.selectedItems.length > 0) {
+				formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath || i.val));
+			}
 			const allFiles = overrideFiles || getSpecFiles(noteDir);
 			const items = [];
 
@@ -1155,7 +1280,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			quickPick.items = inline.apply(items);
 
 			if (formerSelectedPaths.size > 0) {
-				quickPick.selectedItems = quickPick.items.filter(i => i.isFile && formerSelectedPaths.has(i.fullPath));
+				quickPick.selectedItems = quickPick.items.filter(i => (i.fullPath && formerSelectedPaths.has(i.fullPath)) || (i.val && formerSelectedPaths.has(i.val)));
 			}
 
 			if (initialFocusInfo) {
@@ -1227,10 +1352,6 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			updateActivePicker(null);
 		}
 	});
-	quickPick.updateState = (m, toggle) => {
-		if (toggle) { multiSelect = !multiSelect; }
-		refresh(false);
-	};
 
 	quickPick.onDidAccept(async () => {
 		const query = quickPick.value.trim();
@@ -1365,6 +1486,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		{ label: "Backspace", description: "Go back to parent" }
 	]);
 
+	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.placeholder = spec ? `Enter Subitem Name of Type ${spec.name}` : `Subitems of "${parentInfo.slug}"`;
 	updateActivePicker(quickPick);
@@ -1375,6 +1497,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 		const currentOpenPaths = getOpenPaths();
 		let formerActive = itemToPreserve || quickPick.activeItems[0];
 		const userInput = quickPick.value.trim();
+		const formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
 
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
@@ -1447,7 +1570,13 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			});
 		}
 
+		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
+
+		if (formerSelectedPaths.size > 0) {
+			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
+		}
+
 		if (!formerActive && quickPick.items.length > 0) {
 			const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
 			formerActive = firstReal || quickPick.items[0];
@@ -1500,6 +1629,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 	// Help for Files Menu (F1)
 	quickPick.showHelp = () => inline.toggle(quickPick);
+
+	quickPick.updateState = (m, toggle) => {
+		if (toggle) { multiSelect = !multiSelect; }
+		refresh();
+	};
 
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {
@@ -2196,7 +2330,13 @@ function activate(context) {
 		['wtd.newSubitemQuery', () => onAction('newSubitemQuery')],
 		['wtd.focus', () => {
 			const p = activePicker || lastUsedPicker;
-			if (p) reFocus(p, p.refresh);
+			if (p) {
+				p.show();
+				// Re-setting active items can help focus the list
+				const active = p.activeItems;
+				if (active.length > 0) p.activeItems = active;
+				if (p.refresh) p.refresh();
+			}
 		}]
 	];
 	SPECS.forEach(s => { cmds.push([`wtd.${s.name.toLowerCase()}`, () => { showTypePicker(s, context, new Set(), false); }]); });

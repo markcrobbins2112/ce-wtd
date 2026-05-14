@@ -587,17 +587,17 @@ different ActionsMenus will have to exist for:
 - Tags Items List
 
 # Types List ActionMenu
-- Open Files by Level - multi:[level list]
-- Open Tags by Level - multi:[level list]
-- Close Files by Level - multi:[level list]
-- Close Tags by Level - multi:[level list]
-- Copy Files Wikilinks by Level - multi:[level list]
-- Inject Files Wikilinks by Level - multi:[level list]
-- Complete Files by Level - multi:[level list]
-- Uncomplete Files by Level - multi:[level list]
-- List Opened Files by Level - multi:[level list]
-- List Done Files by Level - multi:[level list]
-- List Todo Files by Level - multi:[level list]
+- [ ] Open Files by Level - multi:[level list]
+- [ ] Open Tags by Level - multi:[level list]
+- [ ] Close Files by Level - multi:[level list]
+- [ ] Close Tags by Level - multi:[level list]
+- [ ] Copy Files Wikilinks by Level - multi:[level list]
+- [ ] Inject Files Wikilinks by Level - multi:[level list]
+- [ ] Complete Files by Level - multi:[level list]
+- [ ] Uncomplete Files by Level - multi:[level list]
+- [ ] List Opened Files by Level - multi:[level list]
+- [ ] List Done Files by Level - multi:[level list]
+- [ ] List Todo Files by Level - multi:[level list]
 
 # Items List ActionMenu
 - Open Selected Files
@@ -648,9 +648,29 @@ Remove F9 from Retitle and make F9 do Toggle multi-select for all lists
 F9 does not work on Types list
 wtd.focus does not work
 
+===
+FAIL: F3 Action Menus also list the items that were selected when invoked as the target
+FAIL: alt+F3 does the same Menu but also list the visible items when invoked as the target
+===
+FAIL: F3 Action Menu does not appear when on File Items List
+
+===
+Level List should be restricted to levels that exist and is rendered:
+label: {level icon:📶}{level}
+description: Level
+detail: {for each of type if item level is X {type.icon}{count of that type at level} }
 
 
-
+FAIL: F3 Action Menus also list the items that were selected when invoked as the target
+FAIL: alt+F3 does the same Menu but also list the visible items when invoked as the target
+Save these Icons
+Level 📶
+Status ⚡
+Priority 🚦
+Open 🔵
+Close ⚫
+Wikilink ⛓️
+Inject 💉
 
 
 

@@ -675,8 +675,9 @@ and the piclist prompt should be the types list item seperator
 
 ===
 - [ ] when in any list, pressing backspace with an empty prompt will:
-	- deselect all items
-	- set placeholder to "backspace again to go back"
+	- [ ] FAIL: deselect all items
+	- [ ] FAIL: set placeholder to "backspace again to go back"
+	- NEW: when going back, select the item that was selected if possible
 	- if no items are selected, go back
 	- if query is blank and state is ready to go back and spacebar is hit, exit from state and restore selected
 - [ ] completed will have three states:
@@ -685,10 +686,11 @@ and the piclist prompt should be the types list item seperator
 	- "n/a" - not a task, neither todo or done
 	- not a task icon is 💠
 	- when enumerating todos or dones with {icon}{count} format, include not a task
-	- when setting a completed to completed date and has a date, set completed to "n/a"
-	- when setting a completed to delete completed and completed is deleted, set completed to "n/a"
-	- when setting a completed to completed date and has n/a, set completed to date
-	- when setting a completed to delete completed and has n/a, delete completed
+	- [X] when setting a completed to completed date and has a date, set completed to "n/a"
+	- [X] when setting a completed to delete completed and completed is deleted, set completed to "n/a"
+	- [X] when setting a completed to completed date and has n/a, set completed to date
+	- [X] when setting a completed to delete completed and has n/a, delete completed
+	- [ ] FAIL: item icons for completed not correct - when n/a the icon should be 💠 not ☑️ or ✅
 
 - [ ] pressing insert when a file item is selected, takes you to a list of subitems where:
 	- typing in the query adds a Create Subitem to the top of the subitem list

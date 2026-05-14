@@ -750,6 +750,12 @@ Hold 📛
 priorities list and statuses list should be sorted by use count descending
 FAIL: Priorities > Priority > file items -- f2 will not edit file item
 
+==
+- [x] for file types remove setting the quick pick prompt in onDidChangeActive
+- [ ] F2 - Open, refresh the list so open icon will change
+- [ ] F4 - Close, refresh the list so open icon will change
+- [ ] F4 - Close, quickpick loses focus
+- [ ] Alt+F10 F10 - refocus picker doesnt work
 
 
 

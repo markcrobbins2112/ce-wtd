@@ -74,7 +74,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, openPaths) {
+function itemsChildGauge(mdFile, allFiles, openPaths){
 	return mdFile.renderGauge(allFiles, openPaths);
 }
 async function setupUserKeybindings(context) {
@@ -172,6 +172,8 @@ function updateActivePicker(picker) {
 	if (picker) {
 		lastUsedPicker = picker;
 		setWtdContext(true);
+	} else {
+		setWtdContext(false);
 	}
 }
 
@@ -942,6 +944,7 @@ class ActionsMenu {
 		}
 
 		if (this.picker.refresh) this.picker.refresh();
+		this.picker.show();
 	}
 
 	showListResults(files, title) {
@@ -1710,18 +1713,6 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		if (activeItem && getItemKey(item) === getItemKey(activeItem)) return;
 
 		activeItem = item;
-
-		if (item.isFile) {
-			const mdFile = item.mdFile || new MdFile(item.fullPath);
-			quickPick.prompt = '';
-			// if (item.childCount > 0) {
-			// 	quickPick.prompt = `Tags: ${mdFile.renderTags(availableTags) || 'None'}`;
-			// } else {
-			// 	quickPick.prompt = item.description || "";
-			// }
-		} else {
-			quickPick.prompt = '';
-		}
 	});
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {
@@ -1837,7 +1828,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			updateActivePicker(null);
 		}
 	});
-	quickPick.refresh = () => { };
+	quickPick.refresh = () => {};
 
 	quickPick.show();
 }
@@ -1971,16 +1962,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 	quickPick.onDidChangeActive(active => {
 		const item = active[0];
-		if (item && item.isFile) {
-			const mdFile = item.mdFile || new MdFile(item.fullPath);
-			if ((item.childCount || 0) > 0) {
-				quickPick.prompt = `Tags: ${mdFile.renderTags(availableTags) || 'None'}`;
-			} else {
-				quickPick.prompt = item.description || "";
-			}
-		} else {
-			quickPick.prompt = '';
-		}
+		activeItem = item;
 	});
 
 	const performBatchAction = async (action) => {
@@ -2262,13 +2244,7 @@ async function showTagManager(refreshParent, parentPicker) {
 	};
 
 	quickPick.onDidChangeActive(active => {
-		const item = active[0];
-		if (item && item.tagId) {
-			const t = tags.find(tt => tt.id === item.tagId);
-			if (t) {
-				quickPick.prompt = `${t.yaml.icon || '🏷️'} ${t.yaml.description || t.yaml.title || t.id}`;
-			}
-		}
+		// No prompt update
 	});
 
 	quickPick.goBack = () => {
@@ -2420,13 +2396,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 	};
 
 	quickPick.onDidChangeActive(active => {
-		const item = active[0];
-		if (item && item.tagId) {
-			const t = tags.find(tt => tt.id === item.tagId);
-			if (t) {
-				quickPick.prompt = `${t.yaml.icon || '🏷️'} ${t.yaml.description || t.yaml.title || t.id}`;
-			}
-		}
+		// No prompt update
 	});
 
 	quickPick.goBack = () => {
@@ -2614,27 +2584,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-		for (const item of fileItems) {
-			const stats = getFileStats(item.fullPath);
-			let currentNum = stats.prioritynum;
-			let nextPrio = null;
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
 
-			if (direction > 0) {
-				// Find next higher priority icon
-				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-			} else {
-				// Find next lower priority icon
-				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-			}
-
-			if (nextPrio) {
-				await setPriority(item.fullPath, nextPrio);
-			}
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
 		}
-		reFocus(quickPick, refresh);
-	}
 
-	// Activation for new commands
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -2681,14 +2651,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],

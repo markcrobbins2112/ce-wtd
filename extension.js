@@ -198,14 +198,13 @@ function initBackHandler(quickPick, actualGoBack) {
 	};
 
 	quickPick.onDidChangeValue(v => {
-		updateContextFlags();
 		if (v !== '') {
 			if (quickPick.readyToGoBack) {
 				quickPick.readyToGoBack = false;
 				quickPick.placeholder = quickPick.formerPlaceholder;
-				updateContextFlags();
 			}
 		}
+		updateContextFlags();
 	});
 
 	quickPick.goBack = () => {
@@ -214,8 +213,7 @@ function initBackHandler(quickPick, actualGoBack) {
 				quickPick.formerSelectedItems = [...quickPick.selectedItems];
 				quickPick.selectedItems = [];
 				quickPick.readyToGoBack = true;
-				quickPick.formerPlaceholder = quickPick.placeholder;
-				if (!quickPick.formerPlaceholder && quickPick.title) quickPick.formerPlaceholder = quickPick.title;
+				quickPick.formerPlaceholder = quickPick.placeholder || quickPick.title;
 				quickPick.placeholder = "Backspace again to go back";
 				updateContextFlags();
 				return;
@@ -224,6 +222,8 @@ function initBackHandler(quickPick, actualGoBack) {
 			quickPick.readyToGoBack = false;
 			updateContextFlags();
 		} else {
+			// If triggered via keybinding but value not empty, we might want to do nothing or let system handle
+			// but wtd.back is manually triggered.
 			actualGoBack();
 		}
 	};
@@ -360,6 +360,16 @@ function getYaml(text) {
 		if (parts.length >= 2) { yaml[parts[0].trim()] = parts.slice(1).join(':').trim(); }
 	});
 	return yaml;
+}
+
+function getParentInfo(info, allFiles) {
+	if (!info || info.hierarchy.length <= 1) return null;
+	const parentId = info.hierarchy[1];
+	const pf = allFiles.find(f => {
+		const c = parseFile(path.basename(f));
+		return c && c.hierarchy.length === info.hierarchy.length - 1 && `${c.prefix}-${c.idPath}` === parentId;
+	});
+	return pf ? parseFile(path.basename(pf)) : null;
 }
 
 const statsCache = new Map();
@@ -1192,7 +1202,7 @@ async function showTagsListMode(context) {
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
-		showMainMenu(context);
+		showMainMenu(context, { isTags: true });
 	});
 
 	refresh();
@@ -1220,7 +1230,7 @@ async function showTagItemsPicker(tag, context) {
 	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
 }
 
-async function showMainMenu(context, initialFocusSpec = null) {
+async function showMainMenu(context, initialFocus = null) {
 	const noteDir = getNoteDir();
 	const files = getSpecFiles(noteDir);
 	const openPaths = getOpenPaths();
@@ -1433,14 +1443,17 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			});
 		}
 
-		if (initialFocusSpec) {
+		if (initialFocus) {
 			const focusItem = quickPick.items.find(i => {
-				if (initialFocusSpec.isAll) return i.isAll;
-				return i.spec && i.spec.prefix === (initialFocusSpec.prefix || initialFocusSpec.spec?.prefix);
+				if (initialFocus.isAll) return i.isAll;
+				if (initialFocus.isPriority) return i.isPriority;
+				if (initialFocus.isStatus) return i.isStatus;
+				if (initialFocus.isTags) return i.isTags;
+				return i.spec && i.spec.prefix === (initialFocus.prefix || initialFocus.spec?.prefix);
 			});
 			if (focusItem) {
 				quickPick.activeItems = [focusItem];
-				initialFocusSpec = null;
+				initialFocus = null;
 			}
 		} else if (formerActive) {
 			const stillThere = quickPick.items.find(i => {
@@ -1584,7 +1597,7 @@ async function showPriorityListMode(context) {
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
-		showMainMenu(context);
+		showMainMenu(context, { isPriority: true });
 	});
 
 	quickPick.showActions = (useVisible = false) => {
@@ -1685,7 +1698,7 @@ async function showStatusListMode(context) {
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
-		showMainMenu(context);
+		showMainMenu(context, { isStatus: true });
 	});
 
 	quickPick.showActions = (useVisible = false) => {
@@ -1817,8 +1830,12 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				const currentSep = `${f.info.spec.name}${f.info.spec.icon} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}`;
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator });
 
+				let complIcon = ICON_TODO;
+				if (f.stats.isNA) complIcon = ICON_NA;
+				else if (f.stats.completed) complIcon = ICON_DONE;
+
 				items.push({
-					label: `${f.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(f.path) ? ICON_OPEN : ICON_CLOSED} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
+					label: `${complIcon}${currentOpenPaths.has(f.path) ? ICON_OPEN : ICON_CLOSED} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
 					description: f.stats.yaml.description || "",
 					detail: f.mdFile.renderDetail(allFiles, currentOpenPaths, availableTags),
 					fullPath: f.path,
@@ -1940,7 +1957,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
-		showMainMenu(context);
+		showMainMenu(context, spec);
 	});
 
 	refresh(true);
@@ -2087,7 +2104,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				const currentSep = `${spec ? spec.name : c.info.spec.name}${spec ? spec.icon : c.info.spec.icon} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}`;
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
-				const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
+				let complIcon = ICON_TODO;
+				if (c.stats.isNA) complIcon = ICON_NA;
+				else if (c.stats.completed) complIcon = ICON_DONE;
+
+				const label = `${complIcon}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
 				items.push({
 					label,
 					description: c.stats.yaml.description || "",
@@ -2112,7 +2133,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				const cSpec = SPECS.find(s => s.prefix === prefix) || { icon: prefix, name: prefix };
 				items.push({ label: `${cSpec.name}${cSpec.icon}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 				grouped[prefix].forEach(c => {
-					const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
+					let complIcon = ICON_TODO;
+					if (c.stats.isNA) complIcon = ICON_NA;
+					else if (c.stats.completed) complIcon = ICON_DONE;
+
+					const label = `${complIcon}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
 					items.push({
 						label,
 						description: c.stats.yaml.description || "",
@@ -2172,7 +2197,12 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
 		if (!spec) {
-			showTypePicker(parentInfo.spec || SPECS[0], context, getOpenPaths(), false, parentInfo);
+			const pInfo = getParentInfo(parentInfo, getSpecFiles(getNoteDir()));
+			if (pInfo) {
+				showSubitemNamePicker(null, pInfo, context, getOpenPaths(), '', parentInfo);
+			} else {
+				showTypePicker(parentInfo.spec || SPECS[0], context, getOpenPaths(), false, parentInfo);
+			}
 		} else {
 			showSubitemTypePicker(parentInfo, context, getOpenPaths());
 		}

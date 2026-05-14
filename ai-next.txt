@@ -680,7 +680,7 @@ and the piclist prompt should be the types list item seperator
 	- NEW: when going back, select the item that was selected if possible
 	- if no items are selected, go back
 	- if query is blank and state is ready to go back and spacebar is hit, exit from state and restore selected
-- [ ] completed will have three states:
+- [X] completed will have three states:
 	- no value - todo
 	- date value - done
 	- "n/a" - not a task, neither todo or done
@@ -690,13 +690,23 @@ and the piclist prompt should be the types list item seperator
 	- [X] when setting a completed to delete completed and completed is deleted, set completed to "n/a"
 	- [X] when setting a completed to completed date and has n/a, set completed to date
 	- [X] when setting a completed to delete completed and has n/a, delete completed
-	- [ ] FAIL: item icons for completed not correct - when n/a the icon should be 💠 not ☑️ or ✅
+	- [X] FAIL: item icons for completed not correct - when n/a the icon should be 💠 not ☑️ or ✅
+===
+- [ ] when in any list, pressing backspace with an empty prompt will:
+	- [ ] FAIL: deselect all items
+	- [ ] FAIL: set placeholder to "backspace again to go back"
+	- NEW: when going back, select the item that was selected if possible
+	- if no items are selected, go back
+	- if query is blank and state is ready to go back and spacebar is hit, exit from state and restore selected
 
 - [ ] pressing insert when a file item is selected, takes you to a list of subitems where:
+	- qp title is the once-selected item label, prefixed by the type label
 	- typing in the query adds a Create Subitem to the top of the subitem list
 	- accepting that item will ask what type of subitem
 	- accepting of type creates the subitem
 	- clear query, refresh of list, select the newly created item and keep focus
+	- type selecting list should have a recents section of max 4 items
+
 
 
 

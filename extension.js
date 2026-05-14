@@ -76,7 +76,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, openPaths){
+function itemsChildGauge(mdFile, allFiles, openPaths) {
 	return mdFile.renderGauge(allFiles, openPaths);
 }
 async function setupUserKeybindings(context) {
@@ -316,6 +316,13 @@ function getFileStats(filePath) {
 		const yaml = getYaml(content);
 		const rawTags = (yaml.tags || '').split(',').map(t => t.trim()).filter(t => t);
 		const uniqueTags = [...new Set(rawTags)];
+
+		// Internal checkables
+		const checkedMatches = content.match(/- \[x\]/gi) || [];
+		const uncheckedMatches = content.match(/- \[ \]/gi) || [];
+		const totalCheck = checkedMatches.length + uncheckedMatches.length;
+		const internalPct = totalCheck === 0 ? 100 : Math.round((checkedMatches.length / totalCheck) * 100);
+
 		const result = {
 			yaml,
 			mtime: sysStats.mtime,
@@ -325,12 +332,13 @@ function getFileStats(filePath) {
 			status: yaml.status || 'undetermined ⬜',
 			priority: yaml.priority || 'undetermined 🤍',
 			prioritynum: parseInt(yaml.prioritynum) || -1,
-			tags: uniqueTags
+			tags: uniqueTags,
+			internalPct
 		};
 		statsCache.set(cacheKey, result);
 		return result;
 	} catch (e) {
-		return { yaml: {}, tags: [], mtime: new Date(), completed: false, status: 'N/A', priority: 'N/A', prioritynum: -1 };
+		return { yaml: {}, tags: [], mtime: new Date(), completed: false, status: 'N/A', priority: 'N/A', prioritynum: -1, internalPct: 100 };
 	}
 }
 
@@ -373,15 +381,15 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 	let gaugeText = "";
 	if (children.length > 0) {
 		const pct = Math.round((cDone / children.length) * 100);
-		const filled = Math.floor(pct / 10);
-		// Phase 1d: Completed = 🔲, Todo = ◼️
-		const gauge = "🔲".repeat(filled) + "◼️".repeat(10 - filled);
+		const filled = Math.floor(pct / 20); // 100 / 5 = 20
+		// Phase 1d: Completed = 🔲, Todo = ◼️ (Reduced to 5 units)
+		const gauge = "🔲".repeat(filled) + "◼️".repeat(5 - filled);
 		gaugeText = ` ${ICON_CHILDREN}${children.length} ${typeIcons} ${gauge} ${pct}%`;
 	}
 
 	return {
 		children,
-		detail: gaugeText ? DETAIL_SPACER + gaugeText.trim() : ""
+		detail: gaugeText ? gaugeText.trim() : ""
 	};
 }
 
@@ -423,13 +431,24 @@ class MdFile {
 		return res.detail;
 	}
 
+	renderInternalGauge() {
+		const pct = this.stats.internalPct;
+		const filled = Math.floor(pct / 20);
+		const gauge = "🔲".repeat(filled) + "◼️".repeat(5 - filled);
+		return `${gauge} ${pct}%`;
+	}
+
 	renderDetail(allFiles, openPaths, availableTags = []) {
 		const children = this.getChildren(allFiles);
+		const internal = this.renderInternalGauge();
+		let extra = "";
 		if (children.length > 0) {
-			return this.renderGauge(allFiles, openPaths);
+			extra = " " + this.renderGauge(allFiles, openPaths);
 		} else {
-			return this.renderTags(availableTags);
+			const tags = this.renderTags(availableTags);
+			if (tags) extra = " " + tags;
 		}
+		return DETAIL_SPACER + internal + extra;
 	}
 
 	renderTags(availableTags = []) {
@@ -437,7 +456,7 @@ class MdFile {
 			const tag = availableTags.find(t => t.id === tagId);
 			return tag ? (tag.yaml.icon || tag.id) : tagId;
 		}).join(' ');
-		return tagsStr ? DETAIL_SPACER + tagsStr : "";
+		return tagsStr;
 	}
 }
 
@@ -1824,6 +1843,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 	setWtdContext(true);
 	const noteDir = getNoteDir();
 	const allFiles = getSpecFiles(noteDir);
+	const availableTags = getTags();
 
 	const inline = new Inline([
 		{ label: "Subitem Type Help", kind: vscode.QuickPickItemKind.Separator },
@@ -1846,7 +1866,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		items.push({
 			label: ICON_CURSOR + CLEAR_SPACER,
 			description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
-			detail: parentMdFile ? parentMdFile.renderGauge(allFiles, openPaths) : "",
+			detail: parentMdFile ? parentMdFile.renderDetail(allFiles, openPaths, availableTags) : "",
 			isParent: true,
 			alwaysShow: true
 		});
@@ -1883,7 +1903,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			updateActivePicker(null);
 		}
 	});
-	quickPick.refresh = () => {};
+	quickPick.refresh = () => { };
 
 	quickPick.show();
 }
@@ -2639,27 +2659,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -2706,14 +2726,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],

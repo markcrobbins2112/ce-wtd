@@ -518,17 +518,6 @@ there will be Inlines for these lists:
 Remove the current F1 mechanism and fill the Inlines above with reasonable help
 
 =================
-- [x] file item yaml completed is being added more than once
-- [x] file items or subitems without children have -
-- [x] details: {for every tag item has: {tag.ico|tag.name}{space}}
-- [x] file subitems should have the same appearance as file items
-- [x] when file item or file subitem is focused and has children-
-- [x] picker.prompt = {for every tag item has: {tag.ico|tag.name}{space}}
-- [x] else
-- [x] picker.prompt = item.description
-
-- [x] tags are not added with F12 select tags OK
-- [ ] tags are added twice
 
 
 Types List
@@ -578,63 +567,6 @@ Types List
 =======================
 Make a class named ActionsMenu that behaves like
 Actions for Main Menu (F3)
-
-different ActionsMenus will have to exist for:
-- Types List
-- Items List
-- SubItems List
-- Tags List
-- Tags Items List
-
-# Types List ActionMenu
-- [ ] Open Files by Level - multi:[level list]
-- [ ] Open Tags by Level - multi:[level list]
-- [ ] Close Files by Level - multi:[level list]
-- [ ] Close Tags by Level - multi:[level list]
-- [ ] Copy Files Wikilinks by Level - multi:[level list]
-- [ ] Inject Files Wikilinks by Level - multi:[level list]
-- [ ] Complete Files by Level - multi:[level list]
-- [ ] Uncomplete Files by Level - multi:[level list]
-- [ ] List Opened Files by Level - multi:[level list]
-- [ ] List Done Files by Level - multi:[level list]
-- [ ] List Todo Files by Level - multi:[level list]
-
-# Items List ActionMenu
-- [ ] Open Selected Files
-- [ ] Open Selected Files by Level - multi:[level list]
-- [ ] Close Selected Files
-- [ ] Close Selected Files by Level  - multi:[level list]
-- [ ] Copy Selected Wikilinks
-- [ ] Inject Selected Wikilinks
-- [ ] Mark Selected as Done
-- [ ] Mark Selected as Todo
-- [ ] List Done Items of Type
-- [ ] List Todo Items of Type
-
-# SubItems List ActionMenu
-- Open Selected Files
-- Close Selected Files
-- Copy Selected Wikilinks
-- Inject Selected Wikilinks
-- Mark Selected as Done
-- Mark Selected as Todo
-- List Done Items of Type
-- List Todo Items of Type
-
-# Tags List ActionMenu
-- Open Selected Tags
-- Close Selected Tags
-
-# Tags Items List ActionMenu
-- Open Selected Files
-- Close Selected Files
-- Copy Selected Wikilinks
-- Inject Selected Wikilinks
-- Mark Selected as Done
-- Mark Selected as Todo
-- List Done Items of Type
-- List Todo Items of Type
-
 
 
 ===========
@@ -733,6 +665,13 @@ opening types list Status offers a listing of statuses
 	- detail: {for each type} if type has items of the status {type icon}{status use count by type}
 
 
+====
+when types list item is opened, the picklist title should be the types list item label + description
+and the piclist prompt should be the types list item seperator
+
+
+
+
 Undetermined ⬜
 None ⬛
 Lost 🟫
@@ -751,12 +690,13 @@ priorities list and statuses list should be sorted by use count descending
 FAIL: Priorities > Priority > file items -- f2 will not edit file item
 
 ==
-- [x] for file types remove setting the quick pick prompt in onDidChangeActive
-- [ ] F2 - Open, refresh the list so open icon will change
-- [ ] F4 - Close, refresh the list so open icon will change
-- [ ] F4 - Close, quickpick loses focus
+- [X] for file types remove setting the quick pick prompt in onDidChangeActive
+- [X] F2 - Open, refresh the list so open icon will change
+- [X] F4 - Close, refresh the list so open icon will change [2026-05-14 16:27:77]
+- [X] F4 - Close, quickpick loses focus [2026-05-14 16:27:93]
 - [ ] Alt+F10 F10 - refocus picker doesnt work
 
+[ ] F4 - Close, refresh the list so open icon will change
 
 
 

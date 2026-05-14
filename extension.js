@@ -1168,7 +1168,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
-	quickPick.placeholder = "WTD: Select Category";
+	quickPick.title = "🖍️ Write That Down! Types List";
 	quickPick.ignoreFocusOut = true;
 
 	// Actions for Main Menu (F3)
@@ -1332,6 +1332,11 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			items.push({ label: `${s.icon}${tData.length} 🏷️${tagUsages} ${ICON_TODO}${todo} ${ICON_DONE}${done} ${ICON_OPEN}${open}`, kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc ? DETAIL_SPACER + s.desc : "", spec: s });
 		});
+
+		quickPick.prompt = SPECS.map(s => {
+			const count = typeCounts[s.prefix];
+			return count ? `${s.prefix}${s.icon}${count} ` : '';
+		}).join('');
 
 		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
@@ -1642,7 +1647,9 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	}
 
 	if (spec && spec.separator) {
-		quickPick.placeholder = spec.separator;
+		quickPick.prompt = spec.separator;
+	} else {
+		quickPick.prompt = "";
 	}
 	quickPick.activeTagId = activeTagId; // Store it for command access
 	updateActivePicker(quickPick);

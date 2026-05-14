@@ -666,7 +666,7 @@ opening types list Status offers a listing of statuses
 
 
 ====
-when types list item is opened, the picklist title should be the types list item label + description
+- [ ] when types list item is opened, the picklist title should be the types list item label + description
 and the piclist prompt should be the types list item seperator
 
 

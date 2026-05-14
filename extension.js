@@ -9,6 +9,7 @@ const cp = require('child_process');
 // CONFIGURATION & SPECS
 // ==========================
 const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_OPEN = "🔵", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀", ICON_CHILDREN = "🔻";
+const DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 
 const SPECS = [
 	{ prefix: 'A', name: 'Associates', icon: '😎', desc: 'Contacts, Owners, Managers' },
@@ -178,17 +179,23 @@ function updateActivePicker(picker) {
 	}
 }
 
-function reFocus(picker, refreshCb = null) {
+function reFocus(picker, refreshCb = null, forceKeys = false) {
 	if (!picker) picker = lastUsedPicker;
 	if (!picker) return;
 	updateActivePicker(picker);
 
-	if (process.platform === 'win32') {
+	if (forceKeys && process.platform === 'win32') {
 		vscode.commands.executeCommand('workbench.action.focusStatusBar');
 		const userDir = path.join(process.env.APPDATA, 'Code', 'User');
 		const scriptPath = path.join(userDir, 'picker.au3');
 		if (fs.existsSync(scriptPath)) {
-			cp.exec(`autoit3.exe "${scriptPath}"`, { windowsHide: true }, (err) => {
+			const localAutoIt = path.join(userDir, 'autoit3.exe');
+			const bundledAutoIt = path.join(__dirname, 'autoit3.exe');
+			let autoitCmd = 'autoit3.exe';
+			if (fs.existsSync(localAutoIt)) autoitCmd = `"${localAutoIt}"`;
+			else if (fs.existsSync(bundledAutoIt)) autoitCmd = `"${bundledAutoIt}"`;
+
+			cp.exec(`${autoitCmd} "${scriptPath}"`, { windowsHide: true }, (err) => {
 				if (err) console.error("WTD: Failed to run picker.au3", err);
 			});
 		}
@@ -374,7 +381,7 @@ function getFileItemDetail(info, stats, allFiles, openPaths) {
 
 	return {
 		children,
-		detail: `${gaugeText.trim()}`
+		detail: gaugeText ? DETAIL_SPACER + gaugeText.trim() : ""
 	};
 }
 
@@ -426,10 +433,11 @@ class MdFile {
 	}
 
 	renderTags(availableTags = []) {
-		return this.stats.tags.map(tagId => {
+		const tagsStr = this.stats.tags.map(tagId => {
 			const tag = availableTags.find(t => t.id === tagId);
 			return tag ? (tag.yaml.icon || tag.id) : tagId;
 		}).join(' ');
+		return tagsStr ? DETAIL_SPACER + tagsStr : "";
 	}
 }
 
@@ -504,62 +512,62 @@ class ActionsMenu {
 
 		if (this.menuType === 'Types') {
 			items.push({ label: "Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "📶🔵 Open Files by Level...", action: 'open', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶🏷️ Open Tags by Level...", action: 'open', targetType: 'tags', isMultiLevel: true });
-			items.push({ label: "📶⚫ Close Files by Level...", action: 'close', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶🏷️⚫ Close Tags by Level...", action: 'close', targetType: 'tags', isMultiLevel: true });
-			items.push({ label: "📶⛓️ Copy Files Wikilinks by Level...", action: 'copyLink', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶💉 Inject Files Wikilinks by Level...", action: 'injectLink', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶⚡ Complete Files by Level...", action: 'complete', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶⚡ Uncomplete Files by Level...", action: 'uncomplete', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶🔵 List Opened Files by Level...", action: 'listOpen', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶✅ List Done Files by Level...", action: 'listDone', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📶☑️ List Todo Files by Level...", action: 'listTodo', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "❇️🔵📶 Open Files by Level...", action: 'open', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "❇️🏷️📶 Open Tags by Level...", action: 'open', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "💢⚫📶 Close Files by Level...", action: 'close', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💢🏷️📶 Close Tags by Level...", action: 'close', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "📋⛓️📶 Copy Files Wikilinks by Level...", action: 'copyLink', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💉⛓️📶 Inject Files Wikilinks by Level...", action: 'injectLink', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "⚡✅📶 Complete Files by Level...", action: 'complete', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "⚡☑️📶 Uncomplete Files by Level...", action: 'uncomplete', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📃🔵📶 List Opened Files by Level...", action: 'listOpen', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📃✅📶 List Done Files by Level...", action: 'listDone', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📃☑️📶 List Todo Files by Level...", action: 'listTodo', targetType: 'files', isMultiLevel: true });
 
 			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🏷️🔵 Open Files by Tags...", action: 'open', isByTag: true });
-			items.push({ label: "🏷️⚫ Close Files by Tags...", action: 'close', isByTag: true });
-			items.push({ label: "🏷️⛓️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
-			items.push({ label: "🏷️💉 Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
-			items.push({ label: "🏷️⚡ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
-			items.push({ label: "🏷️⚡ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
-			items.push({ label: "🏷️✅ List Done Items by Tags...", action: 'listDone', isByTag: true });
-			items.push({ label: "🏷️☑️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
-			items.push({ label: "🏷️🚦 Set Priority by Tags...", action: 'setPriority', isByTag: true });
-			items.push({ label: "🏷️⚡ Set Status by Tags...", action: 'setStatus', isByTag: true });
+			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
+			items.push({ label: "💢⚫🏷️ Close Files by Tags...", action: 'close', isByTag: true });
+			items.push({ label: "📋⛓️🏷️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
+			items.push({ label: "💉⛓️🏷️ Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
+			items.push({ label: "⚡✅🏷️ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
+			items.push({ label: "⚡☑️🏷️ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
+			items.push({ label: "📃✅🏷️ List Done Items by Tags...", action: 'listDone', isByTag: true });
+			items.push({ label: "📃☑️🏷️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
+			items.push({ label: "⚡🚦🏷️ Set Priority by Tags...", action: 'setPriority', isByTag: true });
+			items.push({ label: "⚡⚡🏷️ Set Status by Tags...", action: 'setStatus', isByTag: true });
 
 			items.push({ label: "WTD Commands", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "🏷️ Manage Tags", action: 'manageTags' });
 		} else if (this.menuType === 'Items' || this.menuType === 'TagItems' || this.menuType === 'SubItems') {
 			items.push({ label: "Selection Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🔵 Open Selected Files", action: 'open' });
-			items.push({ label: "⚫ Close Selected Files", action: 'close' });
-			items.push({ label: "⛓️ Copy Selected Wikilinks", action: 'copyLink' });
-			items.push({ label: "💉 Inject Selected Wikilinks", action: 'injectLink' });
-			items.push({ label: "⚡ Mark Selected as Done", action: 'markDone' });
-			items.push({ label: "⚡ Mark Selected as Todo", action: 'markTodo' });
-			items.push({ label: "✅ List Done Items of Type", action: 'listDone' });
-			items.push({ label: "☑️ List Todo Items of Type", action: 'listTodo' });
-			items.push({ label: "🚦 Set Priority of Selected Items", action: 'setPriority' });
-			items.push({ label: "⚡ Set Status of Selected Items", action: 'setStatus' });
+			items.push({ label: "❇️🔵 Open Files", action: 'open' });
+			items.push({ label: "💢⚫ Close Files", action: 'close' });
+			items.push({ label: "📋⛓️ Copy Wikilinks", action: 'copyLink' });
+			items.push({ label: "💉⛓️ Inject Wikilinks", action: 'injectLink' });
+			items.push({ label: "⚡✅ Mark as Done", action: 'markDone' });
+			items.push({ label: "⚡☑️ Mark as Todo", action: 'markTodo' });
+			items.push({ label: "📃✅ List Done Items of Type", action: 'listDone' });
+			items.push({ label: "📃☑️ List Todo Items of Type", action: 'listTodo' });
+			items.push({ label: "⚡🚦 Set Priority", action: 'setPriority' });
+			items.push({ label: "⚡⚡ Set Status", action: 'setStatus' });
 
 			items.push({ label: "Level Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "📶🔵 Open Selected Files by Level...", action: 'open', isMultiLevel: true, targetType: 'files' });
-			items.push({ label: "📶⚫ Close Selected Files by Level...", action: 'close', isMultiLevel: true, targetType: 'files' });
-			items.push({ label: "📶🚦 Set Priority of Selected Items by Level...", action: 'setPriority', isMultiLevel: true, targetType: 'files' });
-			items.push({ label: "📶⚡ Set Status of Selected Items by Level...", action: 'setStatus', isMultiLevel: true, targetType: 'files' });
+			items.push({ label: "❇️🔵📶 Open Selected Files by Level...", action: 'open', isMultiLevel: true, targetType: 'files' });
+			items.push({ label: "💢⚫📶 Close Selected Files by Level...", action: 'close', isMultiLevel: true, targetType: 'files' });
+			items.push({ label: "⚡🚦📶 Set Priority of Selected Items by Level...", action: 'setPriority', isMultiLevel: true, targetType: 'files' });
+			items.push({ label: "⚡⚡📶 Set Status of Selected Items by Level...", action: 'setStatus', isMultiLevel: true, targetType: 'files' });
 
 			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🏷️🔵 Open Files by Tags...", action: 'open', isByTag: true });
-			items.push({ label: "🏷️⚫ Close Files by Tags...", action: 'close', isByTag: true });
-			items.push({ label: "🏷️⛓️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
-			items.push({ label: "🏷️💉 Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
-			items.push({ label: "🏷️⚡ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
-			items.push({ label: "🏷️⚡ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
-			items.push({ label: "🏷️✅ List Done Items by Tags...", action: 'listDone', isByTag: true });
-			items.push({ label: "🏷️☑️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
-			items.push({ label: "🏷️🚦 Set Priority of Selected Items by Tags...", action: 'setPriority', isByTag: true });
-			items.push({ label: "🏷️⚡ Set Status of Selected Items by Tags...", action: 'setStatus', isByTag: true });
+			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
+			items.push({ label: "💢⚫🏷️ Close Files by Tags...", action: 'close', isByTag: true });
+			items.push({ label: "📋⛓️🏷️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
+			items.push({ label: "💉💉🏷️ Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
+			items.push({ label: "⚡⚡🏷️ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
+			items.push({ label: "⚡☑️🏷️ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
+			items.push({ label: "⚡✅🏷️ List Done Items by Tags...", action: 'listDone', isByTag: true });
+			items.push({ label: "📃☑️🏷️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
+			items.push({ label: "📃🚦🏷️ Set Priority of Selected Items by Tags...", action: 'setPriority', isByTag: true });
+			items.push({ label: "📃⚡🏷️ Set Status of Selected Items by Tags...", action: 'setStatus', isByTag: true });
 
 			items.push({ label: "WTD Commands", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "🏷️ Tags", action: 'manageTags' });
@@ -571,16 +579,16 @@ class ActionsMenu {
 			items.push({ label: "⚫ Close Selected Tags", action: 'close' });
 
 			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🏷️🔵 Open Files by Tags...", action: 'open', isByTag: true });
-			items.push({ label: "🏷️⚫ Close Files by Tags...", action: 'close', isByTag: true });
-			items.push({ label: "🏷️⛓️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
-			items.push({ label: "🏷️💉 Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
-			items.push({ label: "🏷️⚡ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
-			items.push({ label: "🏷️⚡ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
-			items.push({ label: "🏷️✅ List Done Items by Tags...", action: 'listDone', isByTag: true });
-			items.push({ label: "🏷️☑️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
-			items.push({ label: "🏷️🚦 Set Priority by Tags...", action: 'setPriority', isByTag: true });
-			items.push({ label: "🏷️⚡ Set Status by Tags...", action: 'setStatus', isByTag: true });
+			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
+			items.push({ label: "💢⚫🏷️ Close Files by Tags...", action: 'close', isByTag: true });
+			items.push({ label: "📋⛓️🏷️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
+			items.push({ label: "💉💉🏷️ Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
+			items.push({ label: "⚡✅🏷️ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
+			items.push({ label: "⚡☑️🏷️ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
+			items.push({ label: "📃✅🏷️ List Done Items by Tags...", action: 'listDone', isByTag: true });
+			items.push({ label: "📃☑️🏷️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
+			items.push({ label: "⚡🚦🏷️ Set Priority by Tags...", action: 'setPriority', isByTag: true });
+			items.push({ label: "⚡⚡🏷️ Set Status by Tags...", action: 'setStatus', isByTag: true });
 		}
 
 		return items;
@@ -612,7 +620,7 @@ class ActionsMenu {
 				const icon = spec ? spec.icon : '';
 				detailArr.push(`${icon}${count}`);
 			}
-			return { label: `📶${lv}`, description: "Level", value: lv, detail: detailArr.join(' ') };
+			return { label: `📶${lv}`, description: "Level", value: lv, detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "" };
 		});
 
 		if (levels.length === 0) {
@@ -620,7 +628,7 @@ class ActionsMenu {
 			return;
 		}
 
-		levels.push({ label: "📶*", description: "ALL Levels", value: -1, detail: "Perform action on all matching items" });
+		levels.push({ label: "📶*", description: "ALL Levels", value: -1, detail: DETAIL_SPACER + "Perform action on all matching items" });
 
 		const picks = await vscode.window.showQuickPick(levels, { canPickMany: true, placeHolder: "Select Levels" });
 		if (picks && picks.length > 0) {
@@ -649,7 +657,7 @@ class ActionsMenu {
 			return {
 				label: `${data.yaml.icon || '🏷️'}${id}`,
 				description: data.yaml.title || "",
-				detail: `Found in ${data.count} items`,
+				detail: DETAIL_SPACER + `Found in ${data.count} items`,
 				value: id
 			};
 		});
@@ -961,7 +969,7 @@ class ActionsMenu {
 		}
 
 		if (this.picker.refresh) this.picker.refresh();
-		reFocus(this.picker, this.picker.refresh);
+		reFocus(this.picker, this.picker.refresh, action.includes('close'));
 	}
 
 	showListResults(files, title) {
@@ -1026,7 +1034,7 @@ async function showTagsListMode(context) {
 			items.push({
 				label,
 				description: t.yaml.title || "",
-				detail: t.yaml.description || "",
+				detail: t.yaml.description ? DETAIL_SPACER + t.yaml.description : "",
 				tagId: t.id,
 				tag: t,
 				fullPath: tagPath,
@@ -1041,7 +1049,14 @@ async function showTagsListMode(context) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
 		}
 
-		if (items.length > 0) {
+		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
+
+		if (formerActive) {
+			const stillThere = quickPick.items.find(i => i.isFile && i.fullPath === formerActive.fullPath);
+			if (stillThere) {
+				quickPick.activeItems = [stillThere];
+			}
+		} else if (items.length > 0) {
 			const firstItem = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
 			if (firstItem) quickPick.activeItems = [firstItem];
 		}
@@ -1274,19 +1289,19 @@ async function showMainMenu(context, initialFocusSpec = null) {
 		const items = [];
 		// Priority List item
 		items.push({ label: `! ${prioSep}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `!❗`, description: "Priorities", detail: prioDetail, isPriority: true });
+		items.push({ label: `!❗`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
 
 		// Status List item
 		items.push({ label: `@ ${statSep}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `@🕒`, description: "Statuses", detail: statDetail, isStatus: true });
+		items.push({ label: `@🕒`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
 		items.push({ label: `🏷️${tags.length} ${tagDeclaredDesc} ${ICON_TODO}${tagsTodo} ${ICON_DONE}${tagsDone} ${ICON_OPEN}${tagsOpen}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🏷️#`, description: "Tags List", detail: "All tags", isTags: true });
+		items.push({ label: `🏷️#`, description: "Tags List", detail: DETAIL_SPACER + "All tags", isTags: true });
 
 		// All Items item
 		items.push({ label: `🌐${fileData.length} 🏷️${allTagsCount} ${ICON_TODO}${allTodo} ${ICON_DONE}${allDone} ${ICON_OPEN}${allOpen}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🌐 0`, description: "All Items", detail: allDetails, isAll: true });
+		items.push({ label: `🌐 0`, description: "All Items", detail: allDetails ? DETAIL_SPACER + allDetails : "", isAll: true });
 
 		SPECS.forEach(s => {
 			const tData = fileData.filter(d => d.info?.prefix === s.prefix);
@@ -1296,7 +1311,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			const tagUsages = typeTagUsages[s.prefix] || 0;
 
 			items.push({ label: `${s.icon}${tData.length} 🏷️${tagUsages} ${ICON_TODO}${todo} ${ICON_DONE}${done} ${ICON_OPEN}${open}`, kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc, spec: s });
+			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc ? DETAIL_SPACER + s.desc : "", spec: s });
 		});
 
 		quickPick.canSelectMany = multiSelect;
@@ -1427,13 +1442,24 @@ async function showPriorityListMode(context) {
 			items.push({
 				label: label,
 				description: p.name.charAt(0).toUpperCase() + p.name.slice(1),
-				detail: typeIcons,
+				detail: typeIcons ? DETAIL_SPACER + typeIcons : "",
 				priority: p,
 				files: fileData.filter(d => d.stats.priority.includes(p.icon)).map(d => d.f)
 			});
 		});
 
 		quickPick.items = inline.apply(items);
+
+		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
+		if (formerActive) {
+			const stillThere = quickPick.items.find(i => i.label === formerActive.label && i.priority?.num === formerActive.priority?.num);
+			if (stillThere) {
+				quickPick.activeItems = [stillThere];
+			}
+		} else if (items.length > 0) {
+			const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+			if (firstReal) quickPick.activeItems = [firstReal];
+		}
 	};
 
 	quickPick.onDidAccept(() => {
@@ -1517,13 +1543,24 @@ async function showStatusListMode(context) {
 			items.push({
 				label: label,
 				description: s.name.charAt(0).toUpperCase() + s.name.slice(1),
-				detail: typeIcons,
+				detail: typeIcons ? DETAIL_SPACER + typeIcons : "",
 				status: s,
 				files: fileData.filter(d => d.stats.status.includes(s.icon)).map(d => d.f)
 			});
 		});
 
 		quickPick.items = inline.apply(items);
+
+		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
+		if (formerActive) {
+			const stillThere = quickPick.items.find(i => i.label === formerActive.label && i.status?.name === formerActive.status?.name);
+			if (stillThere) {
+				quickPick.activeItems = [stillThere];
+			}
+		} else if (items.length > 0) {
+			const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+			if (firstReal) quickPick.activeItems = [firstReal];
+		}
 	};
 
 	quickPick.onDidAccept(() => {
@@ -1683,6 +1720,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				if (focusItem) {
 					quickPick.activeItems = [focusItem];
 					initialFocusInfo = null; // Clear after use
+					activeItem = focusItem;
 					return;
 				}
 			}
@@ -1698,7 +1736,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					quickPick.activeItems = [stillThere];
 					activeItem = stillThere;
 					setTimeout(() => { isPreservingFocus = false; }, 10);
-				} else if (focusFirst && quickPick.items.length > 0) {
+				} else if (focusFirst && !currentActive && quickPick.items.length > 0) {
 					isPreservingFocus = true;
 					const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
 					quickPick.activeItems = [firstReal || quickPick.items[0]];
@@ -2223,7 +2261,7 @@ async function showTagManager(refreshParent, parentPicker) {
 				items.push({
 					label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
 					description: t.yaml.description || "",
-					detail: `Usage: ${t.usage.total} ${usageIcons}`,
+					detail: DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`,
 					tagId: t.id,
 					tag: t,
 					isFile: true,
@@ -2355,7 +2393,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			return {
 				label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
 				description: t.yaml.description || "",
-				detail: `Usage: ${t.usage.total} ${usageIcons}`,
+				detail: DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`,
 				tagId: t.id,
 				isFile: true,
 				fullPath: tagPath

@@ -94,34 +94,34 @@ async function setupUserKeybindings(context) {
 	];
 
 	const desiredBindings = [
-		{ command: "wtd.help", key: "f1", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.open", key: "f2", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.help", key: "f1", when: "wtdPickerVisible" },
+		{ command: "wtd.open", key: "f2", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.actions", key: "f3", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.actionsAlt", key: "alt+f3", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.close", key: "f4", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.actions", key: "f3", when: "wtdPickerVisible" },
+		{ command: "wtd.actionsAlt", key: "alt+f3", when: "wtdPickerVisible" },
+		{ command: "wtd.close", key: "f4", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.listUndone", key: "f7", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.markTodo", key: "ctrl+f7", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.listUndone", key: "f7", when: "wtdPickerVisible" },
+		{ command: "wtd.markTodo", key: "ctrl+f7", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.listDone", key: "f8", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.markDone", key: "ctrl+f8", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.listDone", key: "f8", when: "wtdPickerVisible" },
+		{ command: "wtd.markDone", key: "ctrl+f8", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.toggleMultiSelect", key: "f9", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.retitleSelected", key: "ctrl+f9", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.toggleMultiSelect", key: "f9", when: "wtdPickerVisible" },
+		{ command: "wtd.retitleSelected", key: "ctrl+f9", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.setStatus", key: "f11", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.manageTags", key: "f12", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.focus", key: "alt+f10 f10", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.setStatus", key: "f11", when: "wtdPickerVisible" },
+		{ command: "wtd.manageTags", key: "f12", when: "wtdPickerVisible" },
+		{ command: "wtd.focus", key: "alt+f10 f10", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.newSubitemQuery", key: "insert", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.newSubitemQuery", key: "insert", when: "wtdPickerVisible" },
 		//
-		{ command: "wtd.copyAll", key: "ctrl+insert", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.injectAll", key: "shift+insert", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.removeTag", key: "ctrl+u", when: "wtdPickerVisible && inQuickOpen" },
-		{ command: "wtd.back", key: "ctrl+backspace", when: "wtdPickerVisible && inQuickOpen" }
+		{ command: "wtd.copyAll", key: "ctrl+insert", when: "wtdPickerVisible" },
+		{ command: "wtd.injectAll", key: "shift+insert", when: "wtdPickerVisible" },
+		{ command: "wtd.removeTag", key: "ctrl+u", when: "wtdPickerVisible" },
+		{ command: "wtd.back", key: "ctrl+backspace", when: "wtdPickerVisible" }
 	];
 
 	try {
@@ -944,7 +944,7 @@ class ActionsMenu {
 		}
 
 		if (this.picker.refresh) this.picker.refresh();
-		this.picker.show();
+		reFocus(this.picker, this.picker.refresh);
 	}
 
 	showListResults(files, title) {
@@ -2677,11 +2677,7 @@ function activate(context) {
 		['wtd.focus', () => {
 			const p = activePicker || lastUsedPicker;
 			if (p) {
-				p.show();
-				// Re-setting active items can help focus the list
-				const active = p.activeItems;
-				if (active.length > 0) p.activeItems = active;
-				if (p.refresh) p.refresh();
+				reFocus(p, p.refresh);
 			}
 		}]
 	];

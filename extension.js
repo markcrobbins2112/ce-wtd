@@ -3,6 +3,7 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const cp = require('child_process');
 
 // ==========================
 // CONFIGURATION & SPECS
@@ -181,6 +182,18 @@ function reFocus(picker, refreshCb = null) {
 	if (!picker) picker = lastUsedPicker;
 	if (!picker) return;
 	updateActivePicker(picker);
+
+	if (process.platform === 'win32') {
+		vscode.commands.executeCommand('workbench.action.focusStatusBar');
+		const userDir = path.join(process.env.APPDATA, 'Code', 'User');
+		const scriptPath = path.join(userDir, 'picker.au3');
+		if (fs.existsSync(scriptPath)) {
+			cp.exec(`autoit3.exe "${scriptPath}"`, { windowsHide: true }, (err) => {
+				if (err) console.error("WTD: Failed to run picker.au3", err);
+			});
+		}
+	}
+
 	const poke = () => {
 		// Even if activePicker is null, if picker is what we want, show it
 		setWtdContext(true);

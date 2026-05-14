@@ -523,10 +523,9 @@ class MdFile {
 		let extra = "";
 		if (children.length > 0) {
 			extra = " " + this.renderGauge(allFiles, openPaths);
-		} else {
-			const tags = this.renderTags(availableTags);
-			if (tags) extra = " " + tags;
 		}
+		const tags = this.renderTags(availableTags);
+		if (tags) extra += " " + tags;
 		return DETAIL_SPACER + internal + extra;
 	}
 
@@ -1996,6 +1995,17 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			alwaysShow: true
 		});
 
+		// Recents
+		let recents = context.globalState.get('wtdRecentSubitemTypes', []);
+		if (recents.length > 0) {
+			items.push({ label: "Recent Types", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+			recents.forEach(prefix => {
+				const s = SPECS.find(sp => sp.prefix === prefix);
+				if (s) items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s, alwaysShow: true });
+			});
+		}
+
+		items.push({ label: "Available Types", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		SPECS.forEach(s => {
 			items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
 		});
@@ -2016,7 +2026,12 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		if (pick) {
 			if (pick.isParent) {
 				quickPick.goBack();
-			} else {
+			} else if (pick.spec) {
+				// Update recents
+				let recents = context.globalState.get('wtdRecentSubitemTypes', []);
+				recents = [pick.spec.prefix, ...recents.filter(p => p !== pick.spec.prefix)].slice(0, 4);
+				context.globalState.update('wtdRecentSubitemTypes', recents);
+
 				quickPick.hide();
 				if (nameToCreate) {
 					const res = await createNewFile(pick.spec, nameToCreate, parentInfo);
@@ -2033,7 +2048,6 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			updateActivePicker(null);
 		}
 	});
-	quickPick.refresh = () => {};
 
 	quickPick.show();
 }
@@ -2059,6 +2073,14 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 
 	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
+
+	const parentTitle = parentInfo.yaml?.title || parentInfo.slug || parentInfo.idPath;
+	if (spec) {
+		quickPick.title = `${spec.name}: ${parentTitle}`;
+	} else {
+		quickPick.title = `Subitems: ${parentTitle}`;
+	}
+
 	quickPick.placeholder = spec ? `Enter Subitem Name of Type ${spec.name}` : `Subitems of "${parentInfo.slug}"`;
 	quickPick.value = initialQuery;
 	updateActivePicker(quickPick);

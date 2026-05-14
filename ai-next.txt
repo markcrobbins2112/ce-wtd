@@ -695,8 +695,9 @@ and the piclist prompt should be the types list item seperator
 - [ ] when in any list, pressing backspace with an empty prompt will:
 	- [ ] FAIL: deselect all items
 	- [ ] FAIL: set placeholder to "backspace again to go back"
-	- NEW: when going back, select the item that was selected if possible
+	- ERROR: goes back immediately and does not do previous two items
 	- if no items are selected, go back
+	- [X] NEW: when going back, select the item that was selected if possible
 	- if query is blank and state is ready to go back and spacebar is hit, exit from state and restore selected
 
 - [ ] pressing insert when a file item is selected, takes you to a list of subitems where:

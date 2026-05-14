@@ -195,11 +195,11 @@ function reFocus(picker, refreshCb = null) {
 	poke();
 	if (refreshCb) refreshCb();
 	// Frequent polls early on to fight tab-switch focus theft or delayed tab updates
-	[10, 50, 150, 300, 600, 1000, 2000, 4000].forEach(ms => {
+	[10, 30, 50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 4000].forEach(ms => {
 		setTimeout(() => {
 			if (activePicker === picker || (!activePicker && picker === lastUsedPicker)) {
 				poke();
-				if (refreshCb && (ms === 10 || ms === 600 || ms === 2000)) refreshCb();
+				if (refreshCb && (ms === 10 || ms === 100 || ms === 300 || ms === 600 || ms === 2000)) refreshCb();
 			}
 		}, ms);
 	});
@@ -944,7 +944,7 @@ class ActionsMenu {
 		}
 
 		if (needsRefreshDelay) {
-			await new Promise(r => setTimeout(r, 100));
+			await new Promise(r => setTimeout(r, 400));
 		}
 
 		if (this.picker.refresh) this.picker.refresh();

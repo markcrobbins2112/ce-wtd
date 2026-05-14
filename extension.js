@@ -182,25 +182,24 @@ function reFocus(picker, refreshCb = null) {
 	if (!picker) return;
 	updateActivePicker(picker);
 	const poke = () => {
-		if (activePicker === picker) {
-			setWtdContext(true);
-			picker.show();
-			// Force focus acknowledgement in some VS Code versions
-			if (picker.activeItems.length) {
-				const current = picker.activeItems;
-				picker.activeItems = [];
-				picker.activeItems = current;
-			}
+		// Even if activePicker is null, if picker is what we want, show it
+		setWtdContext(true);
+		picker.show();
+		// Force focus acknowledgement in some VS Code versions
+		if (picker.activeItems.length) {
+			const current = picker.activeItems;
+			picker.activeItems = [];
+			picker.activeItems = current;
 		}
 	};
 	poke();
 	if (refreshCb) refreshCb();
-	// More frequent polls early on to fight tab-switch focus theft
-	[50, 150, 300, 600, 1000, 2000, 4000].forEach(ms => {
+	// Frequent polls early on to fight tab-switch focus theft or delayed tab updates
+	[10, 50, 150, 300, 600, 1000, 2000, 4000].forEach(ms => {
 		setTimeout(() => {
-			if (activePicker === picker) {
+			if (activePicker === picker || (!activePicker && picker === lastUsedPicker)) {
 				poke();
-				if (refreshCb && (ms === 600 || ms === 2000)) refreshCb();
+				if (refreshCb && (ms === 10 || ms === 600 || ms === 2000)) refreshCb();
 			}
 		}, ms);
 	});
@@ -752,7 +751,6 @@ class ActionsMenu {
 						if (levels.length > 0 && !levels.includes(-1)) {
 							if (!levels.includes(info.hierarchy.length)) return false;
 						}
-						// Tags don't have tags themselves usually, but we could filter by tags if we wanted...
 						return true;
 					}).map(t => path.join(noteDir, '_tags', t.id + '.md'));
 					targets.push(...matchedTags);
@@ -774,7 +772,6 @@ class ActionsMenu {
 				return true;
 			}).map(i => i.fullPath);
 
-			// If it's a "Tags" menu and we are targeting files by those tags
 			if (this.menuType === 'Tags' && targets.length === 0) {
 				const selectedTags = source.filter(i => i.tagId).map(i => i.tagId);
 				const allFiles = getSpecFiles(noteDir);
@@ -786,7 +783,6 @@ class ActionsMenu {
 				});
 			}
 
-			// Priorities / Statuses fallback
 			if ((this.menuType === 'Priorities' || this.menuType === 'Statuses') && targets.length === 0) {
 				const baseFiles = [];
 				source.forEach(i => { if (i.files) baseFiles.push(...i.files); });
@@ -811,6 +807,7 @@ class ActionsMenu {
 			return;
 		}
 
+		let needsRefreshDelay = false;
 		switch (action) {
 			case 'open':
 			case 'listOpenAll':
@@ -818,12 +815,14 @@ class ActionsMenu {
 					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: true });
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
+				needsRefreshDelay = true;
 				break;
 			case 'openAlt':
 				for (const f of targets) {
 					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: false });
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
+				needsRefreshDelay = true;
 				break;
 			case 'close':
 			case 'listClosedTop':
@@ -839,6 +838,7 @@ class ActionsMenu {
 				});
 				await Promise.all(promises);
 				vscode.window.setStatusBarMessage(`WTD: Closed ${targets.length} items.`, 4000);
+				needsRefreshDelay = true;
 				break;
 			case 'copyLink':
 				const links = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
@@ -941,6 +941,10 @@ class ActionsMenu {
 				const statItems = targets.length > 0 ? targets.map(f => ({ fullPath: f, label: path.basename(f) })) : fileItems;
 				showStatusMenu(statItems, this.picker.refresh, this.picker);
 				break;
+		}
+
+		if (needsRefreshDelay) {
+			await new Promise(r => setTimeout(r, 100));
 		}
 
 		if (this.picker.refresh) this.picker.refresh();
@@ -2677,6 +2681,8 @@ function activate(context) {
 		['wtd.focus', () => {
 			const p = activePicker || lastUsedPicker;
 			if (p) {
+				updateActivePicker(p);
+				p.show();
 				reFocus(p, p.refresh);
 			}
 		}]

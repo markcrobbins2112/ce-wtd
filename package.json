@@ -228,6 +228,11 @@
 				"when": "wtdPickerVisible && inQuickOpen"
 			},
 			{
+				"command": "wtd.close",
+				"key": "f4",
+				"when": "wtdPickerVisible && inQuickOpen"
+			},
+			{
 				"command": "wtd.setPriority",
 				"key": "f5",
 				"when": "wtdPickerVisible && inQuickOpen"

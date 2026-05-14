@@ -99,6 +99,7 @@ async function setupUserKeybindings(context) {
 		//
 		{ command: "wtd.actions", key: "f3", when: "wtdPickerVisible && inQuickOpen" },
 		{ command: "wtd.actionsAlt", key: "alt+f3", when: "wtdPickerVisible && inQuickOpen" },
+		{ command: "wtd.close", key: "f4", when: "wtdPickerVisible && inQuickOpen" },
 		//
 		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible && inQuickOpen" },
 		//
@@ -280,23 +281,36 @@ function getYaml(text) {
 	return yaml;
 }
 
+const statsCache = new Map();
+
 function getFileStats(filePath) {
-	const stats = fs.statSync(filePath);
-	const content = fs.readFileSync(filePath, 'utf8');
-	const yaml = getYaml(content);
-	const rawTags = (yaml.tags || '').split(',').map(t => t.trim()).filter(t => t);
-	const uniqueTags = [...new Set(rawTags)];
-	return {
-		yaml,
-		mtime: stats.mtime,
-		updated: yaml.updated || 'N/A',
-		created: yaml.created || 'N/A',
-		completed: !!yaml.completed,
-		status: yaml.status || 'undetermined ⬜',
-		priority: yaml.priority || 'undetermined 🤍',
-		prioritynum: parseInt(yaml.prioritynum) || -1,
-		tags: uniqueTags
-	};
+	try {
+		const sysStats = fs.statSync(filePath);
+		const cacheKey = `${filePath}:${sysStats.mtimeMs}`;
+		if (statsCache.has(cacheKey)) {
+			return statsCache.get(cacheKey);
+		}
+
+		const content = fs.readFileSync(filePath, 'utf8');
+		const yaml = getYaml(content);
+		const rawTags = (yaml.tags || '').split(',').map(t => t.trim()).filter(t => t);
+		const uniqueTags = [...new Set(rawTags)];
+		const result = {
+			yaml,
+			mtime: sysStats.mtime,
+			updated: yaml.updated || 'N/A',
+			created: yaml.created || 'N/A',
+			completed: !!yaml.completed,
+			status: yaml.status || 'undetermined ⬜',
+			priority: yaml.priority || 'undetermined 🤍',
+			prioritynum: parseInt(yaml.prioritynum) || -1,
+			tags: uniqueTags
+		};
+		statsCache.set(cacheKey, result);
+		return result;
+	} catch (e) {
+		return { yaml: {}, tags: [], mtime: new Date(), completed: false, status: 'N/A', priority: 'N/A', prioritynum: -1 };
+	}
 }
 
 function getFileItemDetail(info, stats, allFiles, openPaths) {
@@ -797,12 +811,21 @@ class ActionsMenu {
 
 		switch (action) {
 			case 'open':
+			case 'listOpenAll':
 				for (const f of targets) {
 					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: true });
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				break;
+			case 'openAlt':
+				for (const f of targets) {
+					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: false });
+				}
+				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
+				break;
 			case 'close':
+			case 'listClosedTop':
+			case 'listClosedAll':
 				const targetPaths = new Set(targets);
 				const promises = [];
 				vscode.window.tabGroups.all.forEach(g => {
@@ -903,7 +926,7 @@ class ActionsMenu {
 						} else {
 							const res = await createNewFile(this.options.spec, name, this.options.parentInfo);
 							this.picker.value = '';
-							this.picker.refresh({ isFile: true, fullPath: res.fullPath });
+							this.picker.refresh(false, { isFile: true, fullPath: res.fullPath });
 						}
 					}
 				}
@@ -1336,7 +1359,9 @@ async function showPriorityListMode(context) {
 	const inline = new Inline([
 		{ label: "Priority List Help", kind: vscode.QuickPickItemKind.Separator },
 		{ label: "F1", description: "Toggle this help" },
+		{ label: "F3", description: "Actions Menu" },
 		{ label: "Enter", description: "View items by priority" },
+		{ label: "F2/F4", description: "Open/Close selected" },
 		{ label: "F12", description: "Return to Main Menu" }
 	]);
 
@@ -1424,7 +1449,9 @@ async function showStatusListMode(context) {
 	const inline = new Inline([
 		{ label: "Status List Help", kind: vscode.QuickPickItemKind.Separator },
 		{ label: "F1", description: "Toggle this help" },
+		{ label: "F3", description: "Actions Menu" },
 		{ label: "Enter", description: "View items by status" },
+		{ label: "F2/F4", description: "Open/Close selected" },
 		{ label: "F12", description: "Return to Main Menu" }
 	]);
 
@@ -1818,8 +1845,6 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	setWtdContext(true);
 	const noteDir = getNoteDir();
-	const allFiles = getSpecFiles(noteDir);
-	const availableTags = getTags();
 	let lastAction = null;
 	let lastItemPath = null;
 
@@ -1842,6 +1867,8 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	quickPick.ignoreFocusOut = true;
 
 	const refresh = (itemToPreserve = null) => {
+		const allFiles = getSpecFiles(noteDir);
+		const availableTags = getTags();
 		const items = [];
 		const currentOpenPaths = getOpenPaths();
 		let formerActive = itemToPreserve || quickPick.activeItems[0];

@@ -76,6 +76,16 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.actionsAlt",
+				"title": "Picker: Actions Menu (Visible)",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.toggleMultiSelect",
+				"title": "Picker: Toggle Multi-Select",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.open",
 				"title": "Picker: Open Action",
 				"category": "WTD"
@@ -284,7 +294,17 @@
 			},
 			{
 				"command": "wtd.retitleSelected",
+				"key": "ctrl+f9",
+				"when": "wtdPickerVisible && inQuickOpen"
+			},
+			{
+				"command": "wtd.toggleMultiSelect",
 				"key": "f9",
+				"when": "wtdPickerVisible && inQuickOpen"
+			},
+			{
+				"command": "wtd.actionsAlt",
+				"key": "alt+f3",
 				"when": "wtdPickerVisible && inQuickOpen"
 			},
 			{

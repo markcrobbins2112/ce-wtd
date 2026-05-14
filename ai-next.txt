@@ -575,6 +575,7 @@ Types List
 		actions.push({ label: "List Undone items", action: 'listUndone' });
 		actions.push({ label: "Manage Tags", action: 'manageTags' });
 
+=======================
 Make a class named ActionsMenu that behaves like
 Actions for Main Menu (F3)
 
@@ -637,9 +638,15 @@ different ActionsMenus will have to exist for:
 
 
 ===========
+Remove all User keys from keybindings for this extension before writing new ones
+- do not remove "alt+f10 ..." ones
+F3 Action Menus also list the items that were selected when invoked as the target
+alt+F3 does the same Menu but also list the visible items when invoked as the target
+Remove F9 from Retitle and make F9 do Toggle multi-select for all lists
 
-
-
+===
+F9 does not work on Types list
+wtd.focus does not work
 
 
 

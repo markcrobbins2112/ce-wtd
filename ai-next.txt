@@ -600,16 +600,16 @@ different ActionsMenus will have to exist for:
 - [ ] List Todo Files by Level - multi:[level list]
 
 # Items List ActionMenu
-- Open Selected Files
-- Open Selected Files by Level - multi:[level list]
-- Close Selected Files
-- Close Selected Files by Level  - multi:[level list]
-- Copy Selected Wikilinks
-- Inject Selected Wikilinks
-- Mark Selected as Done
-- Mark Selected as Todo
-- List Done Items of Type
-- List Todo Items of Type
+- [ ] Open Selected Files
+- [ ] Open Selected Files by Level - multi:[level list]
+- [ ] Close Selected Files
+- [ ] Close Selected Files by Level  - multi:[level list]
+- [ ] Copy Selected Wikilinks
+- [ ] Inject Selected Wikilinks
+- [ ] Mark Selected as Done
+- [ ] Mark Selected as Todo
+- [ ] List Done Items of Type
+- [ ] List Todo Items of Type
 
 # SubItems List ActionMenu
 - Open Selected Files
@@ -671,6 +671,86 @@ Open 🔵
 Close ⚫
 Wikilink ⛓️
 Inject 💉
+
+===
+add these
+# Types List ActionMenu
+# Items List ActionMenu
+# SubItems List ActionMenu
+# Tags List ActionMenu
+# Tags Items List ActionMenu
+- [ ] Open Files by Tags
+- [ ] Close Files by Tags
+- [ ] Copy Wikilinks by Tags
+- [ ] Inject Wikilinks by Tags
+- [ ] Mark as Done Files by Tags
+- [ ] Mark as Todo Files by Tags
+- [ ] List Done Items by Tags
+- [ ] List Todo Items by Tags
+- [ ] Set Priority of Selected Items
+- [ ] Set Priority of Selected Items by Level
+- [ ] Set Priority of Selected Items by Tags
+- [ ] Set Status of Selected Items
+- [ ] Set Status of Selected Items by Level
+- [ ] Set Status of Selected Items by Tags
+
+
+==
+In the types list, add two items at the top:
+1.
+- Priority
+	- seperator: {for each priority {priority icon}{priority use count}}
+	- label: !{icon}
+	- description: Priorities
+	- detail: {for each priority {priority icon}{for each type} if type has items of the priority {type icon}{priority use count by type}}
+opening types list Priority offers a listing of priorities
+	- seperator: {priority icon}{priority use count}
+	- label:{priority icon}{priority name uppercase first letter}{priority value}
+	- description: {priority name}
+	- detail: {for each type} if type has items of the priority {type icon}{priority use count by type}
+accepting priority:
+- list of file items of priority
+
+Undetermined 🤍 -1 default
+None 🖤 0
+Top ❤️ 5
+High 🧡 4
+Normal 💛 3
+Low 💚 2
+Bottom 💙 1
+
+
+2.
+- Status
+	- seperator: {for each status {status icon}{status use count}}
+	- label: @{icon}
+	- description: Statuses
+	- detail: {for each status {status icon}{for each type} if type has items of the status {type icon}{status use count by type}}
+opening types list Status offers a listing of statuses
+	- seperator: {status icon}{status use count}
+	- label:{status icon}{status name uppercase first letter}
+	- description: {status name}
+	- detail: {for each type} if type has items of the status {type icon}{status use count by type}
+
+
+Undetermined ⬜
+None ⬛
+Lost 🟫
+Preview 👁️
+Work 🏗️
+Review 🔬
+Test 🧪
+Final 🏁
+Blocked 🧱
+Dropped ◾
+Duplicate ♒
+Hold 📛
+
+===
+priorities list and statuses list should be sorted by use count descending
+FAIL: Priorities > Priority > file items -- f2 will not edit file item
+
+
 
 
 

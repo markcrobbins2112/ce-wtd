@@ -381,10 +381,19 @@ class MdFile {
 		return res.detail;
 	}
 
+	renderDetail(allFiles, openPaths, availableTags = []) {
+		const children = this.getChildren(allFiles);
+		if (children.length > 0) {
+			return this.renderGauge(allFiles, openPaths);
+		} else {
+			return this.renderTags(availableTags);
+		}
+	}
+
 	renderTags(availableTags = []) {
 		return this.stats.tags.map(tagId => {
 			const tag = availableTags.find(t => t.id === tagId);
-			return tag ? (tag.yaml.icon || '🏷️') : tagId;
+			return tag ? (tag.yaml.icon || tag.id) : tagId;
 		}).join(' ');
 	}
 }
@@ -1076,12 +1085,13 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				items.push({
 					label: `${f.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(f.path) ? ICON_OPEN : ICON_CLOSED} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
 					description: f.stats.yaml.description || "",
-					detail: f.detail,
+					detail: f.mdFile.renderDetail(allFiles, currentOpenPaths, availableTags),
 					fullPath: f.path,
 					info: f.info,
 					isFile: true,
 					isCompleted: f.stats.completed,
-					childCount: f.childCount
+					childCount: f.childCount,
+					mdFile: f.mdFile
 				});
 			});
 
@@ -1146,12 +1156,12 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		activeItem = item;
 
 		if (item.isFile) {
-			const stats = getFileStats(item.fullPath);
-			const tagString = stats.tags.map(tagId => {
-				const tag = availableTags.find(t => t.id === tagId);
-				return tag ? (tag.yaml.icon || '🏷️') : tagId;
-			}).join(' ');
-			quickPick.prompt = `Tags: ${tagString || 'None'}`;
+			const mdFile = item.mdFile || new MdFile(item.fullPath);
+			if (item.childCount > 0) {
+				quickPick.prompt = `Tags: ${mdFile.renderTags(availableTags) || 'None'}`;
+			} else {
+				quickPick.prompt = item.description || "";
+			}
 		} else {
 			quickPick.prompt = '';
 		}
@@ -1310,7 +1320,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
-		const parentDetail = parentMdFile ? parentMdFile.renderGauge(allFiles, currentOpenPaths) : "";
+		const parentDetail = parentMdFile ? parentMdFile.renderDetail(allFiles, currentOpenPaths, availableTags) : "";
 		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		if (userInput && spec) {
@@ -1319,20 +1329,17 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
 			const mdFile = new MdFile(f);
-			return { path: f, info: mdFile.info, stats: mdFile.stats, detail: mdFile.renderGauge(allFiles, currentOpenPaths), mdFile };
+			return {
+				path: f,
+				info: mdFile.info,
+				stats: mdFile.stats,
+				detail: mdFile.renderDetail(allFiles, currentOpenPaths, availableTags),
+				childCount: mdFile.getChildren(allFiles).length,
+				mdFile
+			};
 		}) : [];
 
-		quickPick.onDidChangeActive(active => {
-			const item = active[0];
-			if (item && item.isFile) {
-				const mdFile = item.mdFile || new MdFile(item.fullPath);
-				quickPick.prompt = `Tags: ${mdFile.renderTags(availableTags) || 'None'}`;
-			} else {
-				quickPick.prompt = '';
-			}
-		});
-
-	const typeChildren = spec ? children.filter(c => c.info.prefix === spec.prefix) : [];
+		const typeChildren = spec ? children.filter(c => c.info.prefix === spec.prefix) : [];
 		const otherChildren = spec ? children.filter(c => c.info.prefix !== spec.prefix) : children;
 
 		if (typeChildren.length > 0) {
@@ -1343,11 +1350,16 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 				const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
-				const parentTitle = parentMdFile ? parentMdFile.title : (parentInfo.slug || parentInfo.idPath);
-				const description = `${c.detail}${c.detail ? ', ' : ''}${parentTitle}`;
-				const detail = c.stats.yaml.description || "";
-
-				items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info, mdFile: c.mdFile });
+				items.push({
+					label,
+					description: c.stats.yaml.description || "",
+					detail: c.detail,
+					fullPath: c.path,
+					isFile: true,
+					info: c.info,
+					mdFile: c.mdFile,
+					childCount: c.childCount
+				});
 			});
 		}
 
@@ -1363,11 +1375,16 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 				items.push({ label: `${cSpec.name}${cSpec.icon}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 				grouped[prefix].forEach(c => {
 					const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
-					const parentTitle = parentMdFile ? parentMdFile.title : (parentInfo.slug || parentInfo.idPath);
-					const description = `${c.detail}${c.detail ? ', ' : ''}${parentTitle}`;
-					const detail = c.stats.yaml.description || "";
-
-					items.push({ label, description, detail, fullPath: c.path, isFile: true, info: c.info, mdFile: c.mdFile });
+					items.push({
+						label,
+						description: c.stats.yaml.description || "",
+						detail: c.detail,
+						fullPath: c.path,
+						isFile: true,
+						info: c.info,
+						mdFile: c.mdFile,
+						childCount: c.childCount
+					});
 				});
 			});
 		}
@@ -1392,12 +1409,12 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	quickPick.onDidChangeActive(active => {
 		const item = active[0];
 		if (item && item.isFile) {
-			const stats = getFileStats(item.fullPath);
-			const tagString = stats.tags.map(tagId => {
-				const tag = availableTags.find(t => t.id === tagId);
-				return tag ? (tag.yaml.icon || '🏷️') : tagId;
-			}).join(' ');
-			quickPick.prompt = `Tags: ${tagString || 'None'}`;
+			const mdFile = item.mdFile || new MdFile(item.fullPath);
+			if ((item.childCount || 0) > 0) {
+				quickPick.prompt = `Tags: ${mdFile.renderTags(availableTags) || 'None'}`;
+			} else {
+				quickPick.prompt = item.description || "";
+			}
 		} else {
 			quickPick.prompt = '';
 		}
@@ -1579,7 +1596,8 @@ function toggleStatus(fp, status) {
 	let content = fs.readFileSync(fp, 'utf8');
 	const info = parseFile(path.basename(fp));
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-	content = status ? content.replace(/(updated: .*)/, `$1\ncompleted: ${now}`) : content.replace(/^completed: .*\r?\n?/m, '');
+	content = content.replace(/^completed: .*(\r?\n)?/gm, '');
+	content = status ? content.replace(/(updated: .*)/, `$1\ncompleted: ${now}`) : content;
 	fs.writeFileSync(fp, content, 'utf8');
 	vscode.window.showInformationMessage(`WTD: ${status ? 'Done' : 'Todo'} ${info.idPath}`);
 }
@@ -1980,11 +1998,22 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 		for (const item of fileItems) {
 			let content = fs.readFileSync(item.fullPath, 'utf8');
 			const stats = getFileStats(item.fullPath);
-			const mergedTags = [...new Set([...stats.tags, ...picks.map(p => p.tagId)])].join(', ');
+			const pickedTagIds = picks.map(p => p.tagId).filter(id => !!id);
+
+			let finalTags;
+			if (fileItems.length === 1) {
+				// For a single file, the selection matches what's on screen (Sync)
+				finalTags = pickedTagIds;
+			} else {
+				// For multiple files, we add the selection to existing (Add)
+				finalTags = [...new Set([...stats.tags, ...pickedTagIds])];
+			}
+
+			const mergedTags = finalTags.join(', ');
 			if (content.match(/^tags: .*/m)) {
 				content = content.replace(/^tags: .*/m, `tags: ${mergedTags}`);
 			} else {
-				content = content.replace(/^---/m, `---\\ntags: ${mergedTags}`);
+				content = content.replace(/^---/m, `---\ntags: ${mergedTags}`);
 			}
 			fs.writeFileSync(item.fullPath, content);
 		}
@@ -2174,7 +2203,7 @@ function activate(context) {
 				if (content.match(/^tags: .*/m)) {
 					content = content.replace(/^tags: .*/m, `tags: ${newTagList}`);
 				} else {
-					content = content.replace(/^---/m, `---\\ntags: ${newTagList}`);
+					content = content.replace(/^---/m, `---\ntags: ${newTagList}`);
 				}
 				fs.writeFileSync(item.fullPath, content);
 			}

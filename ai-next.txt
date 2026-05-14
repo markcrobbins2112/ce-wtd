@@ -518,14 +518,133 @@ there will be Inlines for these lists:
 Remove the current F1 mechanism and fill the Inlines above with reasonable help
 
 =================
-file item yaml completed is being added more than once
-file items without children have -
-details: {for every tag item has: {tag.ico|tag.name}{space}}
-file subitems should have the same appearance as file items
-when file item or file subitem is focused and has children-
-picker.prompt = {for every tag item has: {tag.ico|tag.name}{space}}
-else
-picker.prompt = item.description
+- [x] file item yaml completed is being added more than once
+- [x] file items or subitems without children have -
+- [x] details: {for every tag item has: {tag.ico|tag.name}{space}}
+- [x] file subitems should have the same appearance as file items
+- [x] when file item or file subitem is focused and has children-
+- [x] picker.prompt = {for every tag item has: {tag.ico|tag.name}{space}}
+- [x] else
+- [x] picker.prompt = item.description
+
+- [x] tags are not added with F12 select tags OK
+- [ ] tags are added twice
+
+
+Types List
+	const inline = customInline || new Inline([
+		{ label: "Files List Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		// ask [recent|eldest][1,3,5,8,13] | [largest|smallest][1,3,5,8,13] in picklist
+		{ label: "F2", description: "Open Types Files" },
+		{ label: "F3", description: "Actions Menu" },
+		// ask [all] | [recent|eldest][1,3,5,8,13] | [largest|smallest][1,3,5,8,13] in picklist
+		{ label: "F4", description: "Close Files" },
+		// ask [undetermined|none|highest|high|normal|low|lowest] multiselect
+		{ label: "F5", description: "Open Files by Priority" },
+		// ask target [undetermined|none|highest|high|normal|low|lowest] multiselect value:[undetermined|none|highest|high|normal|low|lowest] picker
+		{ label: "Ctrl+F5", description: "Set Priority of Items of Type" },  // single|multi
+		{ label: "F7", description: "Open Uncompleted Items of Type" },  // single|multi
+		// ask [all] | [recent|eldest][1,3,5,8,13] | [largest|smallest][1,3,5,8,13] in picklist
+		// multiselect
+		{ label: "Ctrl+F7", description: "Uncomplete Items of Type" },  // single|multi
+		{ label: "F8", description: "Open Completed File Items of Type" },  // single|multi
+		// ask [all] | [recent|eldest][1,3,5,8,13] | [largest|smallest][1,3,5,8,13] in picklist
+		// multiselect
+		{ label: "Ctrl+F8", description: "Complete Items of Type" },  // single|multi
+		{ label: "F9", description: "Toggle Multi-select" },
+		// ask [undetermined|none|lost|preview|work|review|test|final|blocked|dropped|duplicate|hold] multiselect
+		{ label: "F11", description: "Open Files by Status" },
+		// ask [tags in type folder] multiselect
+		{ label: "F12", description: "Open Files by Tags" },  // single|multi
+		{ label: "Enter", description: "Open Items of Type" }, // single|multi
+		{ label: "Insert", description: "Create Item of Type" } // single
+	]);
+
+		actions.push({ label: "Batch Actions", kind: vscode.QuickPickItemKind.Separator });
+		actions.push({ label: "Open ALL top-level", action: 'open' });
+		actions.push({ label: "Close ALL top-level", action: 'close' });
+		actions.push({ label: "Copy ALL top-level links", action: 'copyAll' });
+		actions.push({ label: "Inject ALL top-level links", action: 'injectAll' });
+		actions.push({ label: "List Open top-level", action: 'listOpenTop' });
+		actions.push({ label: "List All open", action: 'listOpenAll' });
+		actions.push({ label: "List Closed top-level", action: 'listClosedTop' });
+		actions.push({ label: "List All closed", action: 'listClosedAll' });
+		actions.push({ label: "List Done items", action: 'listDone' });
+		actions.push({ label: "List Todo items", action: 'listTodo' });
+		actions.push({ label: "List Undone items", action: 'listUndone' });
+		actions.push({ label: "Manage Tags", action: 'manageTags' });
+
+Make a class named ActionsMenu that behaves like
+Actions for Main Menu (F3)
+
+different ActionsMenus will have to exist for:
+- Types List
+- Items List
+- SubItems List
+- Tags List
+- Tags Items List
+
+# Types List ActionMenu
+- Open Files by Level - multi:[level list]
+- Open Tags by Level - multi:[level list]
+- Close Files by Level - multi:[level list]
+- Close Tags by Level - multi:[level list]
+- Copy Files Wikilinks by Level - multi:[level list]
+- Inject Files Wikilinks by Level - multi:[level list]
+- Complete Files by Level - multi:[level list]
+- Uncomplete Files by Level - multi:[level list]
+- List Opened Files by Level - multi:[level list]
+- List Done Files by Level - multi:[level list]
+- List Todo Files by Level - multi:[level list]
+
+# Items List ActionMenu
+- Open Selected Files
+- Open Selected Files by Level - multi:[level list]
+- Close Selected Files
+- Close Selected Files by Level  - multi:[level list]
+- Copy Selected Wikilinks
+- Inject Selected Wikilinks
+- Mark Selected as Done
+- Mark Selected as Todo
+- List Done Items of Type
+- List Todo Items of Type
+
+# SubItems List ActionMenu
+- Open Selected Files
+- Close Selected Files
+- Copy Selected Wikilinks
+- Inject Selected Wikilinks
+- Mark Selected as Done
+- Mark Selected as Todo
+- List Done Items of Type
+- List Todo Items of Type
+
+# Tags List ActionMenu
+- Open Selected Tags
+- Close Selected Tags
+
+# Tags Items List ActionMenu
+- Open Selected Files
+- Close Selected Files
+- Copy Selected Wikilinks
+- Inject Selected Wikilinks
+- Mark Selected as Done
+- Mark Selected as Todo
+- List Done Items of Type
+- List Todo Items of Type
+
+
+
+===========
+
+
+
+
+
+
+
+
 
 
 ❤️

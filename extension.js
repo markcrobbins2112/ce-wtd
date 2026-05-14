@@ -393,10 +393,36 @@ class MdFile {
 // PICKER UI
 // ==========================
 
+class Inline {
+	constructor(items) {
+		this.helpItems = items.map(i => ({ ...i, alwaysShow: true, isHelp: true }));
+		this.visible = false;
+	}
+
+	toggle(picker) {
+		this.visible = !this.visible;
+		if (picker.refresh) picker.refresh();
+	}
+
+	apply(items) {
+		if (!this.visible) return items;
+		return [...this.helpItems, { label: 'Help Quick Reference', kind: vscode.QuickPickItemKind.Separator, isHelp: true, alwaysShow: true }, ...items];
+	}
+}
+
 async function showTagsListMode(context) {
 	const noteDir = getNoteDir();
 	if (!noteDir) return;
 	setWtdContext(true);
+
+	const inline = new Inline([
+		{ label: "Tags List Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "Enter", description: "View Tag Results" },
+		{ label: "F2", description: "Open tag definition" },
+		{ label: "F4", description: "Close tag definition" },
+		{ label: "F12", description: "Return to Main Menu" }
+	]);
 
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
@@ -406,7 +432,7 @@ async function showTagsListMode(context) {
 	const refresh = () => {
 		const tags = getTags().sort((a, b) => b.usage.total - a.usage.total);
 		const openPaths = getOpenPaths();
-		const items = [];
+		let items = [];
 
 		tags.forEach(t => {
 			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
@@ -437,12 +463,14 @@ async function showTagsListMode(context) {
 			});
 		});
 
-		quickPick.items = items;
+		quickPick.items = inline.apply(items);
 		if (items.length > 0) {
-			const firstItem = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
-			quickPick.activeItems = [firstItem || items[0]];
+			const firstItem = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+			if (firstItem) quickPick.activeItems = [firstItem];
 		}
 	};
+
+	quickPick.showHelp = () => inline.toggle(quickPick);
 
 	quickPick.onAction = async (action) => {
 		const focused = quickPick.activeItems[0];
@@ -489,7 +517,16 @@ async function showTagItemsPicker(tag, context) {
 
 	const title = `${tag.yaml.icon || '🏷️'} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
 
-	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id);
+	const inline = new Inline([
+		{ label: "Tag Items Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "Enter", description: "Open / View Subitems" },
+		{ label: "F2/F4", description: "Open/Close selected" },
+		{ label: "F5/F11", description: "Set Priority/Status" },
+		{ label: "ctrl+backspace", description: "Go back to tags list" }
+	]);
+
+	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
 }
 
 async function showMainMenu(context, initialFocusSpec = null) {
@@ -497,6 +534,17 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	const files = getSpecFiles(noteDir);
 	const openPaths = getOpenPaths();
 	setWtdContext(true);
+
+	const inline = new Inline([
+		{ label: "Types List Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "F3", description: "Actions Menu" },
+		{ label: "F2", description: "Open category roots" },
+		{ label: "alt+F2", description: "List open categories" },
+		{ label: "F4", description: "Close category roots" },
+		{ label: "F8/F9", description: "List Done/Todo items" },
+		{ label: "F12", description: "Global Tag Manager" }
+	]);
 
 	let lastAction = null;
 	let lastItemLabel = null;
@@ -510,7 +558,7 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	quickPick.showActions = () => {
 		const selected = quickPick.activeItems[0];
 		const actions = [];
-		if (selected) {
+		if (selected && !selected.isHelp) {
 			const label = selected.isAll ? "🌐 ALL ITEMS" : selected.spec?.name;
 			actions.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
 			actions.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
@@ -518,7 +566,6 @@ async function showMainMenu(context, initialFocusSpec = null) {
 
 		actions.push({ label: "Batch Actions", kind: vscode.QuickPickItemKind.Separator });
 		actions.push({ label: "Open ALL top-level", action: 'open' });
-		// ... (omitting remaining lines for brevity in thought, but I will include them in tool call)
 		actions.push({ label: "Close ALL top-level", action: 'close' });
 		actions.push({ label: "Copy ALL top-level links", action: 'copyAll' });
 		actions.push({ label: "Inject ALL top-level links", action: 'injectAll' });
@@ -549,47 +596,12 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	};
 
 	// Help for Main Menu (F1)
-	quickPick.showHelp = () => {
-		const selected = quickPick.activeItems[0];
-		const items = [
-			{ label: "Types List Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "F1 Help", description: "This help menu" },
-			{ label: "F3 Actions", description: "Show Actions Menu" },
-			{ label: "F2 Open", description: "Open all top-level items of type", action: 'open' },
-			{ label: "alt+F2 List Open", description: "List all top-level open items", action: 'listOpenTop' },
-			{ label: "alt+shift+F2 List All Open", description: "List ALL items that are open", action: 'listOpenAll' },
-			{ label: "F4 Close", description: "Close all top-level items of type", action: 'close' },
-			{ label: "alt+F4 List Closed", description: "List all top-level closed items", action: 'listClosedTop' },
-			{ label: "alt+shift+F4 List All Closed", description: "List ALL items that are closed", action: 'listClosedAll' },
-			{ label: "ctrl+backspace Go Back", description: "Return to previous list", action: 'back' },
-			{ label: "ctrl+c Copy All", description: "Copy wiki-links to all top-level items", action: 'copyAll' },
-			{ label: "ctrl+v Inject All", description: "Inject wiki-links to all top-level items", action: 'injectAll' },
-			{ label: "F8 List Done", description: "List all items in type dir that are Done", action: 'listDone' },
-			{ label: "F12 Tags", description: "Manage tags globally", action: 'manageTags' },
-			{ label: "F9 List Todo", description: "List all items in type dir that are Todo", action: 'listTodo' },
-			{ label: "F7 List Undone", description: "List all items in type dir that are Todo (Undone)", action: 'listUndone' }
-		];
-		if (selected) {
-			items.push({ label: "Selected Category", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
-		}
-		const formerActive = quickPick.activeItems;
-		const formerSelected = quickPick.selectedItems;
-		const p = activePicker;
-		updateActivePicker(null);
-		vscode.window.showQuickPick(items, { placeHolder: "WTD: Category Picker Help" }).then(pick => {
-			updateActivePicker(p);
-			reFocus(quickPick, refresh);
-			if (formerActive.length) quickPick.activeItems = formerActive;
-			if (formerSelected.length) quickPick.selectedItems = formerSelected;
-			if (pick && pick.action) performBatchAction(pick.action, selected);
-		});
-	};
+	quickPick.showHelp = () => inline.toggle(quickPick);
 
 	const refresh = () => {
 		const allFiles = getSpecFiles(noteDir);
 		const currentOpen = getOpenPaths();
-		const formerActive = quickPick.activeItems;
+		let formerActive = quickPick.activeItems[0];
 		const tags = getTags();
 
 		// One pass for stats
@@ -662,9 +674,9 @@ async function showMainMenu(context, initialFocusSpec = null) {
 			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc, spec: s });
 		});
 
-		quickPick.items = items;
+		quickPick.items = inline.apply(items);
 		if (initialFocusSpec) {
-			const focusItem = items.find(i => {
+			const focusItem = quickPick.items.find(i => {
 				if (initialFocusSpec.isAll) return i.isAll;
 				return i.spec && i.spec.prefix === (initialFocusSpec.prefix || initialFocusSpec.spec?.prefix);
 			});
@@ -672,10 +684,20 @@ async function showMainMenu(context, initialFocusSpec = null) {
 				quickPick.activeItems = [focusItem];
 				initialFocusSpec = null;
 			}
-		} else if (formerActive.length) {
-			quickPick.activeItems = formerActive;
+		} else if (formerActive) {
+			const stillThere = quickPick.items.find(i => {
+				if (i.isTags && formerActive.isTags) return true;
+				if (i.isAll && formerActive.isAll) return true;
+				if (i.spec && formerActive.spec && i.spec.prefix === formerActive.spec.prefix) return true;
+				return false;
+			});
+			if (stillThere) quickPick.activeItems = [stillThere];
+		} else {
+			const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+			if (firstReal) quickPick.activeItems = [firstReal];
 		}
 	};
+
 
 	const performBatchAction = async (action, item) => {
 		if (!item || (!item.spec && !item.isAll)) return;
@@ -793,11 +815,22 @@ async function showMainMenu(context, initialFocusSpec = null) {
 	quickPick.show();
 }
 
-async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null, activeTagId = null) {
+async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null, activeTagId = null, customInline = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) { return; }
 	const availableTags = getTags();
 	setWtdContext(true);
+
+	const inline = customInline || new Inline([
+		{ label: "Files List Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "F3", description: "Actions Menu" },
+		{ label: "Enter", description: "Open / View Subitems" },
+		{ label: "Insert", description: "Create Subitem" },
+		{ label: "F2/F4", description: "Open/Close selected" },
+		{ label: "F5/F11", description: "Set Priority/Status" },
+		{ label: "F9/F10", description: "Retitle / Toggle Multi-select" }
+	]);
 
 	let multiSelect = false;
 	let activeItem = null;
@@ -856,45 +889,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	};
 
 	// Help for Files Menu (F1)
-	quickPick.showHelp = () => {
-		const selected = quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems;
-		const fileItems = selected.filter(i => i.isFile);
-		const items = [
-			{ label: "Files List Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "F1 Help", description: "This help menu" },
-			{ label: "F3 Actions", description: "Show Actions Menu" },
-			{ label: "Enter Open/Toggle", description: "Open/Toggle status of item" },
-			{ label: "Insert Create Sub", description: "New Sub-Item of selected", action: 'newSubitemQuery' },
-			{ label: "F2 Open", description: "Open selected items", action: 'open' },
-			{ label: "F4 Close", description: "Close selected items", action: 'close' },
-			{ label: "F5 Set Priority", description: "Set priority of selected items", action: 'setPriority' },
-			{ label: "F11 Set Status", description: "Set status of selected items", action: 'setStatus' },
-			{ label: "ctrl+c Copy Links", description: "Copy wiki-links of all selected items", action: 'copyAll' },
-			{ label: "ctrl+v Inject Links", description: "Inject wiki-links of all selected items", action: 'injectAll' },
-			{ label: "F8 List Done", description: "List all items of type that are Done", action: 'listDone' },
-			{ label: "ctrl+F8 Mark Done", description: "Mark all selected items as Done", action: 'markDone' },
-			{ label: "F7 List Todo", description: "List all items of type that are Todo", action: 'listTodo' },
-			{ label: "ctrl+F7 Mark Todo", description: "Mark all selected items as Todo", action: 'markTodo' },
-			{ label: "F9 Retitle/Multi", description: "Retitle selected items / Toggle Multi-select", action: 'retitleSelected' },
-			{ label: "F12 Tags", description: "Manage tags on items / Global tags", action: 'manageTags' },
-			{ label: "ctrl+backspace Go Back", description: "Return to previous list", action: 'back' }
-		];
-		if (fileItems.length > 0) {
-			items.push({ label: "Selection", kind: vscode.QuickPickItemKind.Separator });
-			fileItems.forEach(i => items.push({ label: i.label, description: i.description, detail: i.detail, alwaysShow: true }));
-		}
-		const formerActive = quickPick.activeItems;
-		const formerSelected = quickPick.selectedItems;
-		const p = activePicker;
-		updateActivePicker(null);
-		vscode.window.showQuickPick(items, { placeHolder: "WTD: File Picker Help" }).then(pick => {
-			updateActivePicker(p);
-			reFocus(quickPick, refresh);
-			if (formerActive.length) quickPick.activeItems = formerActive;
-			if (formerSelected.length) quickPick.selectedItems = formerSelected;
-			if (pick && pick.action) performBatchAction(pick.action, fileItems);
-		});
-	};
+	quickPick.showHelp = () => inline.toggle(quickPick);
 
 	const performBatchAction = async (action, overrideItems = null) => {
 		const selected = overrideItems || (quickPick.canSelectMany ? quickPick.selectedItems : quickPick.activeItems);
@@ -1091,14 +1086,14 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			});
 
 			quickPick.canSelectMany = multiSelect;
-			quickPick.items = items;
+			quickPick.items = inline.apply(items);
 
 			if (formerSelectedPaths.size > 0) {
-				quickPick.selectedItems = items.filter(i => i.isFile && formerSelectedPaths.has(i.fullPath));
+				quickPick.selectedItems = quickPick.items.filter(i => i.isFile && formerSelectedPaths.has(i.fullPath));
 			}
 
 			if (initialFocusInfo) {
-				const focusItem = items.find(i => i.isFile && i.info.fullName === initialFocusInfo.fullName);
+				const focusItem = quickPick.items.find(i => i.isFile && i.info.fullName === initialFocusInfo.fullName);
 				if (focusItem) {
 					quickPick.activeItems = [focusItem];
 					initialFocusInfo = null; // Clear after use
@@ -1107,7 +1102,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			}
 
 			if (currentActive) {
-				const stillThere = items.find(i => {
+				const stillThere = quickPick.items.find(i => {
 					if (i.isFile && currentActive.isFile) return i.fullPath === currentActive.fullPath;
 					if (i.isNewAction && currentActive.isNewAction) return i.val === currentActive.val;
 					return false;
@@ -1117,24 +1112,25 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					quickPick.activeItems = [stillThere];
 					activeItem = stillThere;
 					setTimeout(() => { isPreservingFocus = false; }, 10);
-				} else if (focusFirst && items.length > 0) {
+				} else if (focusFirst && quickPick.items.length > 0) {
 					isPreservingFocus = true;
-					const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
-					quickPick.activeItems = [firstReal || items[0]];
-					activeItem = firstReal || items[0];
+					const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+					quickPick.activeItems = [firstReal || quickPick.items[0]];
+					activeItem = firstReal || quickPick.items[0];
 					setTimeout(() => { isPreservingFocus = false; }, 10);
 				}
-			} else if (focusFirst && items.length > 0) {
+			} else if (focusFirst && quickPick.items.length > 0) {
 				isPreservingFocus = true;
-				const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
-				quickPick.activeItems = [firstReal || items[0]];
-				activeItem = firstReal || items[0];
+				const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+				quickPick.activeItems = [firstReal || quickPick.items[0]];
+				activeItem = firstReal || quickPick.items[0];
 				setTimeout(() => { isPreservingFocus = false; }, 10);
 			}
 		} finally {
 			isRefreshing = false;
 		}
 	};
+
 	quickPick.refresh = refresh;
 
 
@@ -1220,28 +1216,41 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 	const noteDir = getNoteDir();
 	const allFiles = getSpecFiles(noteDir);
 
+	const inline = new Inline([
+		{ label: "Subitem Type Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "Enter", description: "Select Type for New Subitem" },
+		{ label: "ctrl+backspace", description: "Go back to parent file list" }
+	]);
+
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
 	quickPick.ignoreFocusOut = true;
 	quickPick.placeholder = `WTD: Choose Subitem Type for "${parentInfo.slug || parentInfo.idPath}"`;
 	quickPick.value = initialQuery;
 
-	const items = [];
-	items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
-	const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
-	const parentMdFile = parentPath ? new MdFile(parentPath) : null;
-	items.push({
-		label: ICON_CURSOR + CLEAR_SPACER,
-		description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
-		detail: parentMdFile ? parentMdFile.renderGauge(allFiles, openPaths) : "",
-		isParent: true,
-		alwaysShow: true
-	});
+	const refresh = () => {
+		const items = [];
+		items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
+		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
+		items.push({
+			label: ICON_CURSOR + CLEAR_SPACER,
+			description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
+			detail: parentMdFile ? parentMdFile.renderGauge(allFiles, openPaths) : "",
+			isParent: true,
+			alwaysShow: true
+		});
 
-	SPECS.forEach(s => {
-		items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
-	});
-	quickPick.items = items;
+		SPECS.forEach(s => {
+			items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
+		});
+		quickPick.items = inline.apply(items);
+	};
+
+	quickPick.showHelp = () => inline.toggle(quickPick);
+	quickPick.refresh = refresh;
+	refresh();
 
 	quickPick.goBack = () => {
 		quickPick.hide();
@@ -1277,6 +1286,17 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	const availableTags = getTags();
 	let lastAction = null;
 	let lastItemPath = null;
+
+	const inline = new Inline([
+		{ label: "Subitems Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "Enter", description: "Go deeper / Open" },
+		{ label: "Insert", description: "Create new subitem here" },
+		{ label: "F2/F4", description: "Open/Close subitem" },
+		{ label: "F5/F11", description: "Set Priority/Status" },
+		{ label: "Backspace", description: "Go back to parent" }
+	]);
+
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.placeholder = spec ? `Enter Subitem Name of Type ${spec.name}` : `Subitems of "${parentInfo.slug}"`;
 	updateActivePicker(quickPick);
@@ -1319,7 +1339,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			typeChildren.forEach(c => {
 				const itemStatIcon = STATUSES.find(s => c.stats.status && c.stats.status.includes(s.icon))?.icon || '⬜';
 				const itemPrioIcon = PRIORITIES.find(p => c.stats.priority && c.stats.priority.includes(p.icon))?.icon || '🤍';
-				const currentSep = `${spec.name}${spec.icon} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}`;
+				const currentSep = `${spec ? spec.name : c.info.spec.name}${spec ? spec.icon : c.info.spec.icon} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}`;
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 				const label = `${c.stats.completed ? ICON_DONE : ICON_TODO}${currentOpenPaths.has(c.path) ? ICON_OPEN : ICON_CLOSED} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
@@ -1352,14 +1372,14 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 			});
 		}
 
-		quickPick.items = items;
-		if (!formerActive && items.length > 0) {
-			const firstReal = items.find(i => i.kind !== vscode.QuickPickItemKind.Separator);
-			formerActive = firstReal || items[0];
+		quickPick.items = inline.apply(items);
+		if (!formerActive && quickPick.items.length > 0) {
+			const firstReal = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+			formerActive = firstReal || quickPick.items[0];
 		}
 
 		if (formerActive) {
-			const stillThere = items.find(i => {
+			const stillThere = quickPick.items.find(i => {
 				if (i.isFile && formerActive.isFile) return i.fullPath === formerActive.fullPath;
 				if (i.isParent && formerActive.isParent) return true;
 				return false;
@@ -1507,40 +1527,8 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths) {
 	};
 
 	// Help for Files Menu (F1)
-	quickPick.showHelp = () => {
-		const selected = quickPick.activeItems[0];
-		const items = [
-			{ label: "Subitem Commands", kind: vscode.QuickPickItemKind.Separator },
-			{ label: "F1 Help", description: "This help menu" },
-			{ label: "F3 Actions", description: "Show Actions Menu" },
-			{ label: "Enter Open", description: "Open selected item" },
-			{ label: "Enter Create", description: "Create subitem from query", action: 'newSubitemQuery' },
-			{ label: "Insert Create", description: "New Sub-Item of selected from query text", action: 'newSubitemQuery' },
-			{ label: "F2 Open", description: "Open selected items", action: 'open' },
-			{ label: "F4 Close", description: "Close selected items", action: 'close' },
-			{ label: "F5 Set Priority", description: "Set priority of selected subitem", action: 'setPriority' },
-			{ label: "F11 Set Status", description: "Set status of selected subitem", action: 'setStatus' },
-			{ label: "F12 Tags", description: "Manage tags on items / Global tags", action: 'manageTags' },
-			{ label: "ctrl+c Copy Links", description: "Copy wiki-links", action: 'copyAll' },
-			{ label: "ctrl+v Inject Links", description: "Inject wiki-links", action: 'injectAll' },
-			{ label: "ctrl+backspace Go Back", description: "Return to previous list", action: 'back' }
-		];
-		if (selected) {
-			items.push({ label: "Selection", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: selected.label, description: selected.description, detail: selected.detail, alwaysShow: true });
-		}
-		const formerActive = quickPick.activeItems;
-		const formerSelected = quickPick.selectedItems;
-		const p = activePicker;
-		updateActivePicker(null);
-		vscode.window.showQuickPick(items, { placeHolder: "WTD: Subitem Picker Help" }).then(pick => {
-			updateActivePicker(p);
-			reFocus(quickPick, refresh);
-			if (formerActive.length) quickPick.activeItems = formerActive;
-			if (formerSelected.length) quickPick.selectedItems = formerSelected;
-			if (pick && pick.action) performBatchAction(pick.action);
-		});
-	};
+	quickPick.showHelp = () => inline.toggle(quickPick);
+
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
@@ -1712,12 +1700,22 @@ function getTags() {
 async function showTagManager(refreshParent, parentPicker) {
 	const tags = getTags();
 	const openPaths = getOpenPaths();
+
+	const inline = new Inline([
+		{ label: "Tag Manager Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "Enter", description: "Create Tag / Select Tag" },
+		{ label: "F2", description: "Open tag definition" },
+		{ label: "F4", description: "Close tag definition" },
+		{ label: "F12", description: "Go back" }
+	]);
+
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.placeholder = "WTD: Manage Tags";
 
 	const updateItems = () => {
 		const items = [];
-		items.push({ label: "$(plus) Create New Tag", action: 'create' });
+		items.push({ label: "$(plus) Create New Tag", action: 'create', alwaysShow: true });
 
 		const groupedTags = {};
 		tags.forEach(t => {
@@ -1745,16 +1743,19 @@ async function showTagManager(refreshParent, parentPicker) {
 					description: t.yaml.description || "",
 					detail: `Usage: ${t.usage.total} ${usageIcons}`,
 					tagId: t.id,
-					tag: t
+					tag: t,
+					isFile: true,
+					fullPath: tagPath
 				});
 			});
 		});
-		quickPick.items = items;
+		quickPick.items = inline.apply(items);
 	};
 
 	updateItems();
 
 	updateActivePicker(quickPick);
+	quickPick.showHelp = () => inline.toggle(quickPick);
 
 	quickPick.onAction = async (action) => {
 		const focused = quickPick.activeItems[0];
@@ -1829,8 +1830,19 @@ async function showTagManager(refreshParent, parentPicker) {
 }
 
 async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
+	const noteDir = getNoteDir();
 	const tags = getTags();
 	const openPaths = getOpenPaths();
+	setWtdContext(true);
+
+	const inline = new Inline([
+		{ label: "Apply Tags Help", kind: vscode.QuickPickItemKind.Separator },
+		{ label: "F1", description: "Toggle this help" },
+		{ label: "Enter", description: "Apply selected tags / Create new" },
+		{ label: "Space", description: "Toggle tag selection" },
+		{ label: "F2/F4", description: "Open/Close tag definition" }
+	]);
+
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.canSelectMany = true;
 
@@ -1845,7 +1857,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 
 	const groups = {};
 	sortedTags.forEach(t => {
-		const tTypes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : ['All'];
+		const tTypes = t.yaml.types ? t.yaml.types.split('').filter(p => { return p.trim(); }) : ['All'];
 		tTypes.forEach(type => {
 			if (!groups[type]) groups[type] = [];
 			groups[type].push(t);
@@ -1868,7 +1880,9 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 				label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
 				description: t.yaml.description || "",
 				detail: `Usage: ${t.usage.total} ${usageIcons}`,
-				tagId: t.id
+				tagId: t.id,
+				isFile: true,
+				fullPath: tagPath
 			};
 		};
 
@@ -1880,7 +1894,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			});
 		}
 
-		Object.entries(groups).sort(([a], [b]) => a === 'All' ? 1 : b === 'All' ? -1 : a.localeCompare(b)).forEach(([type, tList]) => {
+		Object.entries(groups).sort(([a], [b]) => { return a === 'All' ? 1 : b === 'All' ? -1 : a.localeCompare(b); }).forEach(([type, tList]) => {
 			const spec = SPECS.find(s => s.prefix === type);
 			const label = spec ? `${spec.icon}${type}` : type;
 			menuItems.push({ label: label, kind: vscode.QuickPickItemKind.Separator });
@@ -1891,13 +1905,15 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			});
 		});
 
-		quickPick.items = menuItems;
-		quickPick.selectedItems = menuItems.filter(i => i.tagId && currentTagSet.has(i.tagId));
+		quickPick.items = inline.apply(menuItems);
+		quickPick.selectedItems = quickPick.items.filter(i => i.tagId && currentTagSet.has(i.tagId));
 	};
 
 	updateItems();
 
 	updateActivePicker(quickPick);
+	quickPick.showHelp = () => inline.toggle(quickPick);
+	quickPick.refresh = updateItems;
 
 	quickPick.onAction = async (action) => {
 		const focused = quickPick.activeItems[0];

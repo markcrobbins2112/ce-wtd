@@ -503,8 +503,29 @@ seperator: G:{global tag use count}{for each tag.type if count for type {tag.typ
 want more bindings to be
 alt+f10 {A-Z} - open menu of that type
 
+=========
+the F1 key should add F1 items to the top of the existing view.
+create a class Inline that does that - takes an array of items and
+displays it in the existing picker, F1 will be a toggle to display or hide the items
+there will be Inlines for these lists:
+- Types list
+- File items list
+- Tags list
+- Subitems list
+- Tags apply to item list
+- Tags items list
 
+Remove the current F1 mechanism and fill the Inlines above with reasonable help
 
+=================
+file item yaml completed is being added more than once
+file items without children have -
+details: {for every tag item has: {tag.ico|tag.name}{space}}
+file subitems should have the same appearance as file items
+when file item or file subitem is focused and has children-
+picker.prompt = {for every tag item has: {tag.ico|tag.name}{space}}
+else
+picker.prompt = item.description
 
 
 ❤️

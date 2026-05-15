@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState){
+function itemsChildGauge(mdFile, allFiles, appState) {
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -868,8 +868,9 @@ class ActionsMenu {
 			if (this.menuType === 'SubItems') items.push({ label: "🔻 New Subitem under this", action: 'newSubitemQuery' });
 		} else if (this.menuType === 'Tags') {
 			items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🔵 Open Selected Tags", action: 'open' });
-			items.push({ label: "⚫ Close Selected Tags", action: 'close' });
+			items.push({ label: "🔵 Open Selected Tags", action: 'open', targetType: 'tags' });
+			items.push({ label: "⚫ Close Selected Tags", action: 'close', targetType: 'tags' });
+			items.push({ label: "🗑️ Delete Selected Tags", action: 'deleteTags', targetType: 'tags' });
 
 			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
@@ -1229,6 +1230,23 @@ class ActionsMenu {
 				for (const f of targets) await toggleStatus(f, false);
 				vscode.window.showInformationMessage(`WTD: Uncompleted ${targets.length} items`);
 				break;
+			case 'deleteTags':
+				const tagNames = targets.map(f => path.basename(f, '.md'));
+				const confirm = await vscode.window.showWarningMessage(`WTD: Are you sure you want to delete ${targets.length} tags: ${tagNames.join(', ')}?`, { modal: true }, "Delete");
+				if (confirm === "Delete") {
+					for (const f of targets) {
+						const stats = getFileStats(f);
+						if (fs.existsSync(f)) fs.unlinkSync(f);
+						if (stats.zdot) {
+							const zdotDir = resolveZdotDir();
+							const zdotiPath = getZdotiPath(stats.zdot, zdotDir);
+							if (fs.existsSync(zdotiPath)) fs.unlinkSync(zdotiPath);
+						}
+					}
+					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags.`);
+					needsRefreshDelay = true;
+				}
+				break;
 			case 'listOpen':
 				const openPaths = getOpenPaths();
 				const opened = targets.filter(f => openPaths.has(f));
@@ -1375,21 +1393,14 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		const query = quickPick.value.trim();
 		let actionItems = [];
-		actionItems.push({ label: 'Actions', kind: vscode.QuickPickItemKind.Separator });
 		if (query !== '') {
+			actionItems.push({ label: 'Actions', kind: vscode.QuickPickItemKind.Separator });
 			actionItems.push({
 				label: `$(plus) "${query}"`,
 				description: "as New Tag",
 				isCreateAction: true,
 				alwaysShow: true,
 				val: query
-			});
-		} else {
-			actionItems.push({
-				label: `$(plus) Create New Tag`,
-				isCreateAction: true,
-				alwaysShow: true,
-				val: ''
 			});
 		}
 
@@ -1399,17 +1410,21 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		tags.forEach((t, idx) => {
 			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
-			const isOpen = openPaths.has(tagPath);
 
 			if (idx === 0) {
 				items.push({ label: 'Tags', kind: vscode.QuickPickItemKind.Separator });
 			}
 
+			const typeStats = SPECS.map(s => {
+				const count = t.usage.byType[s.prefix] || 0;
+				return count > 0 ? `${s.icon}${count}` : '';
+			}).filter(x => x).join('');
+
 			const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 			items.push({
 				label,
-				description: t.yaml.description || "",
-				detail: t.stats.detail || (t.yaml.description ? DETAIL_SPACER + t.yaml.description : ""),
+				description: "",
+				detail: `🌐${t.usage.total}${typeStats}`,
 				tagId: t.id,
 				tag: t,
 				fullPath: tagPath,
@@ -3229,8 +3244,8 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		const items = [];
 		const query = quickPick.value.trim();
 
-		items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
 		if (query !== '') {
+			items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
 			items.push({
 				label: `$(plus) "${query}"`,
 				description: "as New Tag",
@@ -3238,8 +3253,6 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 				alwaysShow: true,
 				val: query
 			});
-		} else {
-			items.push({ label: "$(plus) Create New Tag", isCreateAction: true, val: "", alwaysShow: true });
 		}
 
 		const groupedTags = {};
@@ -3250,9 +3263,9 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 			const sepParts = typePrefixes.map(p => {
 				const count = t.usage.byType[p] || 0;
 				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${p}${spec.icon}${count}` : `${p}${count}`;
+				return spec ? `${spec.icon}${count}` : `${p}${count}`;
 			});
-			const sep = sepParts.length > 0 ? sepParts.join(' ') : "All";
+			const sep = sepParts.length > 0 ? sepParts.join('') : "All";
 			if (!groupedTags[sep]) groupedTags[sep] = [];
 			groupedTags[sep].push(t);
 		});
@@ -3267,18 +3280,16 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
 			groupedTags[sep].forEach(t => {
 				const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
-				const isOpen = openPaths.has(tagPath);
-				const usageIcons = (t.yaml.types || '').split('').map(p => {
-					const count = t.usage.byType[p] || 0;
-					const spec = SPECS.find(s => s.prefix === p);
-					return spec && count > 0 ? `${p}${spec.icon}${count}` : '';
-				}).filter(x => x).join(' ');
+				const typeStats = SPECS.map(s => {
+					const count = t.usage.byType[s.prefix] || 0;
+					return count > 0 ? `${s.icon}${count}` : '';
+				}).filter(x => x).join('');
 
 				const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 				items.push({
 					label: label,
-					description: t.yaml.description || "",
-					detail: t.stats.detail || "",
+					description: "",
+					detail: `🌐${t.usage.total}${typeStats}`,
 					tagId: t.id,
 					tag: t,
 					isFile: true,
@@ -3395,8 +3406,8 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		const currentOpen = getOpenPaths();
 
 		const query = quickPick.value.trim();
-		menuItems.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		if (query !== '') {
+			menuItems.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 			menuItems.push({
 				label: `$(plus) "${query}"`,
 				description: "as New Tag",
@@ -3404,24 +3415,21 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 				alwaysShow: true,
 				val: query
 			});
-		} else {
-			menuItems.push({
-				label: "$(plus) Create New Tag",
-				isCreateAction: true,
-				val: "",
-				alwaysShow: true
-			});
 		}
 
 		const getTagItem = (t) => {
-			const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
 			const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
 			const sepParts = typePrefixes.map(p => {
 				const count = t.usage.byType[p] || 0;
 				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${p}${spec.icon}${count}` : `${p}${count}`;
+				return spec ? `${spec.icon}${count}` : `${p}${count}`;
 			});
-			const sepLabel = sepParts.length > 0 ? sepParts.join(' ') : "All";
+			const sepLabel = sepParts.length > 0 ? sepParts.join('') : "All";
+
+			const typeStats = SPECS.map(s => {
+				const count = t.usage.byType[s.prefix] || 0;
+				return count > 0 ? `${s.icon}${count}` : '';
+			}).filter(x => x).join('');
 
 			const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
@@ -3429,11 +3437,11 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 				{ label: sepLabel, kind: vscode.QuickPickItemKind.Separator },
 				{
 					label: label,
-					description: t.yaml.description || "",
-					detail: t.stats.detail || "",
+					description: "",
+					detail: `🌐${t.usage.total}${typeStats}`,
 					tagId: t.id,
 					isFile: true,
-					fullPath: tagPath
+					fullPath: path.join(getNoteDir(), '_tags', `${t.id}.md`)
 				}
 			];
 		};
@@ -3688,21 +3696,26 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	const addedTagIds = new Set();
 
 	const getTagPickItem = (t) => {
-		const usageIcons = (t.yaml.types || '').split('').map(p => {
-			const count = t.usage.byType[p] || 0;
-			const spec = SPECS.find(s => s.prefix === p);
-			return spec && count > 0 ? `${p}${spec.icon}${count}` : '';
-		}).filter(x => x).join(' ');
+		const typeStats = SPECS.map(s => {
+			const count = t.usage.byType[s.prefix] || 0;
+			return count > 0 ? `${s.icon}${count}` : '';
+		}).filter(x => x).join('');
 
 		const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
-		const sepLabel = usageIcons || `🏷️${t.usage.total}`;
+		const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
+		const sepParts = typePrefixes.map(p => {
+			const count = t.usage.byType[p] || 0;
+			const spec = SPECS.find(s => s.prefix === p);
+			return spec ? `${spec.icon}${count}` : `${p}${count}`;
+		});
+		const sepLabel = sepParts.length > 0 ? sepParts.join('') : "All";
 
 		return [
 			{ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator },
 			{
 				label: label,
-				description: t.yaml.description || "",
-				detail: t.stats.detail || (DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`),
+				description: "",
+				detail: `🌐${t.usage.total}${typeStats}`,
 				tagId: t.id
 			}
 		];
@@ -3889,27 +3902,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -3964,14 +3977,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4034,7 +4047,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) {}
+					} catch (e) { }
 				}
 			});
 

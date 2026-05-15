@@ -947,10 +947,11 @@ tag format:
 after actionmenu tags open close, there needs to be a refresh
 
 tags need to work the same as files:
-F2, F4
-shift+F2, shift+F4
-alt+shift+F2, alt+shift+F4
-open icons work the same too
+- [ ] FAIL: F2, F4
+	- No items match the criteria
+- [ ] FAIL: shift+F2, shift+F4
+- [ ] FAIL: alt+shift+F2, alt+shift+F4
+- [ ] FAIL: open icons work the same too
 
 when tags are deleted they are removed from all files that have them
 tags can be tagged with f12

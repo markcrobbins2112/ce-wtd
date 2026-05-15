@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState){
+function itemsChildGauge(mdFile, allFiles, appState) {
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -1071,7 +1071,12 @@ class ActionsMenu {
 			} else {
 				targets = fileItems.filter(i => {
 					const info = parseFile(path.basename(i.fullPath));
-					if (!info) return false;
+					// Allow tag files if menuType is Tags or if it's in the _tags folder
+					if (!info) {
+						if (this.menuType === 'Tags') return true;
+						if (i.fullPath.includes(path.sep + '_tags' + path.sep)) return true;
+						return false;
+					}
 					if (levels.length > 0 && !levels.includes(-1)) {
 						if (!levels.includes(info.hierarchy.length)) return false;
 					}
@@ -1127,6 +1132,7 @@ class ActionsMenu {
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags' && action === 'open') return true;
 				break;
 			case 'openAlt':
 				for (const f of targets) {
@@ -1134,6 +1140,7 @@ class ActionsMenu {
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags') return true;
 				break;
 			case 'preview':
 				try {
@@ -1144,6 +1151,7 @@ class ActionsMenu {
 					console.error("WTD: Preview failed", e);
 				}
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags') return true;
 				break;
 			case 'openMarkdownEditor':
 				try {
@@ -1154,6 +1162,7 @@ class ActionsMenu {
 					console.error("WTD: Markdown Editor failed", e);
 				}
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags') return true;
 				break;
 			case 'closeMarkdownEditor':
 				const mPathsToClose = new Set(targets);
@@ -1171,6 +1180,7 @@ class ActionsMenu {
 				});
 				await Promise.all(cmPromises);
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags') return true;
 				break;
 			case 'closePreview':
 				const pPathsToClose = new Set(targets);
@@ -1188,6 +1198,7 @@ class ActionsMenu {
 				});
 				await Promise.all(cpPromises);
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags') return true;
 				break;
 			case 'close':
 			case 'listClosedTop':
@@ -1204,6 +1215,7 @@ class ActionsMenu {
 				await Promise.all(promises);
 				vscode.window.setStatusBarMessage(`WTD: Closed ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
+				if (this.menuType === 'Tags') return true;
 				break;
 			case 'copyLink':
 				const links = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
@@ -1230,7 +1242,9 @@ class ActionsMenu {
 				const tagNames = targets.map(f => path.basename(f, '.md'));
 				const confirm = await vscode.window.showWarningMessage(`WTD: Are you sure you want to delete ${targets.length} tags: ${tagNames.join(', ')}?`, { modal: true }, "Delete");
 				if (confirm === "Delete") {
+					const allFiles = getAllMdFiles(noteDir);
 					for (const f of targets) {
+						const tagName = path.basename(f, '.md');
 						const stats = getFileStats(f);
 						if (fs.existsSync(f)) fs.unlinkSync(f);
 						if (stats.zdot) {
@@ -1238,8 +1252,23 @@ class ActionsMenu {
 							const zdotiPath = getZdotiPath(stats.zdot, zdotDir);
 							if (fs.existsSync(zdotiPath)) fs.unlinkSync(zdotiPath);
 						}
+						// Remove tag from all files
+						for (const targetFile of allFiles) {
+							try {
+								let content = fs.readFileSync(targetFile, 'utf8');
+								if (content.includes(`tags: `)) {
+									const tagLineRegex = /^tags: (.*)/m;
+									const match = content.match(tagLineRegex);
+									if (match) {
+										let tags = match[1].split(',').map(t => t.trim()).filter(t => t && t !== tagName);
+										content = content.replace(tagLineRegex, `tags: ${tags.join(', ')}`);
+										fs.writeFileSync(targetFile, content, 'utf8');
+									}
+								}
+							} catch (e) { }
+						}
 					}
-					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags.`);
+					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags and removed them from all files.`);
 					needsRefreshDelay = true;
 				}
 				break;
@@ -1366,10 +1395,11 @@ async function showTagsListMode(context, selectedTagId = null) {
 		{ label: "F1", description: "Toggle this help" },
 		{ label: "F3", description: "Actions Menu" },
 		{ label: "Enter", description: "View Tag Results" },
-		{ label: "F2", description: "Open tag definition" },
-		{ label: "F4", description: "Close tag definition" },
-		{ label: "F9", description: "Toggle Multi-select" },
-		{ label: "F12", description: "Return to Main Menu" }
+		{ label: "F2 / Sh+F2 / AS+F2", description: "Open / Preview / MdEditor" },
+		{ label: "F4 / Sh+F4 / AS+F4", description: "Close / ClosePrv / CloseEditor" },
+		{ label: "F5 / F11", description: "Set Priority / Status" },
+		{ label: "C+F8 / C+F7", description: "Mark Done / Todo" },
+		{ label: "F9 / F12", description: "Toggle Multi-select / Return" }
 	]);
 
 	let multiSelect = false;
@@ -1435,7 +1465,9 @@ async function showTagsListMode(context, selectedTagId = null) {
 				}).filter(x => x).join('');
 
 				const openIcon = getFileOpenIcon(tagPath, appState);
-				const label = `${ICON_NA}${openIcon}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+				const stats = getFileStats(tagPath);
+				const completedIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+				const label = `${completedIcon}${openIcon}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 				items.push({
 					label,
 					description: "",
@@ -3237,6 +3269,8 @@ icon: ${icon || '🏷️'}
 description: ${desc || ''}
 types: ${types}
 completed: n/a
+status: none
+priority: None
 zdot: ${zdot}
 ---`;
 	fs.writeFileSync(fp, content, 'utf8');
@@ -3939,27 +3973,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -4014,14 +4048,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4084,7 +4118,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) {}
+					} catch (e) { }
 				}
 			});
 

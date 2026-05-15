@@ -159,14 +159,13 @@ async function showEmojiPicker(context, initialEmoji = "🏷️") {
 	quickPick.ignoreFocusOut = true;
 
 	return new Promise((resolve) => {
-		quickPick.onDidChangeValue(() => {
-			quickPick.activeItems = [];
-		});
-
 		quickPick.onDidAccept(() => {
 			const selected = quickPick.selectedItems[0] || quickPick.activeItems[0];
 			if (selected && selected.label && !selected.kind) {
 				resolve(selected.label);
+				quickPick.hide();
+			} else if (quickPick.value) {
+				resolve(quickPick.value);
 				quickPick.hide();
 			}
 		});
@@ -1331,7 +1330,7 @@ class ActionsMenu {
 	}
 }
 
-async function showTagsListMode(context) {
+async function showTagsListMode(context, selectedTagId = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) return;
 	setWtdContext(true);
@@ -1350,8 +1349,11 @@ async function showTagsListMode(context) {
 	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
-	quickPick.placeholder = "WTD: Select Tag";
+	quickPick.title = "Tags";
+	quickPick.placeholder = "Filter or Type a new tag";
 	quickPick.ignoreFocusOut = true;
+
+	if (selectedTagId) quickPick.value = "";
 
 	let formerSelectedPaths = new Set();
 	const refresh = () => {
@@ -1361,9 +1363,10 @@ async function showTagsListMode(context) {
 
 		const query = quickPick.value.trim();
 		if (query !== '') {
-			items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+			items.push({ label: 'Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 			items.push({
-				label: `$(plus) Create Tag: "${query}"`,
+				label: `$(plus) "${query}"`,
+				description: "as New Tag",
 				isCreateAction: true,
 				alwaysShow: true,
 				val: query
@@ -1406,17 +1409,22 @@ async function showTagsListMode(context) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
 		}
 
+		if (selectedTagId) {
+			const found = quickPick.items.find(i => i.tagId === selectedTagId);
+			if (found) quickPick.activeItems = [found];
+			selectedTagId = null;
+		} else {
+			let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
 
-		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
-
-		if (formerActive) {
-			const stillThere = quickPick.items.find(i => i.isFile && i.fullPath === formerActive.fullPath);
-			if (stillThere) {
-				quickPick.activeItems = [stillThere];
+			if (formerActive) {
+				const stillThere = quickPick.items.find(i => i.isFile && i.fullPath === formerActive.fullPath);
+				if (stillThere) {
+					quickPick.activeItems = [stillThere];
+				}
+			} else if (items.length > 0) {
+				const firstItem = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+				if (firstItem) quickPick.activeItems = [firstItem];
 			}
-		} else if (items.length > 0) {
-			const firstItem = quickPick.items.find(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
-			if (firstItem) quickPick.activeItems = [firstItem];
 		}
 	};
 
@@ -1450,8 +1458,8 @@ async function showTagsListMode(context) {
 
 		if (pick.isCreateAction) {
 			quickPick.hide();
-			await createNewTagFlow(pick.val, context);
-			showTagsListMode(context);
+			const newName = await createNewTagFlow(pick.val, context);
+			showTagsListMode(context, newName);
 			return;
 		}
 
@@ -3182,15 +3190,16 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 	]);
 
 	const quickPick = vscode.window.createQuickPick();
-	quickPick.placeholder = "Type a tag to create new tag";
+	quickPick.title = "Tags";
+	quickPick.placeholder = "Filter or Type a new tag";
 	if (selectedTagId) quickPick.value = "";
 
 	const updateItems = () => {
 		const items = [];
 		const query = quickPick.value.trim();
 
-		items.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		if (query !== '') {
+			items.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 			items.push({
 				label: `$(plus) "${query}"`,
 				description: "as New Tag",
@@ -3198,8 +3207,6 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 				alwaysShow: true,
 				val: query
 			});
-		} else {
-			items.push({ label: "$(plus) Create New Tag", action: 'create', alwaysShow: true });
 		}
 
 		const groupedTags = {};
@@ -3341,9 +3348,8 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.canSelectMany = true;
 
-	const mainTitle = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
-	quickPick.title = mainTitle;
-	quickPick.placeholder = "Type a tag to create new tag";
+	quickPick.title = "Tags";
+	quickPick.placeholder = "Filter or Type a new tag";
 	if (preSelectedTagId) quickPick.value = "";
 
 	const currentTags = fileItems.length === 1 ? getFileStats(fileItems[0].fullPath).tags : [];

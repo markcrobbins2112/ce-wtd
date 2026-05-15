@@ -916,19 +916,24 @@ use multi select list of types for types
 Create
 
 Types list, Accept Tags
-- [ ] FAIL: picker.Title Tags
-- [ ] FAIL: picker.placeholder Filter or Type a new tag
+- [X] OK: picker.Title Tags
+- [X] OK: picker.placeholder Filter or Type a new tag
 - [ ] FAIL: add tag item at TOP when filter is no longer ''
+	- item was not at top
 - [ ] FAIL: separator: Action
-- [ ] FAIL: label: {icon plus} "{query text}"
-- [ ] FAIL: description: as New Tag
-on accept of add tag item:
-use the query as the yaml.title of the new tag
-use query slugified as the filename of the new tag
-ask for yaml.description
-use multi-select type list to create yaml.types
-use emoji picker to get yaml.icon
-create the tag and reshow tag list with the created tag selected
+	- seperator not set
+- [X] OK: label: {icon plus} "{query text}"
+- [X] OK: description: as New Tag
+- [ ] on accept of add tag item:
+- [ ] use the query as the yaml.title of the new tag
+- [ ] use query slugified as the filename of the new tag
+- [ ] ask for yaml.description
+- [ ] use multi-select type list to create yaml.types
+- [ ] FAIL: use emoji picker to get yaml.icon
+	- emoji query never matches anything
+- [ ] FAIL: create the tag and reshow tag list with the created tag selected
+	- tag not created
+
 
 
 

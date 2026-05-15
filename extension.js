@@ -210,21 +210,16 @@ function initBackHandler(quickPick, actualGoBack) {
 	quickPick.goBack = () => {
 		if (quickPick.value === '') {
 			if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
-				quickPick.formerSelectedItems = [...quickPick.selectedItems];
-				quickPick.selectedItems = [];
 				quickPick.readyToGoBack = true;
 				quickPick.formerPlaceholder = quickPick.placeholder || quickPick.title;
 				quickPick.placeholder = "Backspace again to go back";
+				if (quickPick.onPauseBack) quickPick.onPauseBack();
 				updateContextFlags();
 				return;
 			}
 			actualGoBack();
 			quickPick.readyToGoBack = false;
 			updateContextFlags();
-		} else {
-			// If triggered via keybinding but value not empty, we might want to do nothing or let system handle
-			// but wtd.back is manually triggered.
-			actualGoBack();
 		}
 	};
 
@@ -232,7 +227,7 @@ function initBackHandler(quickPick, actualGoBack) {
 		if (quickPick.readyToGoBack) {
 			quickPick.readyToGoBack = false;
 			quickPick.placeholder = quickPick.formerPlaceholder;
-			quickPick.selectedItems = quickPick.formerSelectedItems;
+			if (quickPick.onCancelBack) quickPick.onCancelBack();
 			updateContextFlags();
 		}
 	};
@@ -324,7 +319,7 @@ function slugify(text) {
 
 function parseFile(fileName) {
 	const clean = fileName.replace(".md", "");
-	const parts = clean.split(",");
+	const parts = clean.split(",").map(p => p.trim());
 	const first = parts[0];
 	const last = parts[parts.length - 1];
 	const match = first.match(/^([A-Z])-([\d.]+)/);
@@ -332,13 +327,23 @@ function parseFile(fileName) {
 
 	let slug = "";
 	if (parts.length === 1) {
-		const m = first.match(/^([A-Z])-([\d.]+)-(.*)$/);
+		const m = first.match(/^([A-Z])-([\d.]+)\s*-\s*(.*)$/);
 		if (m) slug = m[3];
+		else {
+			// fallback for old format
+			const mOld = first.match(/^([A-Z])-([\d.]+)-(.*)$/);
+			if (mOld) slug = mOld[3];
+		}
 	} else {
-		// Example: A-0001,A-0001-test-slug
+		// Example: A-00001, A-00002 - test-slug
 		// Slug is everything after the lead ID in the last part.
-		const dMatch = last.match(/^([A-Z]-[\d.]+)-(.*)$/);
+		const dMatch = last.match(/^([A-Z]-[\d.]+)\s*-\s*(.*)$/);
 		if (dMatch) slug = dMatch[2];
+		else {
+			// fallback for old format
+			const dMatchOld = last.match(/^([A-Z]-[\d.]+)-(.*)$/);
+			if (dMatchOld) slug = dMatchOld[2];
+		}
 	}
 
 	return {
@@ -1044,7 +1049,8 @@ class ActionsMenu {
 				if (!name) name = await vscode.window.showInputBox({ prompt: "WTD: Enter New Item Name" });
 				if (name) {
 					if (this.menuType === 'Items' || this.menuType === 'TagItems') {
-						const res = await createNewFile(this.options.spec, name);
+						const res = await showCreationWizard(this.options.spec, name, null, this.context);
+						if (!res) return;
 						this.picker.value = '';
 						this.picker.refresh(false, { isFile: true, fullPath: res.fullPath });
 					} else if (this.menuType === 'SubItems') {
@@ -1052,7 +1058,8 @@ class ActionsMenu {
 							this.picker.hide();
 							showSubitemTypePicker(this.options.parentInfo, this.context, getOpenPaths(), name);
 						} else {
-							const res = await createNewFile(this.options.spec, name, this.options.parentInfo);
+							const res = await showCreationWizard(this.options.spec, name, this.options.parentInfo, this.context);
+							if (!res) return;
 							this.picker.value = '';
 							this.picker.refresh(false, { isFile: true, fullPath: res.fullPath });
 						}
@@ -1114,7 +1121,7 @@ async function showTagsListMode(context) {
 		const tags = getTags().sort((a, b) => b.usage.total - a.usage.total);
 		const openPaths = getOpenPaths();
 		let items = [];
-		if (quickPick.selectedItems.length > 0) {
+		if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
 			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
 		}
 
@@ -1150,9 +1157,10 @@ async function showTagsListMode(context) {
 		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
 
-		if (formerSelectedPaths.size > 0) {
+		if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
 		}
+
 
 		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
 
@@ -1198,6 +1206,14 @@ async function showTagsListMode(context) {
 			showTagItemsPicker(pick.tag, context);
 		}
 	});
+
+	quickPick.onPauseBack = () => {
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
+		}
+		quickPick.selectedItems = [];
+	};
+	quickPick.onCancelBack = () => refresh();
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
@@ -1288,7 +1304,7 @@ async function showMainMenu(context, initialFocus = null) {
 		const allFiles = getSpecFiles(noteDir);
 		const currentOpen = getOpenPaths();
 		let formerActive = quickPick.activeItems[0];
-		if (quickPick.selectedItems.length > 0) {
+		if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
 			formerSelectedKeys = new Set(quickPick.selectedItems.map(i => {
 				if (i.isTags) return 'TAGS';
 				if (i.isAll) return 'ALL';
@@ -1298,6 +1314,7 @@ async function showMainMenu(context, initialFocus = null) {
 				return i.label;
 			}));
 		}
+
 		const tags = getTags();
 
 		// One pass for stats
@@ -1430,7 +1447,7 @@ async function showMainMenu(context, initialFocus = null) {
 		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
 
-		if (formerSelectedKeys.size > 0) {
+		if (!quickPick.readyToGoBack && formerSelectedKeys.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => {
 				let key = i.label;
 				if (i.isTags) key = 'TAGS';
@@ -1441,6 +1458,7 @@ async function showMainMenu(context, initialFocus = null) {
 				return formerSelectedKeys.has(key);
 			});
 		}
+
 
 		if (initialFocus) {
 			const focusItem = quickPick.items.find(i => {
@@ -1482,6 +1500,21 @@ async function showMainMenu(context, initialFocus = null) {
 
 	refresh();
 	quickPick.refresh = refresh;
+	quickPick.onPauseBack = () => {
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedKeys = new Set(quickPick.selectedItems.map(i => {
+				if (i.isTags) return 'TAGS';
+				if (i.isAll) return 'ALL';
+				if (i.isPriority) return 'PRIORITY';
+				if (i.isStatus) return 'STATUS';
+				if (i.spec) return `SPEC:${i.spec.prefix}`;
+				return i.label;
+			}));
+		}
+		quickPick.selectedItems = [];
+	};
+	quickPick.onCancelBack = () => refresh();
+
 	quickPick.onDidHide(() => {
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
@@ -1529,9 +1562,15 @@ async function showPriorityListMode(context) {
 	quickPick.placeholder = "WTD: Select Priority";
 	quickPick.ignoreFocusOut = true;
 
+	let formerSelectedLabels = new Set();
 	const refresh = () => {
 		const allFiles = getSpecFiles(noteDir);
 		const openPaths = getOpenPaths();
+
+		if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
+			formerSelectedLabels = new Set(quickPick.selectedItems.map(i => i.label));
+		}
+
 		const fileData = allFiles.map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
@@ -1574,7 +1613,12 @@ async function showPriorityListMode(context) {
 
 		quickPick.items = inline.apply(items);
 
+		if (!quickPick.readyToGoBack && formerSelectedLabels.size > 0) {
+			quickPick.selectedItems = quickPick.items.filter(i => i.label && formerSelectedLabels.has(i.label));
+		}
+
 		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
+
 		if (formerActive) {
 			const stillThere = quickPick.items.find(i => i.label === formerActive.label && i.priority?.num === formerActive.priority?.num);
 			if (stillThere) {
@@ -1593,6 +1637,14 @@ async function showPriorityListMode(context) {
 			showTypePicker({ name: pick.description, prefix: "PRIO", icon: pick.priority.icon }, context, getOpenPaths(), true, null, pick.files);
 		}
 	});
+
+	quickPick.onPauseBack = () => {
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedLabels = new Set(quickPick.selectedItems.map(i => i.label));
+		}
+		quickPick.selectedItems = [];
+	};
+	quickPick.onCancelBack = () => refresh();
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
@@ -1630,9 +1682,15 @@ async function showStatusListMode(context) {
 	quickPick.placeholder = "WTD: Select Status";
 	quickPick.ignoreFocusOut = true;
 
+	let formerSelectedLabels = new Set();
 	const refresh = () => {
 		const allFiles = getSpecFiles(noteDir);
 		const openPaths = getOpenPaths();
+
+		if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
+			formerSelectedLabels = new Set(quickPick.selectedItems.map(i => i.label));
+		}
+
 		const fileData = allFiles.map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
@@ -1675,7 +1733,12 @@ async function showStatusListMode(context) {
 
 		quickPick.items = inline.apply(items);
 
+		if (!quickPick.readyToGoBack && formerSelectedLabels.size > 0) {
+			quickPick.selectedItems = quickPick.items.filter(i => i.label && formerSelectedLabels.has(i.label));
+		}
+
 		let formerActive = (quickPick.activeItems && quickPick.activeItems.length > 0) ? quickPick.activeItems[0] : null;
+
 		if (formerActive) {
 			const stillThere = quickPick.items.find(i => i.label === formerActive.label && i.status?.name === formerActive.status?.name);
 			if (stillThere) {
@@ -1694,6 +1757,14 @@ async function showStatusListMode(context) {
 			showTypePicker({ name: pick.description, prefix: "STAT", icon: pick.status.icon }, context, getOpenPaths(), true, null, pick.files);
 		}
 	});
+
+	quickPick.onPauseBack = () => {
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedLabels = new Set(quickPick.selectedItems.map(i => i.label));
+		}
+		quickPick.selectedItems = [];
+	};
+	quickPick.onCancelBack = () => refresh();
 
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
@@ -1751,6 +1822,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 	let isRefreshing = false;
 	let isPreservingFocus = false;
+	let formerSelectedPaths = new Set();
 
 	// Actions for Files Menu (F3)
 	quickPick.showActions = (useVisible = false) => {
@@ -1779,13 +1851,20 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		refresh();
 	};
 
-	let formerSelectedPaths = new Set();
+	quickPick.onPauseBack = () => {
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath || i.val));
+		}
+		quickPick.selectedItems = [];
+	};
+	quickPick.onCancelBack = () => refresh();
+
 	const refresh = (focusFirst = false, itemToPreserve = null) => {
 		if (isRefreshing) return;
 		isRefreshing = true;
 		try {
 			const currentOpenPaths = getOpenPaths();
-			if (quickPick.selectedItems.length > 0) {
+			if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
 				formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath || i.val));
 			}
 			const allFiles = overrideFiles || getSpecFiles(noteDir);
@@ -1820,7 +1899,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			const userInput = quickPick.value.trim();
 			const collision = userInput && typeFiles.find(f => { return f.info.slug === slugify(userInput); });
 			if (!collision && userInput && !isAllMode) {
-				items.push({ label: `$(plus) Create New: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput });
+				items.push({ label: `$(plus) Add a new ${spec.icon}${spec.name} to ${spec.name}: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput });
 			}
 
 			typeFiles.forEach(f => {
@@ -1849,9 +1928,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			quickPick.canSelectMany = multiSelect;
 			quickPick.items = inline.apply(items);
 
-			if (formerSelectedPaths.size > 0) {
+			if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
 				quickPick.selectedItems = quickPick.items.filter(i => (i.fullPath && formerSelectedPaths.has(i.fullPath)) || (i.val && formerSelectedPaths.has(i.val)));
 			}
+
 
 			if (initialFocusInfo) {
 				const focusItem = quickPick.items.find(i => i.isFile && i.info.fullName === initialFocusInfo.fullName);
@@ -1921,7 +2001,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			if (query === '') {
 				quickPick.goBack(); // Rule 1: Enter, none, query='', not sub -> go back
 			} else if (!isAllMode) {
-				const newFile = await createNewFile(spec, query); // Rule 3: Enter, none, query!='', not sub -> new item
+				const newFile = await showCreationWizard(spec, query, null, context);
+				if (!newFile) return;
 				quickPick.value = ''; // Rule 3: clear query
 				refresh(false, { isFile: true, fullPath: newFile.fullPath }); // Rule 3: repaint, select new
 				setTimeout(() => quickPick.show(), 20); // Rule 3: keep focus
@@ -1938,7 +2019,8 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		}
 
 		if (selected[0].isNewAction) {
-			const newFile = await createNewFile(spec, selected[0].val);
+			const newFile = await showCreationWizard(spec, selected[0].val, null, context);
+			if (!newFile) return;
 			quickPick.value = '';
 			refresh(false, { isFile: true, fullPath: newFile.fullPath });
 			setTimeout(() => quickPick.show(), 20);
@@ -2034,7 +2116,8 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 
 				quickPick.hide();
 				if (nameToCreate) {
-					const res = await createNewFile(pick.spec, nameToCreate, parentInfo);
+					const res = await showCreationWizard(pick.spec, nameToCreate, parentInfo, context);
+					if (!res) return;
 					showSubitemNamePicker(null, parentInfo, context, openPaths, '', res);
 				} else {
 					showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
@@ -2072,6 +2155,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 	]);
 
 	let multiSelect = false;
+	let formerSelectedPaths = new Set();
 	const quickPick = vscode.window.createQuickPick();
 
 	const parentTitle = parentInfo.yaml?.title || parentInfo.slug || parentInfo.idPath;
@@ -2093,7 +2177,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		const currentOpenPaths = getOpenPaths();
 		let formerActive = itemToPreserve || quickPick.activeItems[0];
 		const userInput = quickPick.value.trim();
-		const formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
+		if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
+			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
+		}
 
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
@@ -2101,7 +2187,19 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		if (userInput) {
-			items.push({ label: `$(plus) Create Subitem: "${userInput}"`, isCreateAction: true, val: userInput, alwaysShow: true });
+			const parentTitleShort = parentInfo.yaml?.title || parentInfo.slug || parentInfo.idPath;
+			let actualSpec = spec;
+			let actualName = userInput;
+			const m = userInput.match(/^([A-Z])\s+(.*)$/);
+			if (m) {
+				const foundSpec = SPECS.find(s => s.prefix === m[1]);
+				if (foundSpec) {
+					actualSpec = foundSpec;
+					actualName = m[2];
+				}
+			}
+			const typeStr = actualSpec ? `${actualSpec.icon}${actualSpec.name}` : "subitem";
+			items.push({ label: `$(plus) Add a new ${typeStr} to ${parentTitleShort}: "${actualName}"`, isCreateAction: true, val: userInput, alwaysShow: true });
 		}
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
@@ -2177,12 +2275,12 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
 
-		if (formerSelectedPaths.size > 0) {
+		if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
 		}
 
 		if (focusOnNextRefresh) {
-			const found = quickPick.items.find(i => i.isFile && i.fullPath === focusOnNextRefresh.fullPath);
+			const found = quickPick.items.find(i => i.isFile && i.info.fullName === focusOnNextRefresh.fullName);
 			if (found) {
 				quickPick.activeItems = [found];
 				formerActive = found;
@@ -2204,6 +2302,14 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 			if (stillThere) quickPick.activeItems = [stillThere];
 		}
 	};
+	quickPick.onPauseBack = () => {
+		if (quickPick.selectedItems.length > 0) {
+			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
+		}
+		quickPick.selectedItems = [];
+	};
+	quickPick.onCancelBack = () => refresh();
+
 	quickPick.refresh = refresh;
 
 	quickPick.onDidChangeActive(active => {
@@ -2259,12 +2365,24 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				quickPick.hide();
 				showTypePicker(parentInfo.spec || SPECS[0], context, openPaths, false, parentInfo); // Rule 2: Enter, none, query='', sub -> go up
 			} else {
-				if (!spec) {
+				let actualSpec = spec;
+				let actualQuery = query;
+				const m = actualQuery.match(/^([A-Z])\s+(.*)$/);
+				if (m) {
+					const foundSpec = SPECS.find(s => s.prefix === m[1]);
+					if (foundSpec) {
+						actualSpec = foundSpec;
+						actualQuery = m[2];
+					}
+				}
+
+				if (!actualSpec) {
 					quickPick.hide();
-					showSubitemTypePicker(parentInfo, context, openPaths, query);
+					showSubitemTypePicker(parentInfo, context, openPaths, "", actualQuery);
 					return;
 				}
-				const newFile = await createNewFile(spec, query, parentInfo); // Rule 4: Enter, none, query!='', sub -> new item
+				const newFile = await showCreationWizard(actualSpec, actualQuery, parentInfo, context);
+				if (!newFile) return;
 				quickPick.value = ''; // Rule 4: clear query
 				reFocus(quickPick, () => refresh({ isFile: true, fullPath: newFile.fullPath })); // Rule 4: repaint, select new item
 			}
@@ -2272,17 +2390,31 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		}
 
 		if (selected.isCreateAction) {
-			if (!spec) {
+			let actualSpec = spec;
+			let actualQuery = selected.val;
+			const m = actualQuery.match(/^([A-Z])\s+(.*)$/);
+			if (m) {
+				const foundSpec = SPECS.find(s => s.prefix === m[1]);
+				if (foundSpec) {
+					actualSpec = foundSpec;
+					actualQuery = m[2];
+				}
+			}
+
+			if (!actualSpec) {
 				quickPick.hide();
-				showSubitemTypePicker(parentInfo, context, getOpenPaths(), '', selected.val);
+				showSubitemTypePicker(parentInfo, context, openPaths, "", actualQuery);
 				return;
 			}
-			const newFile = await createNewFile(spec, selected.val, parentInfo);
+
+			const newFile = await showCreationWizard(actualSpec, actualQuery, parentInfo, context);
+			if (!newFile) return;
 			quickPick.value = '';
-			refresh({ isFile: true, fullPath: newFile.fullPath });
-			// Ensure focus is kept on the picker
-			setTimeout(() => quickPick.show(), 20);
-		} else if (selected.isFile) {
+			reFocus(quickPick, () => refresh({ isFile: true, fullPath: newFile.fullPath }));
+			return;
+		}
+
+		if (selected.isFile) {
 			// Rule 6, 8: Enter on selected file -> go deeper
 			quickPick.hide();
 			showSubitemNamePicker(null, selected.info, context, getOpenPaths());
@@ -2754,7 +2886,80 @@ async function retitleFile(fp, info, title) {
 	vscode.window.showInformationMessage(`WTD: Retitled to ${title}`);
 }
 
-async function createNewFile(spec, name, parent = null) {
+async function showCreationWizard(spec, name, parent = null, context = null) {
+	// Stage 1: Completed State
+	const states = [
+		{ label: "⬛ Not a task", val: "n/a", description: "Default" },
+		{ label: "⬜ To Do", val: "todo" },
+		{ label: "🏁 Done", val: "done" }
+	];
+
+	const statePick = await vscode.window.showQuickPick(states, { placeHolder: "Select Completed State" });
+	if (!statePick) return null;
+	const completedVal = statePick.val;
+
+	// Stage 2: Tags (Multi-select)
+	const tags = getTags();
+	const typePrefix = spec.prefix;
+
+	// Recents
+	let globalRecents = context?.globalState.get('wtdRecentTagsByType', {}) || {};
+	let typeRecents = globalRecents[typePrefix] || [];
+
+	const items = [];
+	const addedTagIds = new Set();
+	const pushTag = (t, detailPrefix = "") => {
+		if (addedTagIds.has(t.id)) return;
+		addedTagIds.add(t.id);
+		items.push({
+			label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id}`,
+			description: t.yaml.description || "",
+			detail: detailPrefix + (t.usage.total > 0 ? ` Usage: ${t.usage.total}` : ""),
+			tagId: t.id
+		});
+	};
+
+	if (typeRecents.length > 0) {
+		items.push({ label: "Recents", kind: vscode.QuickPickItemKind.Separator });
+		typeRecents.forEach(tid => {
+			const t = tags.find(tag => tag.id === tid);
+			if (t) pushTag(t, "Recent: ");
+		});
+	}
+
+	// All tags of that type
+	const typeTags = tags.filter(t => t.yaml.types && t.yaml.types.includes(typePrefix));
+	if (typeTags.length > 0) {
+		items.push({ label: `Tags for ${spec.name}`, kind: vscode.QuickPickItemKind.Separator });
+		typeTags.sort((a, b) => b.usage.total - a.usage.total).forEach(t => pushTag(t));
+	}
+
+	// Others
+	items.push({ label: "All Tags", kind: vscode.QuickPickItemKind.Separator });
+	tags.sort((a, b) => b.usage.total - a.usage.total).forEach(t => pushTag(t));
+
+	const selectedTags = await vscode.window.showQuickPick(items, {
+		placeHolder: `Select Tags for ${name}`,
+		canPickMany: true
+	});
+
+	if (!selectedTags) return null;
+
+	// Update recents
+	const selectedIds = selectedTags.map(t => t.tagId);
+	if (selectedIds.length > 0 && context) {
+		typeRecents = [...new Set([...selectedIds, ...typeRecents])].slice(0, 10);
+		globalRecents[typePrefix] = typeRecents;
+		context.globalState.update('wtdRecentTagsByType', globalRecents);
+	}
+
+	const tagString = selectedIds.join(', ');
+
+	// Stage 3: Create File
+	return await createNewFile(spec, name, parent, completedVal, tagString);
+}
+
+async function createNewFile(spec, name, parent = null, completed = 'n/a', tags = '') {
 	const noteDir = getNoteDir();
 	let folder = spec.folder;
 
@@ -2770,7 +2975,7 @@ async function createNewFile(spec, name, parent = null) {
 
 	const allFiles = getSpecFiles(noteDir);
 	const slug = slugify(name);
-	let id = "0001";
+	let id = "00001";
 
 	if (parent) {
 		let max = 0;
@@ -2782,7 +2987,7 @@ async function createNewFile(spec, name, parent = null) {
 				if (match) max = Math.max(max, parseInt(match[1]));
 			}
 		});
-		id = String(max + 1).padStart(4, '0');
+		id = String(max + 1).padStart(5, '0');
 	} else {
 		let max = 0;
 		allFiles.forEach(f => {
@@ -2792,7 +2997,7 @@ async function createNewFile(spec, name, parent = null) {
 				if (match) max = Math.max(max, parseInt(match[1]));
 			}
 		});
-		id = String(max + 1).padStart(4, '0');
+		id = String(max + 1).padStart(5, '0');
 	}
 
 	let fn = `${spec.prefix}-${id}`;
@@ -2807,9 +3012,9 @@ async function createNewFile(spec, name, parent = null) {
 			finalSlug = slug.substring(parent.slug.length + 1);
 		}
 		const accumulatedSlug = parent.slug ? `${parent.slug}-${finalSlug}` : finalSlug;
-		fn = `${fn},${idHierarchy.join(',')}-${accumulatedSlug}`;
+		fn = `${fn}, ${idHierarchy.join(', ')} - ${accumulatedSlug}`;
 	} else {
-		fn = `${fn}-${slug}`;
+		fn = `${fn} - ${slug}`;
 	}
 
 	const fp = path.join(dir, `${fn}.md`);
@@ -2820,7 +3025,7 @@ async function createNewFile(spec, name, parent = null) {
 	let body = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : "# Children\n# Siblings\n# Parent";
 
 	// Inject fields if missing or just prepend
-	const frontmatter = `---\ntitle: ${name}\ndescription: \ncreated: ${now}\nupdated: ${now}\ntags: \n---`;
+	const frontmatter = `---\ntitle: ${name}\ndescription: \ncreated: ${now}\nupdated: ${now}\ncompleted: ${completed}\ntags: ${tags}\n---`;
 	const content = body.startsWith('---') ? body.replace(/^---[\s\S]*?---/, frontmatter) : `${frontmatter}\n${body}`;
 
 	fs.writeFileSync(fp, content);

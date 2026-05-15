@@ -1,8 +1,9 @@
 ---
-title: test one subitem of classes
+title: Class One
 description: 
-created: 2026-05-13 07:50
-updated: 2026-05-13 07:50
+created: 2026-05-15 00:04
+updated: 2026-05-15 00:04
+completed: n/a
 tags: tag1
 ---
 ## Class Specification

@@ -708,7 +708,77 @@ and the piclist prompt should be the types list item seperator
 	- clear query, refresh of list, select the newly created item and keep focus
 	- type selecting list should have a recents section of max 4 items
 
-
+# adding a item of type when in type item list, not subitem list
+- [X] user starts typing in the Query
+	- [X] Query input is to be used as Title to new item
+	- [X] when typing an item is added to the top of the menu:
+		- [X] Add a new {type icon}{type name} to {type}
+			- on accept:
+				- offer a list of completed states (not a task is default)
+					- completed states icons:
+					- ✅ - yaml.completed = date
+					- ☑️ - yaml.completed is of no value
+					- 💠 - yaml.completed is n/a
+					- each item in completed menu:
+						- Done
+							- separator: {icon}{count of done in type files}
+							- label: {icon}D
+							- description: Done
+							- detail: {for each type with done {type icon}{done count for type}}
+						- Todo {icon}{count of todo in type files}
+							- separator: {icon}{count of todo in type files}
+							- label: {icon}T
+							- description: Todo
+							- detail: {for each type with todo {type icon}{todo count for type}}
+						- Not a Task {icon}{count of not of tasks in type files}
+							- separator: {icon}{count of not a task in type files}
+							- label: {icon}N
+							- description: Not a Task
+							- detail: {for each type with not a task {type icon}{not a task count for type}}
+					- on accept:
+						- offer a multi-select tag list with recents for that type, followed by all tags of that type, followed by tags list used by each type
+							- on accept:
+								- create the file
+								- go to list of all of type, select the item we just made
+# adding a subitem when in file item subitem list
+- user starts typing in the Query
+	- Query input is to be used as Title to new item
+	- when typing an item is added to the top of the menu:
+		- Add a new subitem to {parent detail}
+			- on accept:
+				- the Query input may start with a type prefix followed by a space
+					- use this prefix to decide the subitem tag
+					- otherwise offer a type selector with recents section for parent Type
+					- on select use that type
+				- offer a list of completed states (not a task is default)
+					- completed states icons:
+					- ✅ - yaml.completed = date
+					- ☑️ - yaml.completed is of no value
+					- 💠 - yaml.completed is n/a
+					- each item in completed menu:
+						- Done
+							- separator: {icon}{count of done in type files}
+							- label: {icon}D
+							- description: Done
+							- detail: {for each type with done {type icon}{done count for type}}
+						- Todo {icon}{count of todo in type files}
+							- separator: {icon}{count of todo in type files}
+							- label: {icon}T
+							- description: Todo
+							- detail: {for each type with todo {type icon}{todo count for type}}
+						- Not a Task {icon}{count of not of tasks in type files}
+							- separator: {icon}{count of not a task in type files}
+							- label: {icon}N
+							- description: Not a Task
+							- detail: {for each type with not a task {type icon}{not a task count for type}}
+					- on accept:
+						- offer a multi-select tag list with recents for that type, followed by all tags of that type, followed by tags list used by each type
+							- on accept:
+								- create the file
+									- [X] OK: filename should look like {type serial 00000}, {parent serial 00000}, {parent parent serial 00000}... -{slugify query input}.md
+										- if I make a subitem to P-00001 with serial S-00001 then the filename should start with S-00001,P-00001-
+										- if I then make a subitem to S-00001 with serial U-00001 then the filename should start with U-00001,S-00001,P-00001-
+								- go to list of all of parent, select the item we just made
 
 
 Undetermined ⬜

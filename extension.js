@@ -790,6 +790,7 @@ class ActionsMenu {
 			rawTargets = hasChecked ? (this.picker.selectedItems || []) : (this.picker.activeItems || []);
 		}
 		const filteredTargets = rawTargets.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
+		this.targets = filteredTargets; // Capture targets
 		const fileItems = filteredTargets.filter(i => i.isFile);
 		const items = [];
 
@@ -970,13 +971,7 @@ class ActionsMenu {
 
 	getPotentialFiles(targetType) {
 		const noteDir = getNoteDir();
-		let source;
-		if (this.useVisible) {
-			source = this.picker.items.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
-		} else {
-			const hasChecked = this.picker.canSelectMany && this.picker.selectedItems && this.picker.selectedItems.length > 0;
-			source = hasChecked ? (this.picker.selectedItems || []) : (this.picker.activeItems || []);
-		}
+		const source = this.targets || [];
 
 		if (this.menuType === 'Types') {
 			const targetPrefixes = source.filter(i => i.spec || i.isAll).map(i => i.isAll ? '*' : i.spec.prefix);
@@ -1023,13 +1018,7 @@ class ActionsMenu {
 		const filterTags = options.tags || [];
 		const targetType = options.targetType || 'files';
 
-		let source;
-		if (this.useVisible) {
-			source = this.picker.items.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && !i.isHelp);
-		} else {
-			const hasChecked = this.picker.canSelectMany && this.picker.selectedItems && this.picker.selectedItems.length > 0;
-			source = hasChecked ? (this.picker.selectedItems || []) : (this.picker.activeItems || []);
-		}
+		const source = this.targets || [];
 		const fileItems = source.filter(i => i.isFile);
 
 		let targets = [];
@@ -1394,8 +1383,8 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 	let formerSelectedPaths = new Set();
 	const refresh = () => {
-		const tags = getTags().sort((a, b) => b.usage.total - a.usage.total);
-		const openPaths = getOpenPaths();
+		const tags = getTags();
+		const appState = getAppState();
 		let items = [];
 
 		const query = quickPick.value.trim();
@@ -1415,27 +1404,47 @@ async function showTagsListMode(context, selectedTagId = null) {
 			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
 		}
 
-		tags.forEach((t, idx) => {
-			const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
+		const groupedTags = {};
+		const sortedSourceTags = [...tags].sort((a, b) => b.usage.total - a.usage.total);
 
-			if (idx === 0) {
-				items.push({ label: 'Tags', kind: vscode.QuickPickItemKind.Separator });
-			}
+		sortedSourceTags.forEach(t => {
+			const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
+			const sepParts = typePrefixes.map(p => {
+				const count = t.usage.byType[p] || 0;
+				const spec = SPECS.find(s => s.prefix === p);
+				return spec ? `${spec.icon}${count}` : `${p}${count}`;
+			});
+			const sep = sepParts.length > 0 ? sepParts.join('') : "All";
+			if (!groupedTags[sep]) groupedTags[sep] = [];
+			groupedTags[sep].push(t);
+		});
 
-			const typeStats = SPECS.map(s => {
-				const count = t.usage.byType[s.prefix] || 0;
-				return count > 0 ? `${s.icon}${count}` : '';
-			}).filter(x => x).join('');
+		const sortedSeps = Object.keys(groupedTags).sort((a, b) => {
+			if (a === "All") return 1;
+			if (b === "All") return -1;
+			return a.localeCompare(b);
+		});
 
-			const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
-			items.push({
-				label,
-				description: "",
-				detail: `🌐${t.usage.total}${typeStats}`,
-				tagId: t.id,
-				tag: t,
-				fullPath: tagPath,
-				isFile: true
+		sortedSeps.forEach(sep => {
+			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
+			groupedTags[sep].forEach(t => {
+				const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
+				const typeStats = SPECS.map(s => {
+					const count = t.usage.byType[s.prefix] || 0;
+					return count > 0 ? `${s.icon}${count}` : '';
+				}).filter(x => x).join('');
+
+				const openIcon = getFileOpenIcon(tagPath, appState);
+				const label = `${ICON_NA}${openIcon}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+				items.push({
+					label,
+					description: "",
+					detail: `🌐${t.usage.total}${typeStats}`,
+					tagId: t.id,
+					tag: t,
+					fullPath: tagPath,
+					isFile: true
+				});
 			});
 		});
 
@@ -3227,6 +3236,7 @@ title: ${title}
 icon: ${icon || '🏷️'}
 description: ${desc || ''}
 types: ${types}
+completed: n/a
 zdot: ${zdot}
 ---`;
 	fs.writeFileSync(fp, content, 'utf8');
@@ -3256,6 +3266,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 	const updateItems = () => {
 		const items = [];
 		const query = quickPick.value.trim();
+		const appState = getAppState();
 
 		if (query !== '') {
 			items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
@@ -3298,7 +3309,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 					return count > 0 ? `${s.icon}${count}` : '';
 				}).filter(x => x).join('');
 
-				const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+				const label = `${ICON_NA}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 				items.push({
 					label: label,
 					description: "",
@@ -3416,7 +3427,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 	const updateItems = () => {
 		const menuItems = [];
-		const currentOpen = getOpenPaths();
+		const appState = getAppState();
 
 		const query = quickPick.value.trim();
 		if (query !== '') {
@@ -3444,7 +3455,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 				return count > 0 ? `${s.icon}${count}` : '';
 			}).filter(x => x).join('');
 
-			const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+			const label = `${ICON_NA}${getFileOpenIcon(path.join(getNoteDir(), '_tags', `${t.id}.md`), appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
 			return [
 				{ label: sepLabel, kind: vscode.QuickPickItemKind.Separator },
@@ -3899,6 +3910,19 @@ function activate(context) {
 
 		if (!fs.existsSync(templatesDir)) fs.mkdirSync(templatesDir, { recursive: true });
 		if (!fs.existsSync(tagsDir)) fs.mkdirSync(tagsDir, { recursive: true });
+
+		// Migrate existing tags to have completed: n/a
+		fs.readdirSync(tagsDir).forEach(f => {
+			if (f.endsWith('.md')) {
+				const fp = path.join(tagsDir, f);
+				let content = fs.readFileSync(fp, 'utf8');
+				if (content.startsWith('---')) {
+					content = content.replace(/^completed: .*(\r?\n)?/gm, '');
+					content = content.replace(/^---/m, '---\ncompleted: n/a');
+					fs.writeFileSync(fp, content, 'utf8');
+				}
+			}
+		});
 
 		if (fs.existsSync(extTemplatesDir)) {
 			fs.readdirSync(extTemplatesDir).forEach(f => {

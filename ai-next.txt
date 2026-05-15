@@ -944,6 +944,29 @@ tag format:
 - [X] OK: description:""
 - [X] OK: detail: 🌐{tag use count}{for type in all types, if use count in type {type icon}{type tag use count}}
 
+after actionmenu tags open close, there needs to be a refresh
+
+tags need to work the same as files:
+F2, F4
+shift+F2, shift+F4
+alt+shift+F2, alt+shift+F4
+open icons work the same too
+
+when tags are deleted they are removed from all files that have them
+tags can be tagged with f12
+tags have a priority of None
+tags have a status of none
+tags can change completed with ctrl+F8, ctrl+F7 like files
+tags can change status with F11
+tags can change priority with F5
+
+
+
+markdown-editor.openEditor
+markdown.showPreview
+vscode.markdown.preview.editor
+
+
 add to tags action menu:
 delete selected tags
 

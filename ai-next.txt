@@ -908,6 +908,11 @@ after create, show tag list and select created
 query = ''
 keep focus
 
+tag created from tags:
+Select Icon - when query changes, none are selected
+use multi select list of types for types
+
+
 Create
 
 

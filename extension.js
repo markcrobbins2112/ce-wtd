@@ -3149,7 +3149,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 	]);
 
 	const quickPick = vscode.window.createQuickPick();
-	quickPick.placeholder = "WTD: Manage Tags";
+	quickPick.placeholder = "Type a tag to create new tag";
 
 	const updateItems = () => {
 		const items = [];
@@ -3158,7 +3158,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		items.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		if (query !== '') {
 			items.push({
-				label: `➕ "${query}"`,
+				label: `$(plus) "${query}"`,
 				description: "as New Tag",
 				isCreateAction: true,
 				alwaysShow: true,
@@ -3309,7 +3309,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 	const mainTitle = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
 	quickPick.title = mainTitle;
-	quickPick.placeholder = "WTD: Select Tags";
+	quickPick.placeholder = "Type a tag to create new tag";
 
 	const currentTags = fileItems.length === 1 ? getFileStats(fileItems[0].fullPath).tags : [];
 	const currentTagSet = new Set(currentTags);
@@ -3323,7 +3323,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		if (query !== '') {
 			menuItems.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 			menuItems.push({
-				label: `➕ "${query}"`,
+				label: `$(plus) "${query}"`,
 				description: "as New Tag",
 				isCreateAction: true,
 				alwaysShow: true,
@@ -3407,6 +3407,10 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 		quickPick.items = inline.apply(menuItems);
 		quickPick.selectedItems = quickPick.items.filter(i => i.tagId && currentTagSet.has(i.tagId));
+		if (preSelectedTagId) {
+			const found = quickPick.items.find(i => i.tagId === preSelectedTagId);
+			if (found) quickPick.activeItems = [found];
+		}
 	};
 
 	updateItems();

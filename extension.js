@@ -246,6 +246,23 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 		updateActivePicker(picker);
 	}
 
+	if (forceKeys && process.platform === 'win32') {
+		vscode.commands.executeCommand('workbench.action.focusStatusBar');
+		const userDir = path.join(process.env.APPDATA, 'Code', 'User');
+		const scriptPath = path.join(userDir, 'picker.au3');
+		if (fs.existsSync(scriptPath)) {
+			const localAutoIt = path.join(userDir, 'autoit3.exe');
+			const bundledAutoIt = path.join(__dirname, 'autoit3.exe');
+			let autoitCmd = 'autoit3.exe';
+			if (fs.existsSync(localAutoIt)) autoitCmd = `"${localAutoIt}"`;
+			else if (fs.existsSync(bundledAutoIt)) autoitCmd = `"${bundledAutoIt}"`;
+
+			cp.exec(`${autoitCmd} "${scriptPath}"`, { windowsHide: true }, (err) => {
+				if (err) console.error("WTD: Failed to run picker.au3", err);
+			});
+		}
+	}
+
 	const poke = () => {
 		// Only show if we're still supposed to be the active one
 		if (activePicker !== picker && (activePicker || picker !== lastUsedPicker)) return;

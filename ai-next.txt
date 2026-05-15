@@ -831,13 +831,15 @@ vscode.markdown.preview.editor
 reuse the preview if possible
 and shift+F4 to close the preview if open
 
+- [ ] FAIL: F2 fails to refresh the 🔵
 - [X] shift+F2 opens item in preview
-- [ ] FAIL: needs to refocus Picker
+- [ ] FAIL: shift+F2 fails to refresh the in the correct color, uses 🔵
 - [ ] FAIL: Use 🟣 to indicate item is in preview, in place of 🔵, use 🟠 for both
+- [ ] FAIL: shift+F2 needs to refocus Picker
 - [ ] FAIL: shift+F4 should close preview
 - [ ] FAIL: and refocus picker
+- [ ] FAIL: once one preview is open, I cannot open others with shift+F2, but I can F2 and F4
 
-once one preview is open, I cannot open others via extension
 
 
 

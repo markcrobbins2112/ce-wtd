@@ -927,10 +927,11 @@ Types list, Accept Tags
 - [ ] on accept of add tag item:
 - [ ] use the query as the yaml.title of the new tag
 - [ ] use query slugified as the filename of the new tag
-- [ ] ask for yaml.description
-- [ ] use multi-select type list to create yaml.types
+- [X] OK: ask for yaml.description
+- [X] OK: use multi-select type list to create yaml.types
 - [ ] FAIL: use emoji picker to get yaml.icon
 	- emoji query never matches anything
+	- emoji picker wont even accept
 - [ ] FAIL: create the tag and reshow tag list with the created tag selected
 	- tag not created
 

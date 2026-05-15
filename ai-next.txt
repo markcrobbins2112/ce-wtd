@@ -888,9 +888,28 @@ alt+shift+z will use the focused items zdot to find all references in all items,
 #zdot
 add popup notice when zdot is copied from item
 
-# new tag
+# new tag in tags
 tags list need to have a top item that is Create Tag when query is no longer ''
 same for when tags are added to item
+placeholder: Type a tag to create new tag
+Create tag:
+- separator: Action
+- label: {icon plus} "{query text}"
+- description: as New Tag
+
+when tag is created:
+tag.yaml.title = Query input
+filename = slugify Query input
+tag.yaml.description = input
+emoji list to choose tag.yaml.icon
+
+tag created from tags:
+after create, show tag list and select created
+query = ''
+keep focus
+
+Create
+
 
 
 

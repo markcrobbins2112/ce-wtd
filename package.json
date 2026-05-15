@@ -16,6 +16,8 @@
 	"files": [
 		"extension.js",
 		"icon.jpg",
+		"emoji.jsonc",
+		"types.jsonc",
 		"README.md",
 		"LICENSE",
 		"templates",

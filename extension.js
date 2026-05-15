@@ -421,7 +421,8 @@ function getFileStats(filePath) {
 			priority: yaml.priority || 'undetermined 🤍',
 			prioritynum: parseInt(yaml.prioritynum) || -1,
 			tags: uniqueTags,
-			internalPct
+			internalPct,
+			detail: yaml.detail || ""
 		};
 		statsCache.set(cacheKey, result);
 		return result;
@@ -501,6 +502,7 @@ class MdFile {
 	get tags() { return this.stats.tags; }
 	get title() { return this.yaml.title || this.info.slug || this.info.idPath; }
 	get description() { return this.yaml.description || this.yaml.desc || ""; }
+	get detail() { return this.stats.detail || ""; }
 
 	async save(content) {
 		this.content = content;
@@ -1027,9 +1029,9 @@ class ActionsMenu {
 				return true;
 			case 'manageTags':
 				if (this.menuType === 'Types') {
-					showTagManager(this.picker.refresh, this.picker);
+					showTagManager(this.picker.refresh, this.picker, this.context);
 				} else {
-					showItemTagPicker(fileItems, this.picker.refresh, this.picker);
+					showItemTagPicker(fileItems, this.picker.refresh, this.picker, this.context);
 				}
 				return true;
 			case 'retitleSelected':
@@ -1142,22 +1144,18 @@ async function showTagsListMode(context) {
 
 			const typeIcons = (t.yaml.types || '').split('').map(p => {
 				const count = t.usage.byType[p] || 0;
-				if (count === 0) return '';
 				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${spec.icon}${count}` : '';
-			}).filter(x => x).join('');
+				return spec && count > 0 ? `${p}${spec.icon}${count}` : '';
+			}).filter(x => x).join(' ');
 
-			const statusIcon = t.stats.isNA ? ICON_NA : (t.stats.completed ? ICON_DONE : ICON_TODO);
-			const openIcon = isOpen ? ICON_OPEN : ICON_CLOSED;
-
-			const sepLabel = `🏷️${t.usage.total} ${typeIcons} ${statusIcon}${openIcon}`;
+			const sepLabel = typeIcons || `🏷️${t.usage.total}`;
 			items.push({ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator });
 
-			const label = `${t.yaml.icon || '🏷️'}${t.id}`;
+			const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 			items.push({
 				label,
-				description: t.yaml.title || "",
-				detail: t.yaml.description ? DETAIL_SPACER + t.yaml.description : "",
+				description: t.yaml.description || "",
+				detail: t.stats.detail || (t.yaml.description ? DETAIL_SPACER + t.yaml.description : ""),
 				tagId: t.id,
 				tag: t,
 				fullPath: tagPath,
@@ -2738,7 +2736,7 @@ function getTags() {
 	});
 }
 
-async function showTagManager(refreshParent, parentPicker) {
+async function showTagManager(refreshParent, parentPicker, context) {
 	const tags = getTags();
 	const openPaths = getOpenPaths();
 
@@ -2775,14 +2773,17 @@ async function showTagManager(refreshParent, parentPicker) {
 			groupedTags[sep].forEach(t => {
 				const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
 				const isOpen = openPaths.has(tagPath);
-				const usageIcons = Object.entries(t.usage.byType).map(([p, count]) => {
+				const usageIcons = (t.yaml.types || '').split('').map(p => {
+					const count = t.usage.byType[p] || 0;
 					const spec = SPECS.find(s => s.prefix === p);
-					return `${spec ? spec.icon : p}${count}`;
-				}).join(' ');
+					return spec && count > 0 ? `${p}${spec.icon}${count}` : '';
+				}).filter(x => x).join(' ');
+
+				const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 				items.push({
-					label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
+					label: `${label} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
 					description: t.yaml.description || "",
-					detail: DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`,
+					detail: t.stats.detail || (DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`),
 					tagId: t.id,
 					tag: t,
 					isFile: true,
@@ -2842,12 +2843,12 @@ async function showTagManager(refreshParent, parentPicker) {
 				const title = await vscode.window.showInputBox({ prompt: "Tag Title" });
 				const icon = await vscode.window.showInputBox({ prompt: "Tag Icon (Emoji)" });
 				const desc = await vscode.window.showInputBox({ prompt: "Tag Description" });
-				const types = await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" });
+				const types = (await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" }) || "").toUpperCase().split('').sort().join('').trim();
 
 				const noteDir = getNoteDir();
 				const tagsDir = path.join(noteDir, '_tags');
 				const fp = path.join(tagsDir, `${name}.md`);
-				const content = `---\ntitle: ${title || name}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types || ''}\n---`;
+				const content = `---\ntitle: ${title || name}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\n---`;
 				fs.writeFileSync(fp, content);
 				showTagManager(refreshParent, parentPicker);
 			} else {
@@ -2868,11 +2869,14 @@ async function showTagManager(refreshParent, parentPicker) {
 	quickPick.show();
 }
 
-async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
+async function showItemTagPicker(fileItems, refreshParent, parentPicker, context) {
 	const noteDir = getNoteDir();
 	const tags = getTags();
 	const openPaths = getOpenPaths();
 	setWtdContext(true);
+
+	const firstInfo = fileItems.length > 0 ? parseFile(path.basename(fileItems[0].fullPath)) : null;
+	const typePrefix = firstInfo ? firstInfo.prefix : null;
 
 	const inline = new Inline([
 		{ label: "Apply Tags Help", kind: vscode.QuickPickItemKind.Separator },
@@ -2892,17 +2896,6 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 	const currentTags = fileItems.length === 1 ? getFileStats(fileItems[0].fullPath).tags : [];
 	const currentTagSet = new Set(currentTags);
 
-	const sortedTags = tags.sort((a, b) => b.usage.total - a.usage.total);
-
-	const groups = {};
-	sortedTags.forEach(t => {
-		const tTypes = t.yaml.types ? t.yaml.types.split('').filter(p => { return p.trim(); }) : ['All'];
-		tTypes.forEach(type => {
-			if (!groups[type]) groups[type] = [];
-			groups[type].push(t);
-		});
-	});
-
 	const updateItems = () => {
 		const menuItems = [];
 		const currentOpen = getOpenPaths();
@@ -2910,38 +2903,67 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 		const getTagItem = (t) => {
 			const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
 			const isOpen = currentOpen.has(tagPath);
-			const usageIcons = Object.entries(t.usage.byType).map(([p, count]) => {
+			const usageIcons = (t.yaml.types || '').split('').map(p => {
+				const count = t.usage.byType[p] || 0;
 				const spec = SPECS.find(s => s.prefix === p);
-				return `${spec ? spec.icon : p}${count}`;
-			}).join(' ');
+				return spec && count > 0 ? `${p}${spec.icon}${count}` : '';
+			}).filter(x => x).join(' ');
 
-			return {
-				label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
-				description: t.yaml.description || "",
-				detail: DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`,
-				tagId: t.id,
-				isFile: true,
-				fullPath: tagPath
-			};
+			const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+			const sepLabel = usageIcons || `🏷️${t.usage.total}`;
+
+			return [
+				{ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator },
+				{
+					label: `${label} ${isOpen ? ICON_OPEN : ICON_CLOSED}`,
+					description: t.yaml.description || "",
+					detail: t.stats.detail || (DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`),
+					tagId: t.id,
+					isFile: true,
+					fullPath: tagPath
+				}
+			];
 		};
 
 		if (currentTags.length > 0) {
 			menuItems.push({ label: "Current Tags", kind: vscode.QuickPickItemKind.Separator });
 			currentTags.forEach(tagId => {
 				const t = tags.find(tt => tt.id === tagId);
-				if (t) menuItems.push(getTagItem(t));
+				if (t) {
+					const items = getTagItem(t);
+					menuItems.push(items[1]);
+				}
 			});
 		}
 
-		Object.entries(groups).sort(([a], [b]) => { return a === 'All' ? 1 : b === 'All' ? -1 : a.localeCompare(b); }).forEach(([type, tList]) => {
-			const spec = SPECS.find(s => s.prefix === type);
-			const label = spec ? `${spec.icon}${type}` : type;
-			menuItems.push({ label: label, kind: vscode.QuickPickItemKind.Separator });
-
-			tList.forEach(t => {
-				if (currentTagSet.has(t.id)) return;
-				menuItems.push(getTagItem(t));
+		let globalRecents = context?.globalState.get('wtdRecentTagsByType', {}) || {};
+		let typeRecents = typePrefix ? (globalRecents[typePrefix] || []) : [];
+		if (typeRecents.length > 0) {
+			menuItems.push({ label: "Recent Tags", kind: vscode.QuickPickItemKind.Separator });
+			typeRecents.forEach(tid => {
+				if (currentTagSet.has(tid)) return;
+				const t = tags.find(tt => tt.id === tid);
+				if (t) {
+					const items = getTagItem(t);
+					menuItems.push(items[1]);
+				}
 			});
+		}
+
+		const sortedTags = [...tags].sort((a, b) => {
+			if (typePrefix) {
+				const countA = a.usage.byType[typePrefix] || 0;
+				const countB = b.usage.byType[typePrefix] || 0;
+				if (countA !== countB) return countB - countA;
+			}
+			return b.usage.total - a.usage.total;
+		});
+
+		menuItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
+		sortedTags.forEach(t => {
+			if (currentTagSet.has(t.id)) return;
+			const items = getTagItem(t);
+			menuItems.push(...items);
 		});
 
 		quickPick.items = inline.apply(menuItems);
@@ -2999,13 +3021,13 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 				const title = await vscode.window.showInputBox({ prompt: "Tag Title", value: confirmedName });
 				const icon = await vscode.window.showInputBox({ prompt: "Tag Icon (Emoji)", value: "🏷️" });
 				const desc = await vscode.window.showInputBox({ prompt: "Tag Description" });
-				const types = await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" });
+				const types = (await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" }) || "").toUpperCase().split('').sort().join('').trim();
 
 				const ntDir = getNoteDir();
 				const tDir = path.join(ntDir, '_tags');
 				if (!fs.existsSync(tDir)) fs.mkdirSync(tDir, { recursive: true });
 				const fp = path.join(tDir, `${confirmedName}.md`);
-				const content = `---\ntitle: ${title || confirmedName}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types || ''}\n---`;
+				const content = `---\ntitle: ${title || confirmedName}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\n---`;
 				fs.writeFileSync(fp, content);
 				showItemTagPicker(fileItems, refreshParent, parentPicker);
 			} else {
@@ -3014,10 +3036,22 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 			return;
 		}
 
+		const pickedTagIds = picks.map(p => p.tagId).filter(id => !!id);
+
+		// Update Recents
+		if (context && typePrefix) {
+			let globalRecents = context.globalState.get('wtdRecentTagsByType', {}) || {};
+			let typeRecents = globalRecents[typePrefix] || [];
+			pickedTagIds.forEach(tid => {
+				typeRecents = [tid, ...typeRecents.filter(id => id !== tid)].slice(0, 50);
+			});
+			globalRecents[typePrefix] = typeRecents;
+			context.globalState.update('wtdRecentTagsByType', globalRecents);
+		}
+
 		for (const item of fileItems) {
 			let content = fs.readFileSync(item.fullPath, 'utf8');
 			const stats = getFileStats(item.fullPath);
-			const pickedTagIds = picks.map(p => p.tagId).filter(id => !!id);
 
 			let finalTags;
 			if (fileItems.length === 1) {
@@ -3116,71 +3150,69 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 
 	const tagItems = [];
 	const addedTagIds = new Set();
-	const pushTag = (t, detailPrefix = "") => {
-		if (addedTagIds.has(t.id)) return;
-		addedTagIds.add(t.id);
-		tagItems.push({
-			label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id}`,
-			description: t.yaml.description || "",
-			detail: detailPrefix + (t.usage.total > 0 ? ` Usage: ${t.usage.total}` : ""),
-			tagId: t.id
-		});
+
+	const getTagPickItem = (t) => {
+		const usageIcons = (t.yaml.types || '').split('').map(p => {
+			const count = t.usage.byType[p] || 0;
+			const spec = SPECS.find(s => s.prefix === p);
+			return spec && count > 0 ? `${p}${spec.icon}${count}` : '';
+		}).filter(x => x).join(' ');
+
+		const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+		const sepLabel = usageIcons || `🏷️${t.usage.total}`;
+
+		return [
+			{ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator },
+			{
+				label: label,
+				description: t.yaml.description || "",
+				detail: t.stats.detail || (DETAIL_SPACER + `Usage: ${t.usage.total} ${usageIcons}`),
+				tagId: t.id
+			}
+		];
 	};
 
 	if (typeRecents.length > 0) {
-		tagItems.push({ label: "Recents", kind: vscode.QuickPickItemKind.Separator });
+		tagItems.push({ label: "Recent Tags", kind: vscode.QuickPickItemKind.Separator });
 		typeRecents.forEach(tid => {
-			const t = tags.find(tag => tag.id === tid);
-			if (t) pushTag(t, "Recent: ");
+			const t = tags.find(tt => tt.id === tid);
+			if (t) {
+				const items = getTagPickItem(t);
+				tagItems.push(items[1]);
+				addedTagIds.add(t.id);
+			}
 		});
 	}
 
-	// All tags of that type
-	const typeTags = tags.filter(t => t.yaml.types && t.yaml.types.includes(typePrefix));
-	if (typeTags.length > 0) {
-		tagItems.push({ label: `Tags for ${spec ? spec.name : 'this type'}`, kind: vscode.QuickPickItemKind.Separator });
-		typeTags.sort((a, b) => b.usage.total - a.usage.total).forEach(t => pushTag(t));
-	}
-
-	// Group others by type
-	const groups = {};
-	tags.forEach(t => {
-		const tTypes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : ['All'];
-		tTypes.forEach(ty => {
-			if (!groups[ty]) groups[ty] = [];
-			groups[ty].push(t);
-		});
-	});
-
-	Object.entries(groups).sort(([a], [b]) => {
-		if (a === 'All') return 1;
-		if (b === 'All') return -1;
-		return a.localeCompare(b);
-	}).forEach(([ty, list]) => {
-		const s = SPECS.find(sp => sp.prefix === ty);
-		const label = s ? `${s.icon}${s.name}` : ty;
-		let hasVisible = false;
-		list.forEach(t => { if (!addedTagIds.has(t.id)) hasVisible = true; });
-
-		if (hasVisible) {
-			tagItems.push({ label, kind: vscode.QuickPickItemKind.Separator });
-			list.sort((a, b) => b.usage.total - a.usage.total).forEach(t => {
-				if (!addedTagIds.has(t.id)) pushTag(t);
-			});
+	const sortedTags = [...tags].sort((a, b) => {
+		if (typePrefix && typePrefix !== '*') {
+			const countA = a.usage.byType[typePrefix] || 0;
+			const countB = b.usage.byType[typePrefix] || 0;
+			if (countA !== countB) return countB - countA;
 		}
+		return b.usage.total - a.usage.total;
 	});
 
-	const selectedTags = await vscode.window.showQuickPick(tagItems, {
+	tagItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
+	sortedTags.forEach(t => {
+		if (addedTagIds.has(t.id)) return;
+		const items = getTagPickItem(t);
+		tagItems.push(...items);
+	});
+
+	const selectedTagsPick = await vscode.window.showQuickPick(tagItems, {
 		placeHolder: `Select Tags for ${name}`,
 		canPickMany: true
 	});
 
-	if (!selectedTags) return null;
+	if (!selectedTagsPick) return null;
 
+	const selectedIds = selectedTagsPick.map(t => t.tagId);
 	// Update recents
-	const selectedIds = selectedTags.map(t => t.tagId);
-	if (selectedIds.length > 0 && context) {
-		typeRecents = [...new Set([...selectedIds, ...typeRecents])].slice(0, 10);
+	if (selectedIds.length > 0 && context && typePrefix && typePrefix !== '*') {
+		selectedIds.forEach(tid => {
+			typeRecents = [tid, ...typeRecents.filter(id => id !== tid)].slice(0, 50);
+		});
 		globalRecents[typePrefix] = typeRecents;
 		context.globalState.update('wtdRecentTagsByType', globalRecents);
 	}

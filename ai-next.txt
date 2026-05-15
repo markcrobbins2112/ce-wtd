@@ -860,7 +860,31 @@ icons:
 🟣 - markdown editor and text editor
 🟤 - text editor and preview and markdown editor
 
+- [ ]
 
+zhfjyq.vscode-plugin-drawio
+GraphQL.vscode-graphql-syntax
+yzhang.markdown-all-in-one
+PKief.markdown-checkbox
+bierner.markdown-checkbox
+zaaack.markdown-editor
+bierner.markdown-emoji
+tchayen.markdown-links
+josephcz.vscode-markdown-mindmap-preview
+kortina.vscode-markdown-notes
+shd101wyy.markdown-preview-enhanced
+bierner.markdown-mermaid
+bierner.markdown-shiki
+yuk1sh.markdown-searcher
+mdickin.markdown-shortcuts
+TakumiI.markdowntable
+thomaskoppelaar.markdown-wiki-links-preview
+DavidAnson.vscode-markdownlint
+gera2ld.markmap-vscode
+ianjsikes.md-graph
+bpruitt-goddard.mermaid-markdown-syntax-highlighting
+ hnw.vscode-auto-open-markdown-preview
+ svsool.markdown-memo
 
 
 markdown-preview-enhanced.openPreview

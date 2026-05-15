@@ -11,4 +11,6 @@ tags:
 # Parent
 - [[A-0001-ass]]
 
-- [ ] [[A-index]]
+- [-] [[A-index]]
+  - [ ] [[A-index]]
+  - [X] [[A-index]]

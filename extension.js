@@ -300,6 +300,7 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 }
 
 function isMdPreview(tab) {
+	if (isMdEditor(tab)) return false;
 	const label = tab.label || '';
 	if (label.startsWith('Preview ')) return true;
 
@@ -331,9 +332,13 @@ function getTabPath(tab, allFiles) {
 
 	if (input && input.uri) return input.uri.fsPath;
 
-	// Markdown Editor check: label is exactly filename.md
-	if (isMdEditor(tab) && label.endsWith('.md')) {
-		const matched = allFiles.find(f => path.basename(f) === label);
+	// Markdown Editor check: label may be filename.md or [edit]{filename.md}
+	if (isMdEditor(tab)) {
+		let fileName = label;
+		const m = label.match(/^\[edit\]\{(.*)\}$/);
+		if (m) fileName = m[1];
+
+		const matched = allFiles.find(f => path.basename(f) === fileName);
 		if (matched) return matched;
 	}
 
@@ -356,10 +361,10 @@ function getAppState() {
 		g.tabs.forEach(t => {
 			const fsPath = getTabPath(t, allFiles);
 			if (fsPath) {
-				if (isMdPreview(t)) {
-					previewPaths.add(fsPath);
-				} else if (isMdEditor(t)) {
+				if (isMdEditor(t)) {
 					editorPaths.add(fsPath);
+				} else if (isMdPreview(t)) {
+					previewPaths.add(fsPath);
 				} else {
 					openPaths.add(fsPath);
 				}

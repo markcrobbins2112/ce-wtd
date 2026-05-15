@@ -869,8 +869,16 @@ class ActionsMenu {
 			if (this.menuType === 'SubItems') items.push({ label: "🔻 New Subitem under this", action: 'newSubitemQuery' });
 		} else if (this.menuType === 'Tags') {
 			items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🔵 Open Selected Tags", action: 'open', targetType: 'tags' });
-			items.push({ label: "⚫ Close Selected Tags", action: 'close', targetType: 'tags' });
+			items.push({ label: "❇️🔵 Open Selected Tags", action: 'open', targetType: 'tags' });
+			items.push({ label: "❇️🔴 Open in Markdown Editor (Alt+Shift+F2)", action: 'openMarkdownEditor', targetType: 'tags' });
+			items.push({ label: "👁️📖 Preview Tags (Shift+F2)", action: 'preview', targetType: 'tags' });
+			items.push({ label: "💢⚫ Close Selected Tags", action: 'close', targetType: 'tags' });
+			items.push({ label: "💢🔴 Close Markdown Editor (Alt+Shift+F4)", action: 'closeMarkdownEditor', targetType: 'tags' });
+			items.push({ label: "💢👁️ Close Preview (Shift+F4)", action: 'closePreview', targetType: 'tags' });
+			items.push({ label: "⚡✅ Mark Done (Ctrl+F8)", action: 'markDone', targetType: 'tags' });
+			items.push({ label: "⚡☑️ Mark Todo (Ctrl+F7)", action: 'markTodo', targetType: 'tags' });
+			items.push({ label: "⚡🚦 Set Priority (F5)", action: 'setPriority', targetType: 'tags' });
+			items.push({ label: "⚡⚡ Set Status (F11)", action: 'setStatus', targetType: 'tags' });
 			items.push({ label: "🗑️ Delete Selected Tags", action: 'deleteTags', targetType: 'tags' });
 
 			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
@@ -1017,7 +1025,7 @@ class ActionsMenu {
 		const noteDir = getNoteDir();
 		const levels = options.levels || [];
 		const filterTags = options.tags || [];
-		const targetType = options.targetType || 'files';
+		const targetType = options.targetType || (this.menuType === 'Tags' ? 'tags' : 'files');
 
 		const source = this.targets || [];
 		const fileItems = source.filter(i => i.isFile);
@@ -1071,10 +1079,10 @@ class ActionsMenu {
 				targets = fileItems.map(i => i.fullPath);
 			} else {
 				targets = fileItems.filter(i => {
+					if (this.menuType === 'Tags') return true;
 					const info = parseFile(path.basename(i.fullPath));
 					// Allow tag files if menuType is Tags or if it's in the _tags folder
 					if (!info) {
-						if (this.menuType === 'Tags') return true;
 						if (i.fullPath.includes(path.sep + '_tags' + path.sep)) return true;
 						return false;
 					}
@@ -1561,6 +1569,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 		showMainMenu(context, { isTags: true });
 	});
 
+	quickPick.refresh = refresh;
 	refresh();
 	quickPick.onDidChangeValue(() => refresh());
 	quickPick.show();
@@ -2305,7 +2314,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
 				formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath || i.val));
 			}
-			const allFiles = overrideFiles || getSpecFiles(noteDir);
+			let allFiles = overrideFiles || getSpecFiles(noteDir);
+			if (activeTagId && overrideFiles) {
+				allFiles = getSpecFiles(noteDir).filter(f => getFileStats(f).tags.includes(activeTagId));
+			}
 			const items = [];
 
 			const currentActive = itemToPreserve || (quickPick.activeItems.length ? quickPick.activeItems[0] : activeItem);

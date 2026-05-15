@@ -832,10 +832,14 @@ reuse the preview if possible
 and shift+F4 to close the preview if open
 
 - [X] shift+F2 opens item in preview
-- [ ] FAIL: but needs to refocus Picker
+- [ ] FAIL: needs to refocus Picker
 - [ ] FAIL: Use 🟣 to indicate item is in preview, in place of 🔵
 - [ ] FAIL: shift+F4 should close preview
 - [ ] FAIL: and refocus picker
+
+once one preview is open, I cannot open others via extension
+
+
 
 
 

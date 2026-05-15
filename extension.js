@@ -246,23 +246,6 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 		updateActivePicker(picker);
 	}
 
-	if (forceKeys && process.platform === 'win32') {
-		vscode.commands.executeCommand('workbench.action.focusStatusBar');
-		const userDir = path.join(process.env.APPDATA, 'Code', 'User');
-		const scriptPath = path.join(userDir, 'picker.au3');
-		if (fs.existsSync(scriptPath)) {
-			const localAutoIt = path.join(userDir, 'autoit3.exe');
-			const bundledAutoIt = path.join(__dirname, 'autoit3.exe');
-			let autoitCmd = 'autoit3.exe';
-			if (fs.existsSync(localAutoIt)) autoitCmd = `"${localAutoIt}"`;
-			else if (fs.existsSync(bundledAutoIt)) autoitCmd = `"${bundledAutoIt}"`;
-
-			cp.exec(`${autoitCmd} "${scriptPath}"`, { windowsHide: true }, (err) => {
-				if (err) console.error("WTD: Failed to run picker.au3", err);
-			});
-		}
-	}
-
 	const poke = () => {
 		// Only show if we're still supposed to be the active one
 		if (activePicker !== picker && (activePicker || picker !== lastUsedPicker)) return;
@@ -281,7 +264,8 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 	// Frequent polls early on to fight tab-switch focus theft or delayed tab updates
 	[10, 30, 50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 4000].forEach(ms => {
 		setTimeout(() => {
-			if (activePicker === picker) {
+			if (!activePicker || activePicker === picker || (picker === lastUsedPicker && !activePicker)) {
+				if (!activePicker) updateActivePicker(picker);
 				poke();
 				if (refreshCb && (ms === 10 || ms === 100 || ms === 300 || ms === 600 || ms === 2000)) refreshCb();
 			}
@@ -297,7 +281,16 @@ function getAppState() {
 			const input = t.input;
 			if (input && input.uri) {
 				const fsPath = input.uri.fsPath;
-				if (input.uri.scheme === 'markdown' || input.viewType === 'markdown.preview' || input.viewType === 'vscode.markdown.preview.editor') {
+				const viewType = input.viewType || '';
+				const scheme = input.uri.scheme || '';
+				const isMarkdownPreview = (
+					scheme === 'markdown' ||
+					viewType.includes('markdown.preview') ||
+					viewType === 'vscode.markdown.preview.editor' ||
+					(fsPath.endsWith('.md') && viewType !== '' && viewType !== 'default' && viewType !== 'main')
+				);
+
+				if (isMarkdownPreview) {
 					previewPaths.add(fsPath);
 				} else {
 					openPaths.add(fsPath);
@@ -988,10 +981,12 @@ class ActionsMenu {
 				needsRefreshDelay = true;
 				return true;
 			case 'preview':
-				for (const f of targets) {
-					await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(f));
+				try {
+					await Promise.all(targets.map(f => vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(f))));
+				} catch (e) {
+					console.error("WTD: Preview failed", e);
 				}
-				needsRefreshDelay = false;
+				needsRefreshDelay = true;
 				break;
 			case 'closePreview':
 				const pPathsToClose = new Set(targets);
@@ -1003,14 +998,22 @@ class ActionsMenu {
 						const fsPath = (input.uri) ? input.uri.fsPath : null;
 						if (!fsPath) return;
 
-						const isMarkdownPreview = (input.viewType === 'markdown.preview' || input.viewType === 'vscode.markdown.preview.editor' || input.uri.scheme === 'markdown');
+						const viewType = input.viewType || '';
+						const scheme = (input.uri && input.uri.scheme) ? input.uri.scheme : '';
+						const isMarkdownPreview = (
+							scheme === 'markdown' ||
+							viewType.includes('markdown.preview') ||
+							viewType === 'vscode.markdown.preview.editor' ||
+							(fsPath.endsWith('.md') && viewType !== '' && viewType !== 'default' && viewType !== 'main')
+						);
+
 						if (isMarkdownPreview && pPathsToClose.has(fsPath)) {
 							cpPromises.push(vscode.window.tabGroups.close(t));
 						}
 					});
 				});
 				await Promise.all(cpPromises);
-				needsRefreshDelay = false;
+				needsRefreshDelay = true;
 				break;
 			case 'close':
 			case 'listClosedTop':

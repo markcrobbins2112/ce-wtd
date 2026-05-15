@@ -833,7 +833,7 @@ and shift+F4 to close the preview if open
 
 - [X] shift+F2 opens item in preview
 - [ ] FAIL: needs to refocus Picker
-- [ ] FAIL: Use 🟣 to indicate item is in preview, in place of 🔵
+- [ ] FAIL: Use 🟣 to indicate item is in preview, in place of 🔵, use 🟠 for both
 - [ ] FAIL: shift+F4 should close preview
 - [ ] FAIL: and refocus picker
 

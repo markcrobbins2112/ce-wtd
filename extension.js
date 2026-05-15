@@ -1905,8 +1905,9 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				}).length;
 				items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 				items.push({
-					label: `$(plus)+`,
-					description: `Add a new ${spec.name}${spec.icon}${typeGlobalCount} in ${spec.icon}${spec.name}: "${userInput}"`,
+					label: `$(plus) "${userInput}"`,
+					description: `add new ${spec.name}${spec.icon}${typeGlobalCount} in ${spec.icon}${spec.name}`,
+					detail: `${spec.prefix}${spec.icon}${typeGlobalCount}`,
 					isNewAction: true,
 					alwaysShow: true,
 					val: userInput
@@ -2077,13 +2078,48 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 
 	const refresh = () => {
 		const items = [];
+		const currentOpen = getOpenPaths();
+
+		const typeTagUsages = {};
+		availableTags.forEach(t => {
+			Object.entries(t.usage.byType).forEach(([p, count]) => {
+				typeTagUsages[p] = (typeTagUsages[p] || 0) + count;
+			});
+		});
+
+		const typeCounts = {};
+		const typeDetailInfo = {}; // prefix -> { done, todo, na, open, statuses: {} }
+
+		allFiles.forEach(f => {
+			const info = parseFile(path.basename(f));
+			if (!info) return;
+			const prefix = info.prefix;
+			typeCounts[prefix] = (typeCounts[prefix] || 0) + 1;
+
+			if (!typeDetailInfo[prefix]) {
+				typeDetailInfo[prefix] = { done: 0, todo: 0, na: 0, open: 0, statuses: {} };
+			}
+			const st = typeDetailInfo[prefix];
+			const fs = getFileStats(f);
+			if (fs.isNA) st.na++;
+			else if (fs.completed) st.done++;
+			else st.todo++;
+
+			if (currentOpen.has(f)) st.open++;
+
+			const status = STATUSES.find(s => fs.status && fs.status.includes(s.icon));
+			if (status) {
+				st.statuses[status.name] = (st.statuses[status.name] || 0) + 1;
+			}
+		});
+
 		items.push({ label: "Parent Item", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
 		items.push({
 			label: ICON_CURSOR + CLEAR_SPACER,
 			description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
-			detail: parentMdFile ? parentMdFile.renderDetail(allFiles, openPaths, availableTags) : "",
+			detail: parentMdFile ? parentMdFile.renderDetail(allFiles, currentOpen, availableTags) : "",
 			isParent: true,
 			alwaysShow: true
 		});
@@ -2094,13 +2130,63 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			items.push({ label: "Recent Types", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 			recents.forEach(prefix => {
 				const s = SPECS.find(sp => sp.prefix === prefix);
-				if (s) items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s, alwaysShow: true });
+				if (s) {
+					const count = typeCounts[s.prefix] || 0;
+					const tagUsages = typeTagUsages[s.prefix] || 0;
+					const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, open: 0, statuses: {} };
+
+					const complDetail = [
+						st.todo > 0 ? `T${ICON_TODO}${st.todo}` : '',
+						st.done > 0 ? `D${ICON_DONE}${st.done}` : '',
+						st.na > 0 ? `N${ICON_NA}${st.na}` : ''
+					].filter(x => x).join(' ');
+
+					const statusDetail = STATUSES.map(stat => {
+						const c = st.statuses[stat.name] || 0;
+						return c > 0 ? `${stat.name.charAt(0).toUpperCase()}${stat.icon}${c}` : '';
+					}).filter(x => x).join(' ');
+
+					const itemDetail = (complDetail + ' ' + statusDetail).trim();
+
+					items.push({
+						label: `${s.icon}${s.prefix}`,
+						description: s.name,
+						detail: itemDetail ? DETAIL_SPACER + itemDetail : "",
+						spec: s,
+						alwaysShow: true
+					});
+				}
 			});
 		}
 
 		items.push({ label: "Available Types", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		SPECS.forEach(s => {
-			items.push({ label: `${s.icon} ${s.prefix} ${s.name}`, description: s.desc, spec: s });
+			const count = typeCounts[s.prefix] || 0;
+			const tagUsages = typeTagUsages[s.prefix] || 0;
+			const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, open: 0, statuses: {} };
+
+			const sepLabel = `${s.icon}${count} 🏷️${tagUsages} ${ICON_TODO}${st.todo} ${ICON_DONE}${st.done} ${ICON_NA}${st.na} ${ICON_OPEN}${st.open}`;
+			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+
+			const complDetail = [
+				st.todo > 0 ? `T${ICON_TODO}${st.todo}` : '',
+				st.done > 0 ? `D${ICON_DONE}${st.done}` : '',
+				st.na > 0 ? `N${ICON_NA}${st.na}` : ''
+			].filter(x => x).join(' ');
+
+			const statusDetail = STATUSES.map(stat => {
+				const c = st.statuses[stat.name] || 0;
+				return c > 0 ? `${stat.name.charAt(0).toUpperCase()}${stat.icon}${c}` : '';
+			}).filter(x => x).join(' ');
+
+			const itemDetail = (complDetail + ' ' + statusDetail).trim();
+
+			items.push({
+				label: `${s.icon}${s.prefix}`,
+				description: s.name,
+				detail: itemDetail ? DETAIL_SPACER + itemDetail : "",
+				spec: s
+			});
 		});
 		quickPick.items = inline.apply(items);
 	};
@@ -2192,10 +2278,14 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
 		}
 
+		const typeGlobalCounts = {};
+		allFiles.forEach(f => {
+			const info = parseFile(path.basename(f));
+			if (info) typeGlobalCounts[info.prefix] = (typeGlobalCounts[info.prefix] || 0) + 1;
+		});
+
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
-		const parentDetail = parentMdFile ? parentMdFile.renderDetail(allFiles, currentOpenPaths, availableTags) : "";
-		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		if (userInput) {
 			items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
@@ -2215,13 +2305,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 			}
 
 			if (actualSpec) {
-				const count = allFiles.filter(f => {
-					const info = parseFile(path.basename(f));
-					return info && info.prefix === actualSpec.prefix;
-				}).length;
+				const count = typeGlobalCounts[actualSpec.prefix] || 0;
 				items.push({
-					label: `$(plus)+`,
-					description: `Add a new ${actualSpec.name}${actualSpec.icon}${count} in ${parentTypeStr}: "${actualName}"`,
+					label: `$(plus) "${actualName}"`,
+					description: `add new ${actualSpec.name}${actualSpec.icon}${count} in ${parentTypeStr}`,
+					detail: `${actualSpec.prefix}${actualSpec.icon}${count}`,
 					isCreateAction: true,
 					val: userInput,
 					alwaysShow: true
@@ -2238,15 +2326,25 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 					return c ? `${s.icon}${c}` : '';
 				}).filter(x => x).join(' ');
 
+				const detailDistribution = SPECS.map(s => {
+					const c = childCounts[s.prefix];
+					const useCount = typeGlobalCounts[s.prefix] || 0;
+					return c ? `${s.prefix}${s.icon}${useCount} ` : '';
+				}).filter(x => x).join('');
+
 				items.push({
-					label: `$(plus)+`,
-					description: `Add a new item ${typeDistribution ? 'with types ' + typeDistribution : ''} in ${parentTypeStr}: "${userInput}"`,
+					label: `$(plus) "${userInput}"`,
+					description: `add new item ${typeDistribution ? 'with types ' + typeDistribution : ''} in ${parentTypeStr}`,
+					detail: detailDistribution.trim(),
 					isCreateAction: true,
 					val: userInput,
 					alwaysShow: true
 				});
 			}
 		}
+
+		const parentDetail = parentMdFile ? parentMdFile.renderDetail(allFiles, currentOpenPaths, availableTags) : "";
+		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
 			const mdFile = new MdFile(f);

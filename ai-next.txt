@@ -803,6 +803,10 @@ and the piclist prompt should be the types list item seperator
 		- description: {type name}
 		- detail: {for each completed of items with this type {completed prefix}{completed icon}{completed count}} {for each status of items with this type {status prefix}{status icon}{status count}}
 
+# crash
+- hitting F1 with a file item selected makes the picker no longer work and the workbench.action.showCommands wont run
+
+
 Undetermined ⬜
 None ⬛
 Lost 🟫

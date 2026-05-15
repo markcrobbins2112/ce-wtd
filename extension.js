@@ -996,6 +996,9 @@ class ActionsMenu {
 				});
 			}
 		} else if (this.menuType === 'Tags') {
+			if (targetType === 'tags') {
+				return source.filter(i => i.isFile).map(i => i.fullPath);
+			}
 			// This menu contains Tags themselves. For tag-based actions here, we might want to target files containing these tags.
 			const selectedTags = source.filter(i => i.tagId).map(i => i.tagId);
 			const allFiles = getSpecFiles(noteDir);
@@ -1074,20 +1077,24 @@ class ActionsMenu {
 			targets = [...new Set(targets)]; // Unique
 		} else {
 			// Selection / Item based
-			targets = fileItems.filter(i => {
-				const info = parseFile(path.basename(i.fullPath));
-				if (!info) return false;
-				if (levels.length > 0 && !levels.includes(-1)) {
-					if (!levels.includes(info.hierarchy.length)) return false;
-				}
-				if (filterTags.length > 0) {
-					const stats = getFileStats(i.fullPath);
-					if (!stats.tags.some(t => filterTags.includes(t))) return false;
-				}
-				return true;
-			}).map(i => i.fullPath);
+			if (targetType === 'tags' && this.menuType === 'Tags') {
+				targets = fileItems.map(i => i.fullPath);
+			} else {
+				targets = fileItems.filter(i => {
+					const info = parseFile(path.basename(i.fullPath));
+					if (!info) return false;
+					if (levels.length > 0 && !levels.includes(-1)) {
+						if (!levels.includes(info.hierarchy.length)) return false;
+					}
+					if (filterTags.length > 0) {
+						const stats = getFileStats(i.fullPath);
+						if (!stats.tags.some(t => filterTags.includes(t))) return false;
+					}
+					return true;
+				}).map(i => i.fullPath);
+			}
 
-			if (this.menuType === 'Tags' && targets.length === 0) {
+			if (this.menuType === 'Tags' && targets.length === 0 && targetType !== 'tags') {
 				const selectedTags = source.filter(i => i.tagId).map(i => i.tagId);
 				const allFiles = getSpecFiles(noteDir);
 				targets = allFiles.filter(f => {

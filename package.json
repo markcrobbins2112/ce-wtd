@@ -235,122 +235,122 @@
 			{
 				"command": "wtd.help",
 				"key": "f1",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.open",
 				"key": "f2",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.preview",
 				"key": "shift+f2",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.actions",
 				"key": "f3",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.actionsAlt",
 				"key": "alt+f3",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.close",
 				"key": "f4",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.closePreview",
 				"key": "shift+f4",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.setPriority",
 				"key": "f5",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.listUndone",
 				"key": "f7",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.markTodo",
 				"key": "ctrl+f7",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.listDone",
 				"key": "f8",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.markDone",
 				"key": "ctrl+f8",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.toggleMultiSelect",
 				"key": "f9",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.retitleSelected",
 				"key": "ctrl+f9",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.setStatus",
 				"key": "f11",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.manageTags",
 				"key": "f12",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.focus",
 				"key": "alt+f10 f10",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.newSubitemQuery",
 				"key": "insert",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.copyAll",
 				"key": "ctrl+insert",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.injectAll",
 				"key": "shift+insert",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.removeTag",
 				"key": "ctrl+u",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.back",
 				"key": "ctrl+backspace",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.copyAsZdash",
 				"key": "alt+z",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			},
 			{
 				"command": "wtd.findReferences",
 				"key": "alt+shift+z",
-				"when": "wtdPickerVisible"
+				"when": "inQuickOpen && wtdPickerVisible"
 			}
 		]
 	},

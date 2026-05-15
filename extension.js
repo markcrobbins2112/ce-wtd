@@ -83,7 +83,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState) {
+function itemsChildGauge(mdFile, allFiles, appState){
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -103,43 +103,43 @@ async function setupUserKeybindings(context) {
 	];
 
 	const desiredBindings = [
-		{ command: "wtd.help", key: "f1", when: "wtdPickerVisible" },
-		{ command: "wtd.open", key: "f2", when: "wtdPickerVisible" },
-		{ command: "wtd.preview", key: "shift+f2", when: "wtdPickerVisible" },
-		{ command: "wtd.openMarkdownEditor", key: "alt+shift+f2", when: "wtdPickerVisible" },
+		{ command: "wtd.help", key: "f1", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.open", key: "f2", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.preview", key: "shift+f2", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.openMarkdownEditor", key: "alt+shift+f2", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.actions", key: "f3", when: "wtdPickerVisible" },
-		{ command: "wtd.actionsAlt", key: "alt+f3", when: "wtdPickerVisible" },
-		{ command: "wtd.close", key: "f4", when: "wtdPickerVisible" },
-		{ command: "wtd.closePreview", key: "shift+f4", when: "wtdPickerVisible" },
-		{ command: "wtd.closeMarkdownEditor", key: "alt+shift+f4", when: "wtdPickerVisible" },
+		{ command: "wtd.actions", key: "f3", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.actionsAlt", key: "alt+f3", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.close", key: "f4", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.closePreview", key: "shift+f4", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.closeMarkdownEditor", key: "alt+shift+f4", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible" },
+		{ command: "wtd.setPriority", key: "f5", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.listUndone", key: "f7", when: "wtdPickerVisible" },
-		{ command: "wtd.markTodo", key: "ctrl+f7", when: "wtdPickerVisible" },
+		{ command: "wtd.listUndone", key: "f7", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.markTodo", key: "ctrl+f7", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.listDone", key: "f8", when: "wtdPickerVisible" },
-		{ command: "wtd.markDone", key: "ctrl+f8", when: "wtdPickerVisible" },
+		{ command: "wtd.listDone", key: "f8", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.markDone", key: "ctrl+f8", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.toggleMultiSelect", key: "f9", when: "wtdPickerVisible" },
-		{ command: "wtd.retitleSelected", key: "ctrl+f9", when: "wtdPickerVisible" },
+		{ command: "wtd.toggleMultiSelect", key: "f9", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.retitleSelected", key: "ctrl+f9", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.setStatus", key: "f11", when: "wtdPickerVisible" },
-		{ command: "wtd.manageTags", key: "f12", when: "wtdPickerVisible" },
-		{ command: "wtd.focus", key: "alt+f10 f10", when: "wtdPickerVisible" },
+		{ command: "wtd.setStatus", key: "f11", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.manageTags", key: "f12", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.focus", key: "alt+f10 f10", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.newSubitemQuery", key: "insert", when: "wtdPickerVisible" },
+		{ command: "wtd.newSubitemQuery", key: "insert", when: "inQuickOpen && wtdPickerVisible" },
 		//
-		{ command: "wtd.copyAll", key: "ctrl+insert", when: "wtdPickerVisible" },
-		{ command: "wtd.injectAll", key: "shift+insert", when: "wtdPickerVisible" },
-		{ command: "wtd.removeTag", key: "ctrl+u", when: "wtdPickerVisible" },
-		{ command: "wtd.back", key: "ctrl+backspace", when: "wtdPickerVisible" },
-		{ command: "wtd.back", key: "backspace", when: "wtdPickerVisible && wtdInputIsEmpty" },
-		{ command: "wtd.cancelBack", key: "space", when: "wtdPickerVisible && wtdReadyToGoBack && wtdInputIsEmpty" },
+		{ command: "wtd.copyAll", key: "ctrl+insert", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.injectAll", key: "shift+insert", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.removeTag", key: "ctrl+u", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.back", key: "ctrl+backspace", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.back", key: "backspace", when: "inQuickOpen && wtdPickerVisible && wtdInputIsEmpty" },
+		{ command: "wtd.cancelBack", key: "space", when: "inQuickOpen && wtdPickerVisible && wtdReadyToGoBack && wtdInputIsEmpty" },
 		//
-		{ command: "wtd.copyAsZdash", key: "alt+z", when: "wtdPickerVisible" },
-		{ command: "wtd.findReferences", key: "alt+shift+z", when: "wtdPickerVisible" }
+		{ command: "wtd.copyAsZdash", key: "alt+z", when: "inQuickOpen && wtdPickerVisible" },
+		{ command: "wtd.findReferences", key: "alt+shift+z", when: "inQuickOpen && wtdPickerVisible" }
 	];
 
 	try {
@@ -1368,6 +1368,21 @@ async function showTagsListMode(context) {
 		const tags = getTags().sort((a, b) => b.usage.total - a.usage.total);
 		const openPaths = getOpenPaths();
 		let items = [];
+
+		const query = quickPick.value.trim();
+		if (query !== '') {
+			const exact = tags.find(t => t.id === query);
+			if (!exact) {
+				items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+				items.push({
+					label: `$(plus) Create Tag: "${query}"`,
+					isCreateAction: true,
+					alwaysShow: true,
+					val: query
+				});
+			}
+		}
+
 		if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
 			formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath));
 		}
@@ -1442,9 +1457,18 @@ async function showTagsListMode(context) {
 		await am.executeAction(action);
 	};
 
-	quickPick.onDidAccept(() => {
+	quickPick.onDidAccept(async () => {
 		const pick = quickPick.activeItems[0];
-		if (pick && pick.tag) {
+		if (!pick) return;
+
+		if (pick.isCreateAction) {
+			quickPick.hide();
+			await createNewTagFlow(pick.val, context);
+			showTagsListMode(context);
+			return;
+		}
+
+		if (pick.tag) {
 			quickPick.hide();
 			showTagItemsPicker(pick.tag, context);
 		}
@@ -1464,6 +1488,7 @@ async function showTagsListMode(context) {
 	});
 
 	refresh();
+	quickPick.onDidChangeValue(() => refresh());
 	quickPick.show();
 }
 
@@ -3097,6 +3122,27 @@ function getTags() {
 	});
 }
 
+async function createNewTagFlow(initialName, context) {
+	const name = await vscode.window.showInputBox({ prompt: "Tag ID (filename safe)", value: initialName });
+	if (!name) return null;
+
+	const title = await vscode.window.showInputBox({ prompt: "Tag Title", value: name });
+	const icon = await vscode.window.showInputBox({ prompt: "Tag Icon (Emoji)", value: "🏷️" });
+	const desc = await vscode.window.showInputBox({ prompt: "Tag Description" });
+	const types = (await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" }) || "").toUpperCase().split('').sort().join('').trim();
+
+	const noteDir = getNoteDir();
+	const tagsDir = path.join(noteDir, '_tags');
+	if (!fs.existsSync(tagsDir)) fs.mkdirSync(tagsDir, { recursive: true });
+
+	const fp = path.join(tagsDir, `${name}.md`);
+	const zdot = generateZdotValue();
+	const content = `---\ntitle: ${title || name}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\nzdot: ${zdot}\n---`;
+	fs.writeFileSync(fp, content);
+	writeZdoti(zdot, fp);
+	return name;
+}
+
 async function showTagManager(refreshParent, parentPicker, context) {
 	const tags = getTags();
 	const openPaths = getOpenPaths();
@@ -3208,23 +3254,11 @@ async function showTagManager(refreshParent, parentPicker, context) {
 		if (!pick) return;
 		if (pick.action === 'create') {
 			quickPick.hide();
-			const name = await vscode.window.showInputBox({ prompt: "Tag ID (filename safe)" });
-			if (name) {
-				const title = await vscode.window.showInputBox({ prompt: "Tag Title" });
-				const icon = await vscode.window.showInputBox({ prompt: "Tag Icon (Emoji)" });
-				const desc = await vscode.window.showInputBox({ prompt: "Tag Description" });
-				const types = (await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" }) || "").toUpperCase().split('').sort().join('').trim();
-
-				const noteDir = getNoteDir();
-				const tagsDir = path.join(noteDir, '_tags');
-				const fp = path.join(tagsDir, `${name}.md`);
-				const zdot = generateZdotValue();
-				const content = `---\ntitle: ${title || name}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\nzdot: ${zdot}\n---`;
-				fs.writeFileSync(fp, content);
-				writeZdoti(zdot, fp);
-				showTagManager(refreshParent, parentPicker);
+			const newName = await createNewTagFlow("", context);
+			if (newName) {
+				showTagManager(refreshParent, parentPicker, context);
 			} else {
-				reFocus(quickPick);
+				reFocus(quickPick, updateItems);
 			}
 		} else {
 			quickPick.hide();
@@ -3272,6 +3306,20 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 	const updateItems = () => {
 		const menuItems = [];
 		const currentOpen = getOpenPaths();
+
+		const query = quickPick.value.trim();
+		if (query !== '') {
+			const exact = tags.find(t => t.id === query);
+			if (!exact) {
+				menuItems.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+				menuItems.push({
+					label: `$(plus) Create Tag: "${query}"`,
+					isCreateAction: true,
+					alwaysShow: true,
+					val: query
+				});
+			}
+		}
 
 		const getTagItem = (t) => {
 			const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
@@ -3394,25 +3442,24 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 	quickPick.onDidAccept(async () => {
 		const picks = quickPick.selectedItems;
 		const query = quickPick.value.trim();
+		const active = quickPick.activeItems[0];
+
+		if (active && active.isCreateAction) {
+			quickPick.hide();
+			const newName = await createNewTagFlow(active.val, context);
+			if (newName) {
+				showItemTagPicker(fileItems, refreshParent, parentPicker, context);
+			} else {
+				reFocus(quickPick, updateItems);
+			}
+			return;
+		}
 
 		if (query !== '' && quickPick.activeItems.length === 0) {
 			quickPick.hide();
-			const confirmedName = await vscode.window.showInputBox({ prompt: "Tag ID (filename safe)", value: query });
-			if (confirmedName) {
-				const title = await vscode.window.showInputBox({ prompt: "Tag Title", value: confirmedName });
-				const icon = await vscode.window.showInputBox({ prompt: "Tag Icon (Emoji)", value: "🏷️" });
-				const desc = await vscode.window.showInputBox({ prompt: "Tag Description" });
-				const types = (await vscode.window.showInputBox({ prompt: "Types (Prefixes, e.g. FSBT)" }) || "").toUpperCase().split('').sort().join('').trim();
-
-				const ntDir = getNoteDir();
-				const tDir = path.join(ntDir, '_tags');
-				if (!fs.existsSync(tDir)) fs.mkdirSync(tDir, { recursive: true });
-				const fp = path.join(tDir, `${confirmedName}.md`);
-				const zdot = generateZdotValue();
-				const content = `---\ntitle: ${title || confirmedName}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\nzdot: ${zdot}\n---`;
-				fs.writeFileSync(fp, content);
-				writeZdoti(zdot, fp);
-				showItemTagPicker(fileItems, refreshParent, parentPicker);
+			const newName = await createNewTagFlow(query, context);
+			if (newName) {
+				showItemTagPicker(fileItems, refreshParent, parentPicker, context);
 			} else {
 				reFocus(parentPicker, () => refreshParent(false, fileItems.length === 1 ? fileItems[0] : null));
 			}
@@ -3464,6 +3511,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		}
 	});
 
+	quickPick.onDidChangeValue(() => updateItems());
 	quickPick.show();
 }
 
@@ -3719,27 +3767,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-		for (const item of fileItems) {
-			const stats = getFileStats(item.fullPath);
-			let currentNum = stats.prioritynum;
-			let nextPrio = null;
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
 
-			if (direction > 0) {
-				// Find next higher priority icon
-				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-			} else {
-				// Find next lower priority icon
-				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-			}
-
-			if (nextPrio) {
-				await setPriority(item.fullPath, nextPrio);
-			}
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
 		}
-		reFocus(quickPick, refresh);
-	}
 
-	// Activation for new commands
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -3794,14 +3842,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -3834,6 +3882,7 @@ function activate(context) {
 			if (stats.zdot) {
 				const zdash = stats.zdot.replace(/^z\./, 'z-');
 				vscode.env.clipboard.writeText(zdash);
+				vscode.window.showInformationMessage(`WTD: Copied ${zdash} to clipboard`);
 				vscode.window.setStatusBarMessage(`WTD: Copied ${zdash} to clipboard`, 3000);
 			} else {
 				vscode.window.showWarningMessage("WTD: Focused item has no zdot");
@@ -3863,7 +3912,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) { }
+					} catch (e) {}
 				}
 			});
 

@@ -1,0 +1,53 @@
+{
+	"SPECS": [
+		{ "prefix": "A", "name": "Associates", "icon": "😎", "desc": "Contacts, Owners, Managers" },
+		{ "prefix": "B", "name": "Bugs", "icon": "🐞", "desc": "Defects, Deficiencies, Errors" },
+		{ "prefix": "C", "name": "Classes", "icon": "🏫", "desc": "Coding Classes" },
+		{ "prefix": "D", "name": "Docs", "icon": "📝", "desc": "Technical and User Docs" },
+		{ "prefix": "E", "name": "Epics", "icon": "⚜️", "desc": "Series of Goals" },
+		{ "prefix": "F", "name": "Features", "icon": "🍿", "desc": "Features of the Application" },
+		{ "prefix": "G", "name": "Givens", "icon": "🧊", "desc": "Assumptions" },
+		{ "prefix": "H", "name": "Hacks", "icon": "🪓", "desc": "Workarounds and Unsolvables" },
+		{ "prefix": "I", "name": "Instructions", "icon": "✨", "desc": "Walkthroughs" },
+		{ "prefix": "J", "name": "Jobs", "icon": "🏃‍♂️", "desc": "Threading, Batching, Agents" },
+		{ "prefix": "K", "name": "Keys", "icon": "⌨️", "desc": "Keyboard" },
+		{ "prefix": "L", "name": "Libraries", "icon": "📚", "desc": "Libraries Required/Potential" },
+		{ "prefix": "M", "name": "Modules", "icon": "💠", "desc": "Code Modules" },
+		{ "prefix": "N", "name": "Next", "icon": "🚀", "desc": "Next Steps, Roadmap" },
+		{ "prefix": "O", "name": "Objects", "icon": "🔰", "desc": "Data, Output" },
+		{ "prefix": "P", "name": "Products", "icon": "📦", "desc": "Product Flavors" },
+		{ "prefix": "Q", "name": "Queries", "icon": "❓", "desc": "Code Queries" },
+		{ "prefix": "R", "name": "Repo", "icon": "🤹‍♂️", "desc": "Repo, Checkins, Branches" },
+		{ "prefix": "S", "name": "Specs", "icon": "🔬", "desc": "Software Specs" },
+		{ "prefix": "T", "name": "Tasks", "icon": "🔨", "desc": "Developer Tasks" },
+		{ "prefix": "U", "name": "Usecases", "icon": "🛤️", "desc": "Operational Paths" },
+		{ "prefix": "V", "name": "Versions", "icon": "📇", "desc": "Build Versions" },
+		{ "prefix": "W", "name": "Workspaces", "icon": "📐", "desc": "Platforms, Environments" },
+		{ "prefix": "X", "name": "Xtensions", "icon": "🧩", "desc": "Extensions" },
+		{ "prefix": "Y", "name": "Why", "icon": "⛎", "desc": "Human Questions" },
+		{ "prefix": "Z", "name": "Zone", "icon": "🏈", "desc": "Divisions" }
+	],
+	"STATUSES": [
+		{ "name": "undetermined", "icon": "⬜" },
+		{ "name": "none", "icon": "⬛" },
+		{ "name": "lost", "icon": "🟫" },
+		{ "name": "preview", "icon": "👁️" },
+		{ "name": "work", "icon": "🏗️" },
+		{ "name": "review", "icon": "🔬" },
+		{ "name": "test", "icon": "🧪" },
+		{ "name": "final", "icon": "🏁" },
+		{ "name": "blocked", "icon": "🧱" },
+		{ "name": "dropped", "icon": "◾" },
+		{ "name": "duplicate", "icon": "♒" },
+		{ "name": "hold", "icon": "📛" }
+	],
+	"PRIORITIES": [
+		{ "name": "undetermined", "icon": "🤍", "num": -1 },
+		{ "name": "none", "icon": "🖤", "num": 0 },
+		{ "name": "top", "icon": "❤️", "num": 5 },
+		{ "name": "high", "icon": "🧡", "num": 4 },
+		{ "name": "normal", "icon": "💛", "num": 3 },
+		{ "name": "low", "icon": "💚", "num": 2 },
+		{ "name": "bottom", "icon": "💙", "num": 1 }
+	]
+}

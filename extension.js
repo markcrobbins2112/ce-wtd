@@ -2187,7 +2187,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		if (userInput) {
-			const parentTitleShort = parentInfo.yaml?.title || parentInfo.slug || parentInfo.idPath;
+			const cleanParentDetail = parentDetail.trim() || parentInfo.slug || parentInfo.idPath;
 			let actualSpec = spec;
 			let actualName = userInput;
 			const m = userInput.match(/^([A-Z])\s+(.*)$/);
@@ -2199,7 +2199,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				}
 			}
 			const typeStr = actualSpec ? `${actualSpec.icon}${actualSpec.name}` : "subitem";
-			items.push({ label: `$(plus) Add a new ${typeStr} to ${parentTitleShort}: "${actualName}"`, isCreateAction: true, val: userInput, alwaysShow: true });
+			items.push({ label: `$(plus) Add a new ${typeStr} to ${cleanParentDetail}: "${actualName}"`, isCreateAction: true, val: userInput, alwaysShow: true });
 		}
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
@@ -2887,31 +2887,66 @@ async function retitleFile(fp, info, title) {
 }
 
 async function showCreationWizard(spec, name, parent = null, context = null) {
-	// Stage 1: Completed State
-	const states = [
-		{ label: "⬛ Not a task", val: "n/a", description: "Default" },
-		{ label: "⬜ To Do", val: "todo" },
-		{ label: "🏁 Done", val: "done" }
+	const noteDir = getNoteDir();
+	const allFiles = getSpecFiles(noteDir);
+	const typePrefix = spec ? spec.prefix : '*';
+
+	// Stage 1: Completion State
+	const doneStats = {}, todoStats = {}, naStats = {};
+	let typeDone = 0, typeTodo = 0, typeNA = 0;
+
+	allFiles.forEach(f => {
+		const info = parseFile(path.basename(f));
+		if (!info) return;
+		const stats = getFileStats(f);
+		const p = info.prefix;
+		if (stats.isNA) {
+			naStats[p] = (naStats[p] || 0) + 1;
+			if (p === typePrefix || typePrefix === '*') typeNA++;
+		} else if (stats.completed) {
+			doneStats[p] = (doneStats[p] || 0) + 1;
+			if (p === typePrefix || typePrefix === '*') typeDone++;
+		} else {
+			todoStats[p] = (todoStats[p] || 0) + 1;
+			if (p === typePrefix || typePrefix === '*') typeTodo++;
+		}
+	});
+
+	const getDetail = (statMap) => {
+		return Object.entries(statMap).map(([p, count]) => {
+			const s = SPECS.find(sp => sp.prefix === p);
+			return s ? `${s.icon}${count}` : '';
+		}).filter(x => x).join(' ');
+	};
+
+	const stateItems = [
+		{ label: `${ICON_NA}${typeNA}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${ICON_NA}N`, val: 'n/a', description: 'Not a Task', detail: getDetail(naStats), alwaysShow: true },
+		{ label: `${ICON_TODO}${typeTodo}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${ICON_TODO}T`, val: 'todo', description: 'Todo', detail: getDetail(todoStats), alwaysShow: true },
+		{ label: `${ICON_DONE}${typeDone}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${ICON_DONE}D`, val: 'done', description: 'Done', detail: getDetail(doneStats), alwaysShow: true }
 	];
 
-	const statePick = await vscode.window.showQuickPick(states, { placeHolder: "Select Completed State" });
+	const statePick = await vscode.window.showQuickPick(stateItems, { placeHolder: "Select Completed State" });
 	if (!statePick) return null;
-	const completedVal = statePick.val;
+
+	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+	const completedVal = statePick.val === 'done' ? now : (statePick.val === 'todo' ? '' : 'n/a');
 
 	// Stage 2: Tags (Multi-select)
 	const tags = getTags();
-	const typePrefix = spec.prefix;
 
 	// Recents
 	let globalRecents = context?.globalState.get('wtdRecentTagsByType', {}) || {};
 	let typeRecents = globalRecents[typePrefix] || [];
 
-	const items = [];
+	const tagItems = [];
 	const addedTagIds = new Set();
 	const pushTag = (t, detailPrefix = "") => {
 		if (addedTagIds.has(t.id)) return;
 		addedTagIds.add(t.id);
-		items.push({
+		tagItems.push({
 			label: `${t.yaml.icon || '🏷️'} ${t.yaml.title || t.id}`,
 			description: t.yaml.description || "",
 			detail: detailPrefix + (t.usage.total > 0 ? ` Usage: ${t.usage.total}` : ""),
@@ -2920,7 +2955,7 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	};
 
 	if (typeRecents.length > 0) {
-		items.push({ label: "Recents", kind: vscode.QuickPickItemKind.Separator });
+		tagItems.push({ label: "Recents", kind: vscode.QuickPickItemKind.Separator });
 		typeRecents.forEach(tid => {
 			const t = tags.find(tag => tag.id === tid);
 			if (t) pushTag(t, "Recent: ");
@@ -2930,15 +2965,36 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	// All tags of that type
 	const typeTags = tags.filter(t => t.yaml.types && t.yaml.types.includes(typePrefix));
 	if (typeTags.length > 0) {
-		items.push({ label: `Tags for ${spec.name}`, kind: vscode.QuickPickItemKind.Separator });
+		tagItems.push({ label: `Tags for ${spec ? spec.name : 'this type'}`, kind: vscode.QuickPickItemKind.Separator });
 		typeTags.sort((a, b) => b.usage.total - a.usage.total).forEach(t => pushTag(t));
 	}
 
-	// Others
-	items.push({ label: "All Tags", kind: vscode.QuickPickItemKind.Separator });
-	tags.sort((a, b) => b.usage.total - a.usage.total).forEach(t => pushTag(t));
+	// Group others by type
+	const groups = {};
+	tags.forEach(t => {
+		const tTypes = t.yaml.types ? t.yaml.types.split('').filter(p => p.trim()) : ['All'];
+		tTypes.forEach(ty => {
+			if (!groups[ty]) groups[ty] = [];
+			groups[ty].push(t);
+		});
+	});
 
-	const selectedTags = await vscode.window.showQuickPick(items, {
+	Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).forEach(([ty, list]) => {
+		const s = SPECS.find(sp => sp.prefix === ty);
+		const label = s ? `${s.icon}${s.name}` : ty;
+		let first = true;
+		list.sort((a, b) => b.usage.total - a.usage.total).forEach(t => {
+			if (!addedTagIds.has(t.id)) {
+				if (first) {
+					tagItems.push({ label, kind: vscode.QuickPickItemKind.Separator });
+					first = false;
+				}
+				pushTag(t);
+			}
+		});
+	});
+
+	const selectedTags = await vscode.window.showQuickPick(tagItems, {
 		placeHolder: `Select Tags for ${name}`,
 		canPickMany: true
 	});

@@ -779,6 +779,17 @@ and the piclist prompt should be the types list item seperator
 										- if I make a subitem to P-00001 with serial S-00001 then the filename should start with S-00001,P-00001-
 										- if I then make a subitem to S-00001 with serial U-00001 then the filename should start with U-00001,S-00001,P-00001-
 								- go to list of all of parent, select the item we just made
+# add menu items, format:
+	- separator: ⚡Action
+	- label: {plusicon}+
+	- description: Add a new {type name}{typeicon}{type count} in {typeicon}{type name}
+# add menu subitems, format:
+	- separator: ⚡Action
+	- label: {plusicon}+
+	- when type is known from Query first level
+		- description: Add a new {type name}{typeicon}{type count} in {folder typeicon}{type name}
+	- when type is not chosen yet
+		- description: Add a new item {with types {type icon}{type item count}} in {folder typeicon}{type name}
 
 
 Undetermined ⬜

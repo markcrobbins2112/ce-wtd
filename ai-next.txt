@@ -949,7 +949,7 @@ delete selected tags
 action menu: open selected tags gives criteria error:
 - it should use the tags in the action menu list
 
-
+action menu: open close selected tags should return to the tags list with the selected, selected
 
 
 

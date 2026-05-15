@@ -59,7 +59,7 @@
 					"default": "notes",
 					"description": "Folder where markdown notes are stored."
 				},
-				"zdotter.zdotdir": {
+				"wtd.zdotdir": {
 					"type": "string",
 					"default": "",
 					"description": "Root directory for zdoti files. Leave blank to default to <workspace>/.zdotter (or your home directory if no workspace is open)."

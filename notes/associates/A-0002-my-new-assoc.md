@@ -2,8 +2,8 @@
 title: My new assoc
 created: 2026-05-11 08:04
 updated: 2026-05-11 08:04
-completed: 2026-05-11 09:02
-tags: 
+completed: 2026-05-11 10:01
+tags:
 ---
 # Children
 # Siblings
@@ -11,4 +11,4 @@ tags:
 # Parent
 - [[A-0001-ass]]
 
-- [[A-index]]
+- [ ] [[A-index]]

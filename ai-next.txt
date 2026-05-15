@@ -842,6 +842,24 @@ and shift+F4 to close the preview if open
 
 
 
+markdown.showPreview
+markdown-editor.openEditor
+
+tab has label like 'Preview {filename.md}' - so match on that
+
+I want alt+shift+f2 to open item with markdown-editor.openEditor
+I want alt+shift+f4 to close items opened with markdown-editor.openEditor
+tabs for markdown editor has t.label === '{filename.md}' and a t.input.viewType of 'mainThreadWebview-markdown-editor'
+find the fullpath by looking at all the files
+icons:
+🔵 - text editor
+🟢 - text editor and preview
+🟡 - preview
+🟠 - preview and markdown editor
+🔴 - markdown editor
+🟣 - markdown editor and text editor
+🟤 - text editor and preview and markdown editor
+
 
 
 

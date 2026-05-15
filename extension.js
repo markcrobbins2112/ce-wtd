@@ -8,7 +8,14 @@ const cp = require('child_process');
 // ==========================
 // CONFIGURATION & SPECS
 // ==========================
-const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_NA = "💠", ICON_OPEN = "🔵", ICON_PREVIEW = "🟣", ICON_BOTH = "🟠", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀", ICON_CHILDREN = "🔻";
+const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_NA = "💠", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀", ICON_CHILDREN = "🔻";
+const ICON_T = "🔵"; // Text editor
+const ICON_TP = "🟢"; // Text editor and preview
+const ICON_P = "🟡"; // Preview
+const ICON_PM = "🟠"; // Preview and markdown editor
+const ICON_M = "🔴"; // Markdown editor
+const ICON_MT = "🟣"; // Markdown editor and text editor
+const ICON_TPM = "🟤"; // All three
 const DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 
 const SPECS = [
@@ -76,7 +83,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState){
+function itemsChildGauge(mdFile, allFiles, appState) {
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -99,11 +106,13 @@ async function setupUserKeybindings(context) {
 		{ command: "wtd.help", key: "f1", when: "wtdPickerVisible" },
 		{ command: "wtd.open", key: "f2", when: "wtdPickerVisible" },
 		{ command: "wtd.preview", key: "shift+f2", when: "wtdPickerVisible" },
+		{ command: "wtd.openMarkdownEditor", key: "alt+shift+f2", when: "wtdPickerVisible" },
 		//
 		{ command: "wtd.actions", key: "f3", when: "wtdPickerVisible" },
 		{ command: "wtd.actionsAlt", key: "alt+f3", when: "wtdPickerVisible" },
 		{ command: "wtd.close", key: "f4", when: "wtdPickerVisible" },
 		{ command: "wtd.closePreview", key: "shift+f4", when: "wtdPickerVisible" },
+		{ command: "wtd.closeMarkdownEditor", key: "alt+shift+f4", when: "wtdPickerVisible" },
 		//
 		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible" },
 		//
@@ -290,37 +299,79 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 	});
 }
 
+function isMdPreview(tab) {
+	const label = tab.label || '';
+	if (label.startsWith('Preview ')) return true;
+
+	const input = tab.input;
+	if (!input) return false;
+
+	const viewType = input.viewType || '';
+	const scheme = (input.uri && input.uri.scheme) ? input.uri.scheme : '';
+	const fsPath = (input.uri && input.uri.fsPath) ? input.uri.fsPath : '';
+
+	return (
+		scheme === 'markdown' ||
+		viewType.toLowerCase().includes('markdown') ||
+		viewType.toLowerCase().includes('preview') ||
+		(fsPath.endsWith('.md') && viewType !== '' && viewType !== 'default' && viewType !== 'main' && viewType !== 'text')
+	);
+}
+
+function isMdEditor(tab) {
+	const input = tab.input;
+	if (!input) return false;
+	const viewType = input.viewType || '';
+	return viewType === 'mainThreadWebview-markdown-editor';
+}
+
+function getTabPath(tab, allFiles) {
+	const input = tab.input;
+	const label = tab.label || '';
+
+	if (input && input.uri) return input.uri.fsPath;
+
+	// Markdown Editor check: label is exactly filename.md
+	if (isMdEditor(tab) && label.endsWith('.md')) {
+		const matched = allFiles.find(f => path.basename(f) === label);
+		if (matched) return matched;
+	}
+
+	if (label.startsWith('Preview ')) {
+		const fileName = label.substring(8);
+		const matched = allFiles.find(f => path.basename(f) === fileName);
+		return matched || null;
+	}
+	return null;
+}
+
 function getAppState() {
 	const openPaths = new Set();
 	const previewPaths = new Set();
+	const editorPaths = new Set();
+	const noteDir = getNoteDir();
+	const allFiles = (noteDir && fs.existsSync(noteDir)) ? getAllMdFiles(noteDir) : [];
+
 	vscode.window.tabGroups.all.forEach(g => {
 		g.tabs.forEach(t => {
-			const input = t.input;
-			if (input && input.uri) {
-				const fsPath = input.uri.fsPath;
-				const viewType = input.viewType || '';
-				const scheme = input.uri.scheme || '';
-				const isMarkdownPreview = (
-					scheme === 'markdown' ||
-					viewType.includes('markdown.preview') ||
-					viewType === 'vscode.markdown.preview.editor' ||
-					(fsPath.endsWith('.md') && viewType !== '' && viewType !== 'default' && viewType !== 'main')
-				);
-
-				if (isMarkdownPreview) {
+			const fsPath = getTabPath(t, allFiles);
+			if (fsPath) {
+				if (isMdPreview(t)) {
 					previewPaths.add(fsPath);
+				} else if (isMdEditor(t)) {
+					editorPaths.add(fsPath);
 				} else {
 					openPaths.add(fsPath);
 				}
 			}
 		});
 	});
-	return { openPaths, previewPaths };
+	return { openPaths, previewPaths, editorPaths };
 }
 
 function getOpenPaths() {
 	const state = getAppState();
-	return new Set([...state.openPaths, ...state.previewPaths]);
+	return new Set([...state.openPaths, ...state.previewPaths, ...state.editorPaths]);
 }
 
 function getNoteDir() {
@@ -463,6 +514,21 @@ function getFileStats(filePath) {
 	}
 }
 
+function getFileOpenIcon(fp, appState) {
+	const text = appState.openPaths.has(fp);
+	const prev = appState.previewPaths.has(fp);
+	const edit = appState.editorPaths.has(fp);
+
+	if (text && prev && edit) return ICON_TPM;
+	if (text && prev) return ICON_TP;
+	if (text && edit) return ICON_MT;
+	if (prev && edit) return ICON_PM;
+	if (text) return ICON_T;
+	if (prev) return ICON_P;
+	if (edit) return ICON_M;
+	return ICON_CLOSED;
+}
+
 function getFileItemDetail(info, stats, allFiles, appState = null) {
 	const parentId = `${info.prefix}-${info.idPath}`;
 	const children = allFiles.filter(cf => {
@@ -477,7 +543,8 @@ function getFileItemDetail(info, stats, allFiles, appState = null) {
 			stats: getFileStats(cf),
 			prefix: cInfo.prefix,
 			isOpen: appState ? appState.openPaths.has(cf) : false,
-			isPreview: appState ? appState.previewPaths.has(cf) : false
+			isPreview: appState ? appState.previewPaths.has(cf) : false,
+			isEditor: appState ? appState.editorPaths.has(cf) : false
 		};
 	});
 	const cTotal = childData.length;
@@ -485,16 +552,20 @@ function getFileItemDetail(info, stats, allFiles, appState = null) {
 	const typeStats = {};
 	childData.forEach(cd => {
 		if (!typeStats[cd.prefix]) {
-			typeStats[cd.prefix] = { total: 0, done: 0, todo: 0, na: 0, open: 0, preview: 0, both: 0 };
+			typeStats[cd.prefix] = { total: 0, done: 0, todo: 0, na: 0, open: 0, preview: 0, editor: 0, tp: 0, pm: 0, mt: 0, tpm: 0 };
 		}
 		typeStats[cd.prefix].total++;
 		if (cd.stats.isNA) typeStats[cd.prefix].na++;
 		else if (cd.stats.completed) typeStats[cd.prefix].done++;
 		else typeStats[cd.prefix].todo++;
 
-		if (cd.isOpen && cd.isPreview) typeStats[cd.prefix].both++;
+		if (cd.isOpen && cd.isPreview && cd.isEditor) typeStats[cd.prefix].tpm++;
+		else if (cd.isOpen && cd.isPreview) typeStats[cd.prefix].tp++;
+		else if (cd.isOpen && cd.isEditor) typeStats[cd.prefix].mt++;
+		else if (cd.isPreview && cd.isEditor) typeStats[cd.prefix].pm++;
 		else if (cd.isOpen) typeStats[cd.prefix].open++;
 		else if (cd.isPreview) typeStats[cd.prefix].preview++;
+		else if (cd.isEditor) typeStats[cd.prefix].editor++;
 	});
 
 	const typeIcons = Object.entries(typeStats).map(([p, s]) => {
@@ -502,9 +573,13 @@ function getFileItemDetail(info, stats, allFiles, appState = null) {
 		const icon = spec ? spec.icon : p;
 		let text = `${icon}${s.total}${ICON_DONE}${s.done}${ICON_TODO}${s.todo}`;
 		if (s.na > 0) text += `${ICON_NA}${s.na}`;
-		if (s.open > 0) text += `${ICON_OPEN}${s.open}`;
-		if (s.preview > 0) text += `${ICON_PREVIEW}${s.preview}`;
-		if (s.both > 0) text += `${ICON_BOTH}${s.both}`;
+		if (s.open > 0) text += `${ICON_T}${s.open}`;
+		if (s.preview > 0) text += `${ICON_P}${s.preview}`;
+		if (s.editor > 0) text += `${ICON_M}${s.editor}`;
+		if (s.tp > 0) text += `${ICON_TP}${s.tp}`;
+		if (s.pm > 0) text += `${ICON_PM}${s.pm}`;
+		if (s.mt > 0) text += `${ICON_MT}${s.mt}`;
+		if (s.tpm > 0) text += `${ICON_TPM}${s.tpm}`;
 		return text;
 	}).join(" ");
 
@@ -691,8 +766,10 @@ class ActionsMenu {
 		} else if (this.menuType === 'Items' || this.menuType === 'TagItems' || this.menuType === 'SubItems') {
 			items.push({ label: "Selection Actions", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "❇️🔵 Open Files", action: 'open' });
+			items.push({ label: "❇️🔴 Open in Markdown Editor (Alt+Shift+F2)", action: 'openMarkdownEditor' });
 			items.push({ label: "👁️📖 Preview Files (Shift+F2)", action: 'preview' });
 			items.push({ label: "💢⚫ Close Files", action: 'close' });
+			items.push({ label: "💢🔴 Close Markdown Editor (Alt+Shift+F4)", action: 'closeMarkdownEditor' });
 			items.push({ label: "💢👁️ Close Preview (Shift+F4)", action: 'closePreview' });
 			items.push({ label: "📋⛓️ Copy Wikilinks", action: 'copyLink' });
 			items.push({ label: "💉⛓️ Inject Wikilinks", action: 'injectLink' });
@@ -989,42 +1066,61 @@ class ActionsMenu {
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				return true;
+				break;
 			case 'openAlt':
 				for (const f of targets) {
 					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: false });
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				return true;
+				break;
 			case 'preview':
 				try {
-					await Promise.all(targets.map(f => vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(f))));
+					for (const f of targets) {
+						await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(f));
+					}
 				} catch (e) {
 					console.error("WTD: Preview failed", e);
 				}
 				needsRefreshDelay = true;
 				break;
+			case 'openMarkdownEditor':
+				try {
+					for (const f of targets) {
+						await vscode.commands.executeCommand('markdown-editor.openEditor', vscode.Uri.file(f));
+					}
+				} catch (e) {
+					console.error("WTD: Markdown Editor failed", e);
+				}
+				needsRefreshDelay = true;
+				break;
+			case 'closeMarkdownEditor':
+				const mPathsToClose = new Set(targets);
+				const cmPromises = [];
+				const cmNoteDir = getNoteDir();
+				const cmAllFiles = (cmNoteDir && fs.existsSync(cmNoteDir)) ? getAllMdFiles(cmNoteDir) : [];
+
+				vscode.window.tabGroups.all.forEach(g => {
+					g.tabs.forEach(t => {
+						const fsPath = getTabPath(t, cmAllFiles);
+						if (fsPath && isMdEditor(t) && mPathsToClose.has(fsPath)) {
+							cmPromises.push(vscode.window.tabGroups.close(t));
+						}
+					});
+				});
+				await Promise.all(cmPromises);
+				needsRefreshDelay = true;
+				break;
 			case 'closePreview':
 				const pPathsToClose = new Set(targets);
 				const cpPromises = [];
+				const cpNoteDir = getNoteDir();
+				const cpAllFiles = (cpNoteDir && fs.existsSync(cpNoteDir)) ? getAllMdFiles(cpNoteDir) : [];
+
 				vscode.window.tabGroups.all.forEach(g => {
 					g.tabs.forEach(t => {
-						const input = t.input;
-						if (!input) return;
-						const fsPath = (input.uri) ? input.uri.fsPath : null;
-						if (!fsPath) return;
-
-						const viewType = input.viewType || '';
-						const scheme = (input.uri && input.uri.scheme) ? input.uri.scheme : '';
-						const isMarkdownPreview = (
-							scheme === 'markdown' ||
-							viewType.includes('markdown.preview') ||
-							viewType === 'vscode.markdown.preview.editor' ||
-							(fsPath.endsWith('.md') && viewType !== '' && viewType !== 'default' && viewType !== 'main')
-						);
-
-						if (isMarkdownPreview && pPathsToClose.has(fsPath)) {
+						const fsPath = getTabPath(t, cpAllFiles);
+						if (fsPath && isMdPreview(t) && pPathsToClose.has(fsPath)) {
 							cpPromises.push(vscode.window.tabGroups.close(t));
 						}
 					});
@@ -1164,11 +1260,11 @@ class ActionsMenu {
 		}
 
 		if (needsRefreshDelay) {
-			await new Promise(r => setTimeout(r, 400));
+			await new Promise(r => setTimeout(r, 600));
 		}
 
 		if (this.picker.refresh) this.picker.refresh();
-		reFocus(this.picker, this.picker.refresh, action.includes('close'));
+		reFocus(this.picker, this.picker.refresh, action.includes('close') || action.includes('Preview') || action.includes('MarkdownEditor') || action === 'preview');
 		return false;
 	}
 
@@ -1422,9 +1518,19 @@ async function showMainMenu(context, initialFocus = null) {
 		const allDone = fileData.filter(d => d.stats.completed).length;
 		const allNA = fileData.filter(d => d.stats.isNA).length;
 		const allTodo = fileData.length - allDone - allNA;
-		const allOpen = fileData.filter(d => d.isOpen && !d.isPreview).length;
-		const allPreview = fileData.filter(d => d.isPreview && !d.isOpen).length;
-		const allBoth = fileData.filter(d => d.isOpen && d.isPreview).length;
+
+		// Summary stats for all items
+		const allStats = { t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0 };
+		fileData.forEach(d => {
+			const icon = getFileOpenIcon(d.f, appState);
+			if (icon === ICON_T) allStats.t++;
+			else if (icon === ICON_TP) allStats.tp++;
+			else if (icon === ICON_P) allStats.p++;
+			else if (icon === ICON_PM) allStats.pm++;
+			else if (icon === ICON_M) allStats.m++;
+			else if (icon === ICON_MT) allStats.mt++;
+			else if (icon === ICON_TPM) allStats.tpm++;
+		});
 
 		// Summary for All Items details
 		const typeCounts = {};
@@ -1505,9 +1611,18 @@ async function showMainMenu(context, initialFocus = null) {
 		const tagsDone = taggedFileData.filter(d => d.stats.completed).length;
 		const tagsNA = taggedFileData.filter(d => d.stats.isNA).length;
 		const tagsTodo = taggedFileData.length - tagsDone - tagsNA;
-		const tagsOpen = taggedFileData.filter(d => d.isOpen && !d.isPreview).length;
-		const tagsPreview = taggedFileData.filter(d => d.isPreview && !d.isOpen).length;
-		const tagsBoth = taggedFileData.filter(d => d.isOpen && d.isPreview).length;
+
+		const tagOpenStats = { t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0 };
+		taggedFileData.forEach(d => {
+			const icon = getFileOpenIcon(d.f, appState);
+			if (icon === ICON_T) tagOpenStats.t++;
+			else if (icon === ICON_TP) tagOpenStats.tp++;
+			else if (icon === ICON_P) tagOpenStats.p++;
+			else if (icon === ICON_PM) tagOpenStats.pm++;
+			else if (icon === ICON_M) tagOpenStats.m++;
+			else if (icon === ICON_MT) tagOpenStats.mt++;
+			else if (icon === ICON_TPM) tagOpenStats.tpm++;
+		});
 
 		const items = [];
 		// Priority List item
@@ -1519,16 +1634,28 @@ async function showMainMenu(context, initialFocus = null) {
 		items.push({ label: `@🕒`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
-		let tagsOpenStr = ` ${ICON_OPEN}${tagsOpen}`;
-		if (tagsPreview > 0) tagsOpenStr += ` ${ICON_PREVIEW}${tagsPreview}`;
-		if (tagsBoth > 0) tagsOpenStr += ` ${ICON_BOTH}${tagsBoth}`;
+		let tagsOpenStr = "";
+		if (tagOpenStats.t > 0) tagsOpenStr += ` ${ICON_T}${tagOpenStats.t}`;
+		if (tagOpenStats.p > 0) tagsOpenStr += ` ${ICON_P}${tagOpenStats.p}`;
+		if (tagOpenStats.m > 0) tagsOpenStr += ` ${ICON_M}${tagOpenStats.m}`;
+		if (tagOpenStats.tp > 0) tagsOpenStr += ` ${ICON_TP}${tagOpenStats.tp}`;
+		if (tagOpenStats.pm > 0) tagsOpenStr += ` ${ICON_PM}${tagOpenStats.pm}`;
+		if (tagOpenStats.mt > 0) tagsOpenStr += ` ${ICON_MT}${tagOpenStats.mt}`;
+		if (tagOpenStats.tpm > 0) tagsOpenStr += ` ${ICON_TPM}${tagOpenStats.tpm}`;
+
 		items.push({ label: `🏷️${tags.length} ${tagDeclaredDesc} ${ICON_TODO}${tagsTodo} ${ICON_DONE}${tagsDone} ${ICON_NA}${tagsNA}${tagsOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🏷️#`, description: "Tags List", detail: DETAIL_SPACER + "All tags", isTags: true });
 
 		// All Items item
-		let allOpenStr = ` ${ICON_OPEN}${allOpen}`;
-		if (allPreview > 0) allOpenStr += ` ${ICON_PREVIEW}${allPreview}`;
-		if (allBoth > 0) allOpenStr += ` ${ICON_BOTH}${allBoth}`;
+		let allOpenStr = "";
+		if (allStats.t > 0) allOpenStr += ` ${ICON_T}${allStats.t}`;
+		if (allStats.p > 0) allOpenStr += ` ${ICON_P}${allStats.p}`;
+		if (allStats.m > 0) allOpenStr += ` ${ICON_M}${allStats.m}`;
+		if (allStats.tp > 0) allOpenStr += ` ${ICON_TP}${allStats.tp}`;
+		if (allStats.pm > 0) allOpenStr += ` ${ICON_PM}${allStats.pm}`;
+		if (allStats.mt > 0) allOpenStr += ` ${ICON_MT}${allStats.mt}`;
+		if (allStats.tpm > 0) allOpenStr += ` ${ICON_TPM}${allStats.tpm}`;
+
 		items.push({ label: `🌐${fileData.length} 🏷️${allTagsCount} ${ICON_TODO}${allTodo} ${ICON_DONE}${allDone} ${ICON_NA}${allNA}${allOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🌐 0`, description: "All Items", detail: allDetails ? DETAIL_SPACER + allDetails : "", isAll: true });
 
@@ -1537,14 +1664,28 @@ async function showMainMenu(context, initialFocus = null) {
 			const done = tData.filter(d => d.stats.completed).length;
 			const na = tData.filter(d => d.stats.isNA).length;
 			const todo = tData.length - done - na;
-			const open = tData.filter(d => d.isOpen && !d.isPreview).length;
-			const preview = tData.filter(d => d.isPreview && !d.isOpen).length;
-			const both = tData.filter(d => d.isOpen && d.isPreview).length;
 			const tagUsages = typeTagUsages[s.prefix] || 0;
 
-			let typeOpenStr = ` ${ICON_OPEN}${open}`;
-			if (preview > 0) typeOpenStr += ` ${ICON_PREVIEW}${preview}`;
-			if (both > 0) typeOpenStr += ` ${ICON_BOTH}${both}`;
+			const typeOpenStats = { t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0 };
+			tData.forEach(d => {
+				const icon = getFileOpenIcon(d.f, appState);
+				if (icon === ICON_T) typeOpenStats.t++;
+				else if (icon === ICON_TP) typeOpenStats.tp++;
+				else if (icon === ICON_P) typeOpenStats.p++;
+				else if (icon === ICON_PM) typeOpenStats.pm++;
+				else if (icon === ICON_M) typeOpenStats.m++;
+				else if (icon === ICON_MT) typeOpenStats.mt++;
+				else if (icon === ICON_TPM) typeOpenStats.tpm++;
+			});
+
+			let typeOpenStr = "";
+			if (typeOpenStats.t > 0) typeOpenStr += ` ${ICON_T}${typeOpenStats.t}`;
+			if (typeOpenStats.p > 0) typeOpenStr += ` ${ICON_P}${typeOpenStats.p}`;
+			if (typeOpenStats.m > 0) typeOpenStr += ` ${ICON_M}${typeOpenStats.m}`;
+			if (typeOpenStats.tp > 0) typeOpenStr += ` ${ICON_TP}${typeOpenStats.tp}`;
+			if (typeOpenStats.pm > 0) typeOpenStr += ` ${ICON_PM}${typeOpenStats.pm}`;
+			if (typeOpenStats.mt > 0) typeOpenStr += ` ${ICON_MT}${typeOpenStats.mt}`;
+			if (typeOpenStats.tpm > 0) typeOpenStr += ` ${ICON_TPM}${typeOpenStats.tpm}`;
 
 			items.push({ label: `${s.icon}${tData.length} 🏷️${tagUsages} ${ICON_TODO}${todo} ${ICON_DONE}${done} ${ICON_NA}${na}${typeOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc ? DETAIL_SPACER + s.desc : "", spec: s });
@@ -2055,12 +2196,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				if (f.stats.isNA) complIcon = ICON_NA;
 				else if (f.stats.completed) complIcon = ICON_DONE;
 
-				let openIcon = ICON_CLOSED;
-				const isOpen = currentOpenPaths.has(f.path);
-				const isPreview = currentPreviewPaths.has(f.path);
-				if (isOpen && isPreview) openIcon = ICON_BOTH;
-				else if (isOpen) openIcon = ICON_OPEN;
-				else if (isPreview) openIcon = ICON_PREVIEW;
+				const openIcon = getFileOpenIcon(f.path, appState);
 
 				items.push({
 					label: `${complIcon}${openIcon} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
@@ -2231,8 +2367,8 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			});
 		});
 
-		const typeCounts = {};
-		const typeDetailInfo = {}; // prefix -> { done, todo, na, open, statuses: {} }
+		const typeDetailInfo = {}; // prefix -> { done, todo, na, t, tp, p, pm, m, mt, tpm, statuses: {} }
+		const appState = getAppState();
 
 		allFiles.forEach(f => {
 			const info = parseFile(path.basename(f));
@@ -2241,7 +2377,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			typeCounts[prefix] = (typeCounts[prefix] || 0) + 1;
 
 			if (!typeDetailInfo[prefix]) {
-				typeDetailInfo[prefix] = { done: 0, todo: 0, na: 0, open: 0, statuses: {} };
+				typeDetailInfo[prefix] = { done: 0, todo: 0, na: 0, t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0, statuses: {} };
 			}
 			const st = typeDetailInfo[prefix];
 			const fs = getFileStats(f);
@@ -2249,7 +2385,14 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			else if (fs.completed) st.done++;
 			else st.todo++;
 
-			if (currentOpen.has(f)) st.open++;
+			const icon = getFileOpenIcon(f, appState);
+			if (icon === ICON_T) st.t++;
+			else if (icon === ICON_TP) st.tp++;
+			else if (icon === ICON_P) st.p++;
+			else if (icon === ICON_PM) st.pm++;
+			else if (icon === ICON_M) st.m++;
+			else if (icon === ICON_MT) st.mt++;
+			else if (icon === ICON_TPM) st.tpm++;
 
 			const status = STATUSES.find(s => fs.status && fs.status.includes(s.icon));
 			if (status) {
@@ -2263,7 +2406,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		items.push({
 			label: ICON_CURSOR + CLEAR_SPACER,
 			description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
-			detail: parentMdFile ? parentMdFile.renderDetail(allFiles, currentOpen, availableTags) : "",
+			detail: parentMdFile ? parentMdFile.renderDetail(allFiles, appState, availableTags) : "",
 			isParent: true,
 			alwaysShow: true
 		});
@@ -2277,7 +2420,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 				if (s) {
 					const count = typeCounts[s.prefix] || 0;
 					const tagUsages = typeTagUsages[s.prefix] || 0;
-					const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, open: 0, statuses: {} };
+					const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0, statuses: {} };
 
 					const complDetail = [
 						st.todo > 0 ? `T${ICON_TODO}${st.todo}` : '',
@@ -2307,9 +2450,18 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		SPECS.forEach(s => {
 			const count = typeCounts[s.prefix] || 0;
 			const tagUsages = typeTagUsages[s.prefix] || 0;
-			const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, open: 0, statuses: {} };
+			const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0, statuses: {} };
 
-			const sepLabel = `${s.icon}${count} 🏷️${tagUsages} ${ICON_TODO}${st.todo} ${ICON_DONE}${st.done} ${ICON_NA}${st.na} ${ICON_OPEN}${st.open}`;
+			let openStr = "";
+			if (st.t > 0) openStr += ` ${ICON_T}${st.t}`;
+			if (st.p > 0) openStr += ` ${ICON_P}${st.p}`;
+			if (st.m > 0) openStr += ` ${ICON_M}${st.m}`;
+			if (st.tp > 0) openStr += ` ${ICON_TP}${st.tp}`;
+			if (st.pm > 0) openStr += ` ${ICON_PM}${st.pm}`;
+			if (st.mt > 0) openStr += ` ${ICON_MT}${st.mt}`;
+			if (st.tpm > 0) openStr += ` ${ICON_TPM}${st.tpm}`;
+
+			const sepLabel = `${s.icon}${count} 🏷️${tagUsages} ${ICON_TODO}${st.todo} ${ICON_DONE}${st.done} ${ICON_NA}${st.na}${openStr}`;
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 			const complDetail = [
@@ -2523,12 +2675,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				if (c.stats.isNA) complIcon = ICON_NA;
 				else if (c.stats.completed) complIcon = ICON_DONE;
 
-				let openIcon = ICON_CLOSED;
-				const isOpen = currentOpenPaths.has(c.path);
-				const isPreview = currentPreviewPaths.has(c.path);
-				if (isOpen && isPreview) openIcon = ICON_BOTH;
-				else if (isOpen) openIcon = ICON_OPEN;
-				else if (isPreview) openIcon = ICON_PREVIEW;
+				const openIcon = getFileOpenIcon(c.path, appState);
 
 				const label = `${complIcon}${openIcon} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
 				items.push({
@@ -2559,12 +2706,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 					if (c.stats.isNA) complIcon = ICON_NA;
 					else if (c.stats.completed) complIcon = ICON_DONE;
 
-					let openIcon = ICON_CLOSED;
-					const isOpen = currentOpenPaths.has(c.path);
-					const isPreview = currentPreviewPaths.has(c.path);
-					if (isOpen && isPreview) openIcon = ICON_BOTH;
-					else if (isOpen) openIcon = ICON_OPEN;
-					else if (isPreview) openIcon = ICON_PREVIEW;
+					const openIcon = getFileOpenIcon(c.path, appState);
 
 					const label = `${complIcon}${openIcon} ${c.stats.yaml.title || c.info.slug || c.info.idPath}`;
 					items.push({
@@ -3498,27 +3640,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -3535,8 +3677,10 @@ function activate(context) {
 			if (p && p.cancelBack) p.cancelBack();
 		}],
 		['wtd.open', () => onAction('open')],
+		['wtd.openMarkdownEditor', () => onAction('openMarkdownEditor')],
 		['wtd.preview', () => onAction('preview')],
 		['wtd.close', () => onAction('close')],
+		['wtd.closeMarkdownEditor', () => onAction('closeMarkdownEditor')],
 		['wtd.closePreview', () => onAction('closePreview')],
 		['wtd.openAlt', () => onAction('openAlt')],
 		['wtd.openAltShift', () => onAction('listOpenAll')],
@@ -3571,14 +3715,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],

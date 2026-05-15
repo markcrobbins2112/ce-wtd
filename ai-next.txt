@@ -831,6 +831,11 @@ vscode.markdown.preview.editor
 reuse the preview if possible
 and shift+F4 to close the preview if open
 
+shift+F2 opens item in preview but needs to refocus Picker
+Use 🟣 to indicate item is in preview, in place of 🔵
+shift+F4 does not close preview, will probably need refocus when it works
+
+
 
 markdown-preview-enhanced.openPreview
   "workbench.editorAssociations": {

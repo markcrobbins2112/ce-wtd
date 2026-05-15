@@ -98,10 +98,12 @@ async function setupUserKeybindings(context) {
 	const desiredBindings = [
 		{ command: "wtd.help", key: "f1", when: "wtdPickerVisible" },
 		{ command: "wtd.open", key: "f2", when: "wtdPickerVisible" },
+		{ command: "wtd.preview", key: "shift+f2", when: "wtdPickerVisible" },
 		//
 		{ command: "wtd.actions", key: "f3", when: "wtdPickerVisible" },
 		{ command: "wtd.actionsAlt", key: "alt+f3", when: "wtdPickerVisible" },
 		{ command: "wtd.close", key: "f4", when: "wtdPickerVisible" },
+		{ command: "wtd.closePreview", key: "shift+f4", when: "wtdPickerVisible" },
 		//
 		{ command: "wtd.setPriority", key: "f5", when: "wtdPickerVisible" },
 		//
@@ -653,7 +655,9 @@ class ActionsMenu {
 		} else if (this.menuType === 'Items' || this.menuType === 'TagItems' || this.menuType === 'SubItems') {
 			items.push({ label: "Selection Actions", kind: vscode.QuickPickItemKind.Separator });
 			items.push({ label: "❇️🔵 Open Files", action: 'open' });
+			items.push({ label: "👁️📖 Preview Files (Shift+F2)", action: 'preview' });
 			items.push({ label: "💢⚫ Close Files", action: 'close' });
+			items.push({ label: "💢👁️ Close Preview (Shift+F4)", action: 'closePreview' });
 			items.push({ label: "📋⛓️ Copy Wikilinks", action: 'copyLink' });
 			items.push({ label: "💉⛓️ Inject Wikilinks", action: 'injectLink' });
 			items.push({ label: "⚡✅ Mark as Done", action: 'markDone' });
@@ -957,6 +961,24 @@ class ActionsMenu {
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
 				return true;
+			case 'preview':
+				for (const f of targets) {
+					await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(f));
+				}
+				return true;
+			case 'closePreview':
+				const pPaths = new Set(targets);
+				const pPromises = [];
+				vscode.window.tabGroups.all.forEach(g => {
+					g.tabs.forEach(t => {
+						if (t.input && (t.input.viewType === 'markdown.preview' || (t.input.uri && t.input.uri.scheme === 'markdown')) && t.input.uri && pPaths.has(t.input.uri.fsPath)) {
+							pPromises.push(vscode.window.tabGroups.close(t));
+						}
+					});
+				});
+				await Promise.all(pPromises);
+				needsRefreshDelay = true;
+				break;
 			case 'close':
 			case 'listClosedTop':
 			case 'listClosedAll':
@@ -3389,7 +3411,9 @@ function activate(context) {
 			if (p && p.cancelBack) p.cancelBack();
 		}],
 		['wtd.open', () => onAction('open')],
+		['wtd.preview', () => onAction('preview')],
 		['wtd.close', () => onAction('close')],
+		['wtd.closePreview', () => onAction('closePreview')],
 		['wtd.openAlt', () => onAction('openAlt')],
 		['wtd.openAltShift', () => onAction('listOpenAll')],
 		['wtd.closeAlt', () => onAction('listClosedTop')],

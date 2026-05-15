@@ -818,6 +818,14 @@ the tag should appear once in the tag list:
 tags have recents for each type
 tags should be sorted by count of uses per type decending
 
+new files:
+should look like:
+A-00001,C-00006-ee.md
+A-00001-ee.md
+NOT
+A-00001,C-00006 - ee.md
+A-00001 - ee.md
+
 
 
 

@@ -1,4 +1,7 @@
 {
+	"workbench.editorAssociations": {
+		"*.md": "vscode.markdown.preview.editor"
+	},
 	"workbench.colorCustomizations": {
 		"actionBar.toggledBackground": "#383a49",
 		"activityBar.activeBorder": "#0078d4",

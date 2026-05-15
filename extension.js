@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState) {
+function itemsChildGauge(mdFile, allFiles, appState){
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -1013,6 +1013,7 @@ class ActionsMenu {
 	}
 
 	async executeAction(action, options = {}) {
+		if (!this.targets) this.getMenuItems();
 		const noteDir = getNoteDir();
 		const levels = options.levels || [];
 		const filterTags = options.tags || [];
@@ -1132,7 +1133,6 @@ class ActionsMenu {
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags' && action === 'open') return true;
 				break;
 			case 'openAlt':
 				for (const f of targets) {
@@ -1140,7 +1140,6 @@ class ActionsMenu {
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags') return true;
 				break;
 			case 'preview':
 				try {
@@ -1151,7 +1150,6 @@ class ActionsMenu {
 					console.error("WTD: Preview failed", e);
 				}
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags') return true;
 				break;
 			case 'openMarkdownEditor':
 				try {
@@ -1162,7 +1160,6 @@ class ActionsMenu {
 					console.error("WTD: Markdown Editor failed", e);
 				}
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags') return true;
 				break;
 			case 'closeMarkdownEditor':
 				const mPathsToClose = new Set(targets);
@@ -1180,7 +1177,6 @@ class ActionsMenu {
 				});
 				await Promise.all(cmPromises);
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags') return true;
 				break;
 			case 'closePreview':
 				const pPathsToClose = new Set(targets);
@@ -1198,7 +1194,6 @@ class ActionsMenu {
 				});
 				await Promise.all(cpPromises);
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags') return true;
 				break;
 			case 'close':
 			case 'listClosedTop':
@@ -1215,7 +1210,6 @@ class ActionsMenu {
 				await Promise.all(promises);
 				vscode.window.setStatusBarMessage(`WTD: Closed ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				if (this.menuType === 'Tags') return true;
 				break;
 			case 'copyLink':
 				const links = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
@@ -1265,7 +1259,7 @@ class ActionsMenu {
 										fs.writeFileSync(targetFile, content, 'utf8');
 									}
 								}
-							} catch (e) { }
+							} catch (e) {}
 						}
 					}
 					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags and removed them from all files.`);
@@ -1399,7 +1393,8 @@ async function showTagsListMode(context, selectedTagId = null) {
 		{ label: "F4 / Sh+F4 / AS+F4", description: "Close / ClosePrv / CloseEditor" },
 		{ label: "F5 / F11", description: "Set Priority / Status" },
 		{ label: "C+F8 / C+F7", description: "Mark Done / Todo" },
-		{ label: "F9 / F12", description: "Toggle Multi-select / Return" }
+		{ label: "F9 / F12", description: "Toggle Multi-select / Manage Tags" },
+		{ label: "Backspace", description: "Return to Main Menu" }
 	]);
 
 	let multiSelect = false;
@@ -3089,7 +3084,7 @@ function toggleStatus(fp, status) {
 	}
 	fs.writeFileSync(fp, content, 'utf8');
 	const label = newVal === 'n/a' ? 'N/A' : (newVal ? 'Done' : 'Todo');
-	vscode.window.showInformationMessage(`WTD: ${label} ${info.idPath}`);
+	vscode.window.showInformationMessage(`WTD: ${label} ${info ? info.idPath : path.basename(fp)}`);
 }
 
 async function setPriority(fp, priority) {
@@ -3176,7 +3171,7 @@ function getTags() {
 		if (!info) return;
 		const isOpen = openPaths.has(f);
 		stats.tags.forEach(tag => {
-			if (!tagUsage[tag]) tagUsage[tag] = { total: 0, byType: {}, done: 0, todo: 0, open: 0 };
+			if (!tagUsage[tag]) tagUsage[tag] = { total: 0, byType: {}, done: 0, todo: 0, na: 0, open: 0 };
 			tagUsage[tag].total++;
 			if (!tagUsage[tag].byType[info.prefix]) tagUsage[tag].byType[info.prefix] = 0;
 			tagUsage[tag].byType[info.prefix]++;
@@ -3973,27 +3968,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-		for (const item of fileItems) {
-			const stats = getFileStats(item.fullPath);
-			let currentNum = stats.prioritynum;
-			let nextPrio = null;
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
 
-			if (direction > 0) {
-				// Find next higher priority icon
-				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-			} else {
-				// Find next lower priority icon
-				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-			}
-
-			if (nextPrio) {
-				await setPriority(item.fullPath, nextPrio);
-			}
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
 		}
-		reFocus(quickPick, refresh);
-	}
 
-	// Activation for new commands
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -4048,14 +4043,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4118,7 +4113,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) { }
+					} catch (e) {}
 				}
 			});
 

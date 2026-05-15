@@ -966,7 +966,7 @@ tags can change priority with F5
 markdown-editor.openEditor
 markdown.showPreview
 vscode.markdown.preview.editor
-
+markdown-preview-enhanced.openPreview
 
 add to tags action menu:
 delete selected tags

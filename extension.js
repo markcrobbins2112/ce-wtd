@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState) {
+function itemsChildGauge(mdFile, allFiles, appState){
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -166,17 +166,17 @@ async function showEmojiPicker(context, initialEmoji = "🏷️") {
 	return new Promise((resolve) => {
 		quickPick.onDidAccept(() => {
 			const selected = quickPick.selectedItems[0] || quickPick.activeItems[0];
-			if (selected && selected.label && selected.kind !== vscode.QuickPickItemKind.Separator) {
+			if (selected && selected.kind !== vscode.QuickPickItemKind.Separator) {
 				resolve(selected.label);
-				quickPick.hide();
 			} else if (quickPick.value) {
-				resolve(quickPick.value);
-				quickPick.hide();
+				resolve(quickPick.value.trim());
+			} else {
+				resolve(initialEmoji);
 			}
+			quickPick.hide();
 		});
 
 		quickPick.onDidHide(() => {
-			// If cancelled, keep initial
 			resolve(initialEmoji);
 			quickPick.dispose();
 		});
@@ -1369,7 +1369,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		const query = quickPick.value.trim();
 		let actionItems = [];
-		actionItems.push({ label: 'Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		actionItems.push({ label: 'Action', kind: vscode.QuickPickItemKind.Separator });
 		if (query !== '') {
 			actionItems.push({
 				label: `$(plus) "${query}"`,
@@ -1469,7 +1469,11 @@ async function showTagsListMode(context, selectedTagId = null) {
 		if (pick.isCreateAction) {
 			quickPick.hide();
 			const newName = await createNewTagFlow(pick.val, context);
-			showTagsListMode(context, newName);
+			if (newName) {
+				showTagsListMode(context, newName);
+			} else {
+				showTagsListMode(context);
+			}
 			return;
 		}
 
@@ -3873,27 +3877,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-		for (const item of fileItems) {
-			const stats = getFileStats(item.fullPath);
-			let currentNum = stats.prioritynum;
-			let nextPrio = null;
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
 
-			if (direction > 0) {
-				// Find next higher priority icon
-				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-			} else {
-				// Find next lower priority icon
-				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-			}
-
-			if (nextPrio) {
-				await setPriority(item.fullPath, nextPrio);
-			}
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
 		}
-		reFocus(quickPick, refresh);
-	}
 
-	// Activation for new commands
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -3948,14 +3952,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4018,7 +4022,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) { }
+					} catch (e) {}
 				}
 			});
 

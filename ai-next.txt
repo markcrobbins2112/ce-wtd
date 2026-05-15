@@ -826,7 +826,16 @@ NOT
 A-00001,C-00006 - ee.md
 A-00001 - ee.md
 
+I want shift+F2 on file item to open file using:
+vscode.markdown.preview.editor
+reuse the preview if possible
+and shift+F4 to close the preview if open
 
+
+markdown-preview-enhanced.openPreview
+  "workbench.editorAssociations": {
+    "*.md": "vscode.markdown.preview.editor"
+  }
 
 
 Undetermined ⬜

@@ -1899,7 +1899,18 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			const userInput = quickPick.value.trim();
 			const collision = userInput && typeFiles.find(f => { return f.info.slug === slugify(userInput); });
 			if (!collision && userInput && !isAllMode) {
-				items.push({ label: `$(plus) Add a new ${spec.icon}${spec.name} to ${spec.name}: "${userInput}"`, isNewAction: true, alwaysShow: true, val: userInput });
+				const typeGlobalCount = allFiles.filter(f => {
+					const info = parseFile(path.basename(f));
+					return info && info.prefix === spec.prefix;
+				}).length;
+				items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+				items.push({
+					label: `$(plus)+`,
+					description: `Add a new ${spec.name}${spec.icon}${typeGlobalCount} in ${spec.icon}${spec.name}: "${userInput}"`,
+					isNewAction: true,
+					alwaysShow: true,
+					val: userInput
+				});
 			}
 
 			typeFiles.forEach(f => {
@@ -2187,7 +2198,11 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		if (userInput) {
-			const cleanParentDetail = parentDetail.trim() || parentInfo.slug || parentInfo.idPath;
+			items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+
+			const parentSpec = parentInfo.spec || SPECS.find(s => s.prefix === parentInfo.prefix);
+			const parentTypeStr = parentSpec ? `${parentSpec.icon}${parentSpec.name}` : parentInfo.prefix;
+
 			let actualSpec = spec;
 			let actualName = userInput;
 			const m = userInput.match(/^([A-Z])\s+(.*)$/);
@@ -2198,8 +2213,39 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 					actualName = m[2];
 				}
 			}
-			const typeStr = actualSpec ? `${actualSpec.icon}${actualSpec.name}` : "subitem";
-			items.push({ label: `$(plus) Add a new ${typeStr} to ${cleanParentDetail}: "${actualName}"`, isCreateAction: true, val: userInput, alwaysShow: true });
+
+			if (actualSpec) {
+				const count = allFiles.filter(f => {
+					const info = parseFile(path.basename(f));
+					return info && info.prefix === actualSpec.prefix;
+				}).length;
+				items.push({
+					label: `$(plus)+`,
+					description: `Add a new ${actualSpec.name}${actualSpec.icon}${count} in ${parentTypeStr}: "${actualName}"`,
+					isCreateAction: true,
+					val: userInput,
+					alwaysShow: true
+				});
+			} else {
+				const childCounts = {};
+				const childrenPaths = parentMdFile ? parentMdFile.getChildren(allFiles) : [];
+				childrenPaths.forEach(cp => {
+					const ci = parseFile(path.basename(cp));
+					if (ci) childCounts[ci.prefix] = (childCounts[ci.prefix] || 0) + 1;
+				});
+				const typeDistribution = SPECS.map(s => {
+					const c = childCounts[s.prefix];
+					return c ? `${s.icon}${c}` : '';
+				}).filter(x => x).join(' ');
+
+				items.push({
+					label: `$(plus)+`,
+					description: `Add a new item ${typeDistribution ? 'with types ' + typeDistribution : ''} in ${parentTypeStr}: "${userInput}"`,
+					isCreateAction: true,
+					val: userInput,
+					alwaysShow: true
+				});
+			}
 		}
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
@@ -2920,12 +2966,12 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	};
 
 	const stateItems = [
-		{ label: `${ICON_NA}${typeNA}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `${ICON_NA}N`, val: 'n/a', description: 'Not a Task', detail: getDetail(naStats), alwaysShow: true },
+		{ label: `${ICON_DONE}${typeDone}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${ICON_DONE}D`, val: 'done', description: 'Done', detail: getDetail(doneStats), alwaysShow: true },
 		{ label: `${ICON_TODO}${typeTodo}`, kind: vscode.QuickPickItemKind.Separator },
 		{ label: `${ICON_TODO}T`, val: 'todo', description: 'Todo', detail: getDetail(todoStats), alwaysShow: true },
-		{ label: `${ICON_DONE}${typeDone}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `${ICON_DONE}D`, val: 'done', description: 'Done', detail: getDetail(doneStats), alwaysShow: true }
+		{ label: `${ICON_NA}${typeNA}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${ICON_NA}N`, val: 'n/a', description: 'Not a Task', detail: getDetail(naStats), alwaysShow: true }
 	];
 
 	const statePick = await vscode.window.showQuickPick(stateItems, { placeHolder: "Select Completed State" });
@@ -2979,19 +3025,22 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 		});
 	});
 
-	Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).forEach(([ty, list]) => {
+	Object.entries(groups).sort(([a], [b]) => {
+		if (a === 'All') return 1;
+		if (b === 'All') return -1;
+		return a.localeCompare(b);
+	}).forEach(([ty, list]) => {
 		const s = SPECS.find(sp => sp.prefix === ty);
 		const label = s ? `${s.icon}${s.name}` : ty;
-		let first = true;
-		list.sort((a, b) => b.usage.total - a.usage.total).forEach(t => {
-			if (!addedTagIds.has(t.id)) {
-				if (first) {
-					tagItems.push({ label, kind: vscode.QuickPickItemKind.Separator });
-					first = false;
-				}
-				pushTag(t);
-			}
-		});
+		let hasVisible = false;
+		list.forEach(t => { if (!addedTagIds.has(t.id)) hasVisible = true; });
+
+		if (hasVisible) {
+			tagItems.push({ label, kind: vscode.QuickPickItemKind.Separator });
+			list.sort((a, b) => b.usage.total - a.usage.total).forEach(t => {
+				if (!addedTagIds.has(t.id)) pushTag(t);
+			});
+		}
 	});
 
 	const selectedTags = await vscode.window.showQuickPick(tagItems, {
@@ -3059,16 +3108,11 @@ async function createNewFile(spec, name, parent = null, completed = 'n/a', tags 
 	let fn = `${spec.prefix}-${id}`;
 	if (parent) {
 		const idHierarchy = parent.hierarchy.map(p => {
-			const m = p.match(/^([A-Z]-[\d.]+)/);
+			const m = p.match(/^([A-Z]-[0-9.]+)/);
 			return m ? m[1] : p;
 		});
 
-		let finalSlug = slug;
-		if (parent.slug && slug.startsWith(parent.slug + '-')) {
-			finalSlug = slug.substring(parent.slug.length + 1);
-		}
-		const accumulatedSlug = parent.slug ? `${parent.slug}-${finalSlug}` : finalSlug;
-		fn = `${fn}, ${idHierarchy.join(', ')} - ${accumulatedSlug}`;
+		fn = `${fn},${idHierarchy.join(',')} - ${slug}`;
 	} else {
 		fn = `${fn} - ${slug}`;
 	}

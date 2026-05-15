@@ -780,17 +780,28 @@ and the piclist prompt should be the types list item seperator
 										- if I then make a subitem to S-00001 with serial U-00001 then the filename should start with U-00001,S-00001,P-00001-
 								- go to list of all of parent, select the item we just made
 # add menu items, format:
+	- this item should be at top of list
 	- separator: ⚡Action
-	- label: {plusicon}+
-	- description: Add a new {type name}{typeicon}{type count} in {typeicon}{type name}
+	- label: {plusicon} "{query}"
+	- description: add new {type name}{typeicon}{type count} in {typeicon}{type name}
+	- detail: {type prefix}{type icon}{type use count}
 # add menu subitems, format:
+	- this item should be at top of list
 	- separator: ⚡Action
-	- label: {plusicon}+
-	- when type is known from Query first level
-		- description: Add a new {type name}{typeicon}{type count} in {folder typeicon}{type name}
+	- label: {plusicon} "{query without leading type prefix if present}"
+	- when type is known from Query first letter
+		- description: add new {type name}{typeicon}{type count} in {folder typeicon}{type name}
+		- detail: {type prefix}{type icon}{type use count}
 	- when type is not chosen yet
-		- description: Add a new item {with types {type icon}{type item count}} in {folder typeicon}{type name}
+		- description: add new item {with types {type icon}{type item count}} in {folder typeicon}{type name}
+		- detail: {for each type with items {type prefix}{type icon}{type use count}{space}}
 
+# select type listing:
+	- items format:
+		- seperator: {same as types list separator}
+		- label: {type Icon}{type prefix}
+		- description: {type name}
+		- detail: {for each completed of items with this type {completed prefix}{completed icon}{completed count}} {for each status of items with this type {status prefix}{status icon}{status count}}
 
 Undetermined ⬜
 None ⬛

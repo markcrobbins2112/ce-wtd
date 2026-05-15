@@ -692,7 +692,7 @@ and the piclist prompt should be the types list item seperator
 	- [X] when setting a completed to delete completed and has n/a, delete completed
 	- [X] FAIL: item icons for completed not correct - when n/a the icon should be 💠 not ☑️ or ✅
 ===
-- [ ] when in any list, pressing backspace with an empty prompt will:
+- [-] when in any list, pressing backspace with an empty prompt will:
 	- [ ] FAIL: deselect all items
 	- [ ] FAIL: set placeholder to "backspace again to go back"
 	- ERROR: goes back immediately and does not do previous two items
@@ -840,6 +840,10 @@ and shift+F4 to close the preview if open
 - [ ] FAIL: and refocus picker
 - [ ] FAIL: once one preview is open, I cannot open others with shift+F2, but I can F2 and F4
 
+when going into subitems:
+- the picker title should be:
+	- SubItems: {parent type.name}{parent Icon} {completed icon}{open Icon} {priority icon} {status icon}{parent.title} {tags icons}
+	- placeholder: Start typing to create a new child
 
 
 markdown.showPreview
@@ -860,7 +864,28 @@ icons:
 🟣 - markdown editor and text editor
 🟤 - text editor and preview and markdown editor
 
-- [ ]
+# zdots
+look into dir zdotter for info
+these are of note:
+    "onCommand:zdotter.openZdoti"
+    "onCommand:zdotter.gotoZdotExisting",
+    "onCommand:zdotter.gotoZdot",
+    "onCommand:zdotter.insertZdot",
+need to import the ability to create and register a zdot
+need to add this property to the main extension wtd
+        "zdotter.zdotdir": {
+          "type": "string",
+          "default": "",
+          "description": "Root directory for zdoti files. Leave blank to default to <workspace>/.zdotter (or your home directory if no workspace is open)."
+        },
+if that property can be read from the zdotter extension then set the value in wtd to that
+every new file item should get a yaml 'zdot' where its value looks like z.202605150538059958
+that zdot is registered into the directory as illustrated by zdotter
+tags also get zdots
+alt+z will copy the item focused zdot value, transforming the z. to a z-
+alt+shift+z will use the focused items zdot to find all references in all items, references are z-, and present a list of items that have references
+
+
 
 zhfjyq.vscode-plugin-drawio
 GraphQL.vscode-graphql-syntax

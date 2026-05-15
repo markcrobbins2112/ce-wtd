@@ -806,6 +806,20 @@ and the piclist prompt should be the types list item seperator
 # crash
 - hitting F1 with a file item selected makes the picker no longer work and the workbench.action.showCommands wont run
 
+# item tag list
+for each tag,
+when a tag has types like abc
+abc should be interpretated as upper case and alphabetize
+the tag should appear once in the tag list:
+- seperator: {for each type in tag.types if type has tag {type prefix}{type icon}{type use count of this tag}}
+- label: {tag icon||#}{tag.title||tag filename}
+- description: {tag.description}
+- detail: {tag.detail}
+tags have recents for each type
+tags should be sorted by count of uses per type decending
+
+
+
 
 Undetermined ⬜
 None ⬛

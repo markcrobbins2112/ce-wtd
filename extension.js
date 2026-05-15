@@ -237,7 +237,12 @@ function initBackHandler(quickPick, actualGoBack) {
 function reFocus(picker, refreshCb = null, forceKeys = false) {
 	if (!picker) picker = lastUsedPicker;
 	if (!picker) return;
-	updateActivePicker(picker);
+
+	// Only update activePicker if it's currently null or already matches this picker
+	// This prevents reFocus logic from stealing focus from a newly opened sub-picker
+	if (!activePicker || activePicker === picker) {
+		updateActivePicker(picker);
+	}
 
 	if (forceKeys && process.platform === 'win32') {
 		vscode.commands.executeCommand('workbench.action.focusStatusBar');
@@ -257,7 +262,9 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 	}
 
 	const poke = () => {
-		// Even if activePicker is null, if picker is what we want, show it
+		// Only show if we're still supposed to be the active one
+		if (activePicker !== picker && (activePicker || picker !== lastUsedPicker)) return;
+
 		setWtdContext(true);
 		picker.show();
 		// Force focus acknowledgement in some VS Code versions
@@ -272,7 +279,7 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 	// Frequent polls early on to fight tab-switch focus theft or delayed tab updates
 	[10, 30, 50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 4000].forEach(ms => {
 		setTimeout(() => {
-			if (activePicker === picker || (!activePicker && picker === lastUsedPicker)) {
+			if (activePicker === picker) {
 				poke();
 				if (refreshCb && (ms === 10 || ms === 100 || ms === 300 || ms === 600 || ms === 2000)) refreshCb();
 			}
@@ -581,7 +588,6 @@ class ActionsMenu {
 		updateActivePicker(null);
 		const pick = await vscode.window.showQuickPick(items, { placeHolder: `WTD: ${this.menuType} Actions${useVisible ? ' (Visible Items)' : ''}` });
 		updateActivePicker(p);
-		reFocus(this.picker, this.picker.refresh);
 
 		if (pick && pick.action) {
 			if (pick.isMultiLevel) {
@@ -589,9 +595,11 @@ class ActionsMenu {
 			} else if (pick.isByTag) {
 				await this.handleByTagAction(pick.action, pick.targetType);
 			} else {
-				await this.executeAction(pick.action);
+				const transition = await this.executeAction(pick.action);
+				if (transition) return; // Action opened a new picker, don't refocus this one
 			}
 		}
+		reFocus(this.picker, this.picker.refresh);
 	}
 
 	getMenuItems() {
@@ -939,14 +947,14 @@ class ActionsMenu {
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				break;
+				return true;
 			case 'openAlt':
 				for (const f of targets) {
 					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(f)), { preview: false, preserveFocus: false });
 				}
 				vscode.window.setStatusBarMessage(`WTD: Opened ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
-				break;
+				return true;
 			case 'close':
 			case 'listClosedTop':
 			case 'listClosedAll':
@@ -988,7 +996,7 @@ class ActionsMenu {
 				const openPaths = getOpenPaths();
 				const opened = targets.filter(f => openPaths.has(f));
 				this.showListResults(opened, "Opened Items");
-				break;
+				return true;
 			case 'listDone':
 				if (this.menuType === 'Types' || levels.length > 0 || filterTags.length > 0) {
 					const done = targets.filter(f => getFileStats(f).completed);
@@ -1002,7 +1010,7 @@ class ActionsMenu {
 					this.picker.hide();
 					showTypePicker(this.options.spec, this.context, getOpenPaths(), this.options.isAllMode, null, done);
 				}
-				break;
+				return true;
 			case 'listTodo':
 				if (this.menuType === 'Types' || levels.length > 0 || filterTags.length > 0) {
 					const todo = targets.filter(f => !getFileStats(f).completed);
@@ -1016,14 +1024,14 @@ class ActionsMenu {
 					this.picker.hide();
 					showTypePicker(this.options.spec, this.context, getOpenPaths(), this.options.isAllMode, null, todo);
 				}
-				break;
+				return true;
 			case 'manageTags':
 				if (this.menuType === 'Types') {
 					showTagManager(this.picker.refresh, this.picker);
 				} else {
 					showItemTagPicker(fileItems, this.picker.refresh, this.picker);
 				}
-				break;
+				return true;
 			case 'retitleSelected':
 				if (fileItems.length === 1) {
 					const userInput = this.picker.value.trim();
@@ -1050,30 +1058,32 @@ class ActionsMenu {
 				if (name) {
 					if (this.menuType === 'Items' || this.menuType === 'TagItems') {
 						const res = await showCreationWizard(this.options.spec, name, null, this.context);
-						if (!res) return;
+						if (!res) return true;
 						this.picker.value = '';
 						this.picker.refresh(false, { isFile: true, fullPath: res.fullPath });
 					} else if (this.menuType === 'SubItems') {
 						if (!this.options.spec) {
 							this.picker.hide();
 							showSubitemTypePicker(this.options.parentInfo, this.context, getOpenPaths(), name);
+							return true;
 						} else {
 							const res = await showCreationWizard(this.options.spec, name, this.options.parentInfo, this.context);
-							if (!res) return;
+							if (!res) return true;
 							this.picker.value = '';
 							this.picker.refresh(false, { isFile: true, fullPath: res.fullPath });
 						}
 					}
+					reFocus(this.picker, this.picker.refresh);
 				}
-				break;
+				return true;
 			case 'setPriority':
 				const prioItems = targets.length > 0 ? targets.map(f => ({ fullPath: f, label: path.basename(f) })) : fileItems;
 				showPriorityMenu(prioItems, this.picker.refresh, this.picker);
-				break;
+				return true;
 			case 'setStatus':
 				const statItems = targets.length > 0 ? targets.map(f => ({ fullPath: f, label: path.basename(f) })) : fileItems;
 				showStatusMenu(statItems, this.picker.refresh, this.picker);
-				break;
+				return true;
 		}
 
 		if (needsRefreshDelay) {
@@ -1082,6 +1092,7 @@ class ActionsMenu {
 
 		if (this.picker.refresh) this.picker.refresh();
 		reFocus(this.picker, this.picker.refresh, action.includes('close'));
+		return false;
 	}
 
 	showListResults(files, title) {
@@ -1239,6 +1250,7 @@ async function showTagItemsPicker(tag, context) {
 		{ label: "F2/F4", description: "Open/Close selected" },
 		{ label: "F5/F11", description: "Set Priority/Status" },
 		{ label: "F9", description: "Toggle Multi-select" },
+		{ label: "F12", description: "Item Tag Picker" },
 		{ label: "ctrl+backspace", description: "Go back to tags list" }
 	]);
 
@@ -2014,7 +2026,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				quickPick.goBack(); // Rule 1: Enter, none, query='', not sub -> go back
 			} else if (!isAllMode) {
 				const newFile = await showCreationWizard(spec, query, null, context);
-				if (!newFile) return;
+				if (!newFile) {
+					reFocus(quickPick, refresh);
+					return;
+				}
 				quickPick.value = ''; // Rule 3: clear query
 				refresh(false, { isFile: true, fullPath: newFile.fullPath }); // Rule 3: repaint, select new
 				setTimeout(() => quickPick.show(), 20); // Rule 3: keep focus
@@ -2032,7 +2047,10 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 		if (selected[0].isNewAction) {
 			const newFile = await showCreationWizard(spec, selected[0].val, null, context);
-			if (!newFile) return;
+			if (!newFile) {
+				reFocus(quickPick, refresh);
+				return;
+			}
 			quickPick.value = '';
 			refresh(false, { isFile: true, fullPath: newFile.fullPath });
 			setTimeout(() => quickPick.show(), 20);
@@ -2214,7 +2232,10 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 				quickPick.hide();
 				if (nameToCreate) {
 					const res = await showCreationWizard(pick.spec, nameToCreate, parentInfo, context);
-					if (!res) return;
+					if (!res) {
+						reFocus(quickPick, refresh);
+						return;
+					}
 					showSubitemNamePicker(null, parentInfo, context, openPaths, '', res);
 				} else {
 					showSubitemNamePicker(pick.spec, parentInfo, context, openPaths);
@@ -2778,6 +2799,10 @@ async function showTagManager(refreshParent, parentPicker) {
 	quickPick.showHelp = () => inline.toggle(quickPick);
 
 	quickPick.onAction = async (action) => {
+		if (action === 'manageTags') {
+			quickPick.goBack();
+			return;
+		}
 		const focused = quickPick.activeItems[0];
 		if (!focused || !focused.tagId) return;
 		const tagPath = path.join(getNoteDir(), '_tags', `${focused.tagId}.md`);
@@ -2930,6 +2955,10 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker) {
 	quickPick.refresh = updateItems;
 
 	quickPick.onAction = async (action) => {
+		if (action === 'manageTags') {
+			quickPick.goBack();
+			return;
+		}
 		const focused = quickPick.activeItems[0];
 		if (!focused || !focused.tagId) return;
 		const tagPath = path.join(getNoteDir(), '_tags', `${focused.tagId}.md`);

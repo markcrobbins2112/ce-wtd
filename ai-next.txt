@@ -937,11 +937,12 @@ Types list, Accept Tags
 
 Types list, Accept Tags
 when query is '' then no Add tag item
+all tags should have a completed yaml of n/a
 tag format:
-- separator: {for type in tag.yaml.types {type icon}{tag use count in type}}
-- label: {tag.icon||#}{tag.title}
-- description:""
-- detail: 🌐{tag use count}{for type in all types, if use count in type {type icon}{type tag use count}}
+- [ ] FAIL: seperator: {for type in tag.yaml.types {type icon}{tag use count in type}}
+- [ ] NEW: label: {completed icon}{open close icon}{tag.icon||#}{tag.title}
+- [X] OK: description:""
+- [X] OK: detail: 🌐{tag use count}{for type in all types, if use count in type {type icon}{type tag use count}}
 
 add to tags action menu:
 delete selected tags

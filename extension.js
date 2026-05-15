@@ -1353,7 +1353,7 @@ class ActionsMenu {
 		}
 
 		if (this.picker.refresh) this.picker.refresh();
-		reFocus(this.picker, this.picker.refresh, action.includes('close') || action.includes('Preview') || action.includes('MarkdownEditor') || action === 'preview');
+		reFocus(this.picker, this.picker.refresh, action.includes('open') || action.includes('close') || action.includes('Preview') || action.includes('MarkdownEditor') || action === 'preview');
 		return false;
 	}
 
@@ -1482,6 +1482,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 	};
 
 	quickPick.showActions = (useVisible = false) => {
+		refresh();
 		new ActionsMenu('Tags', quickPick, context).show(useVisible);
 	};
 
@@ -1581,6 +1582,7 @@ async function showMainMenu(context, initialFocus = null) {
 
 	// Actions for Main Menu (F3)
 	quickPick.showActions = (useVisible = false) => {
+		refresh();
 		new ActionsMenu('Types', quickPick, context).show(useVisible);
 	};
 
@@ -2037,6 +2039,7 @@ async function showPriorityListMode(context) {
 	});
 
 	quickPick.showActions = (useVisible = false) => {
+		refresh();
 		new ActionsMenu('Priorities', quickPick, context).show(useVisible);
 	};
 	quickPick.onAction = async (action) => {
@@ -2165,6 +2168,7 @@ async function showStatusListMode(context) {
 	});
 
 	quickPick.showActions = (useVisible = false) => {
+		refresh();
 		new ActionsMenu('Statuses', quickPick, context).show(useVisible);
 	};
 	quickPick.onAction = async (action) => {
@@ -2219,6 +2223,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 	// Actions for Files Menu (F3)
 	quickPick.showActions = (useVisible = false) => {
+		refresh();
 		new ActionsMenu(spec.prefix === 'TAG' ? 'TagItems' : 'Items', quickPick, context, { spec, isAllMode }).show(useVisible);
 	};
 
@@ -2925,6 +2930,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 
 	// Actions for Subitem Menu (F3)
 	quickPick.showActions = (useVisible = false) => {
+		refresh();
 		new ActionsMenu('SubItems', quickPick, context, { spec, parentInfo }).show(useVisible);
 	};
 

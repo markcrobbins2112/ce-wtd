@@ -164,26 +164,32 @@ async function showEmojiPicker(context, initialEmoji = "🏷️") {
 	if (found) quickPick.activeItems = [found];
 
 	return new Promise((resolve) => {
+		let resolved = false;
 		quickPick.onDidAccept(() => {
 			const selected = quickPick.selectedItems[0] || quickPick.activeItems[0];
 			if (selected && selected.kind !== vscode.QuickPickItemKind.Separator) {
 				resolve(selected.label);
-			} else if (quickPick.value) {
+			} else if (quickPick.value.trim()) {
 				resolve(quickPick.value.trim());
 			} else {
 				resolve(initialEmoji);
 			}
+			resolved = true;
 			quickPick.hide();
 		});
 
 		quickPick.onDidHide(() => {
-			resolve(initialEmoji);
+			if (!resolved) resolve(initialEmoji);
 			quickPick.dispose();
 		});
 
 		quickPick.show();
 	});
 }
+function pad2(n) {
+	return n.toString().padStart(2, '0');
+}
+
 function generateZdotValue() {
 	const now = new Date();
 	const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
@@ -1369,7 +1375,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		const query = quickPick.value.trim();
 		let actionItems = [];
-		actionItems.push({ label: 'Action', kind: vscode.QuickPickItemKind.Separator });
+		actionItems.push({ label: 'Actions', kind: vscode.QuickPickItemKind.Separator });
 		if (query !== '') {
 			actionItems.push({
 				label: `$(plus) "${query}"`,
@@ -3132,17 +3138,23 @@ function getTags() {
 }
 
 async function createNewTagFlow(initialName, context) {
-	const title = initialName || await vscode.window.showInputBox({ prompt: "Tag Title", ignoreFocusOut: true });
+	let title = initialName || await vscode.window.showInputBox({ prompt: "Tag Title", ignoreFocusOut: true });
 	if (!title) return null;
 
-	const name = slugify(title);
-	if (!name) return null;
+	let name = slugify(title);
+	if (!name) {
+		// If slugify fails (e.g. only emojis), try to use a fallback or ask again
+		name = await vscode.window.showInputBox({ prompt: "Invalid filename from title. Enter Tag ID (filename)", value: "tag-" + Date.now(), ignoreFocusOut: true });
+		if (!name) return null;
+		name = slugify(name);
+	}
 
 	const desc = await vscode.window.showInputBox({ prompt: "Tag Description", ignoreFocusOut: true });
 	const icon = await showEmojiPicker(context, "🏷️");
 
 	// Multi-select for types
-	const specs = loadJsonc(context, 'types.jsonc')?.SPECS || [];
+	const typesData = loadJsonc(context, 'types.jsonc');
+	const specs = typesData?.SPECS || [];
 	const typesPicker = vscode.window.createQuickPick();
 	typesPicker.items = specs.map(s => ({
 		label: `${s.icon} ${s.name}`,
@@ -3217,7 +3229,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		const items = [];
 		const query = quickPick.value.trim();
 
-		items.push({ label: "Action", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
 		if (query !== '') {
 			items.push({
 				label: `$(plus) "${query}"`,

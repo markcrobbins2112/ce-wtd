@@ -915,6 +915,23 @@ use multi select list of types for types
 
 Create
 
+Types list > Tags
+picker.Title Tags
+picker.placeholder Filter or Type a new tag
+add tag item at top when filter is no longer ''
+- separator: Action
+- label: {icon plus} "{query text}"
+- description: as New Tag
+on accept of add tag item:
+use the query as the yaml.title of the new tag
+use query slugified as the filename of the new tag
+ask for yaml.description
+use multi-select type list to create yaml.types
+use emoji picker to get yaml.icon
+create the tag and reshow tag list with the created tag selected
+
+
+
 
 
 

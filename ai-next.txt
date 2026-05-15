@@ -885,6 +885,13 @@ tags also get zdots
 alt+z will copy the item focused zdot value, transforming the z. to a z-
 alt+shift+z will use the focused items zdot to find all references in all items, references are z-, and present a list of items that have references
 
+#zdot
+add popup notice when zdot is copied from item
+
+# new tag
+tags list need to have a top item that is Create Tag when query is no longer ''
+same for when tags are added to item
+
 
 
 zhfjyq.vscode-plugin-drawio

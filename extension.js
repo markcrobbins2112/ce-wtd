@@ -83,7 +83,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState){
+function itemsChildGauge(mdFile, allFiles, appState) {
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -136,7 +136,10 @@ async function setupUserKeybindings(context) {
 		{ command: "wtd.removeTag", key: "ctrl+u", when: "wtdPickerVisible" },
 		{ command: "wtd.back", key: "ctrl+backspace", when: "wtdPickerVisible" },
 		{ command: "wtd.back", key: "backspace", when: "wtdPickerVisible && wtdInputIsEmpty" },
-		{ command: "wtd.cancelBack", key: "space", when: "wtdPickerVisible && wtdReadyToGoBack && wtdInputIsEmpty" }
+		{ command: "wtd.cancelBack", key: "space", when: "wtdPickerVisible && wtdReadyToGoBack && wtdInputIsEmpty" },
+		//
+		{ command: "wtd.copyAsZdash", key: "alt+z", when: "wtdPickerVisible" },
+		{ command: "wtd.findReferences", key: "alt+shift+z", when: "wtdPickerVisible" }
 	];
 
 	try {
@@ -180,6 +183,60 @@ async function setupUserKeybindings(context) {
 
 function setWtdContext(visible) {
 	vscode.commands.executeCommand('setContext', 'wtdPickerVisible', visible);
+}
+
+// ==========================
+// ZDOT UTILITIES
+// ==========================
+function pad2(input) { return input.toString().padStart(2, '0'); }
+function generateZdotValue() {
+	const now = new Date();
+	const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+	return `z.${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}${random}`;
+}
+
+function resolveZdotDir() {
+	const wtdCfg = vscode.workspace.getConfiguration('wtd');
+	const zdotterCfg = vscode.workspace.getConfiguration('zdotter');
+	const userPath = wtdCfg.get('zdotdir') || zdotterCfg.get('zdotdir');
+
+	if (userPath && userPath.trim()) return path.resolve(userPath.trim());
+	const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (workspace) return path.join(workspace, '.zdotter');
+	return path.join(os.homedir(), '.zdotter');
+}
+
+function getZdotiPath(zdotValue, zdotDir) {
+	const val = zdotValue.replace(/^z\./, '');
+	const year = val.slice(0, 4);
+	const month = val.slice(4, 6);
+	const day = val.slice(6, 8);
+	const hhmmssrrrr = val.slice(8);
+	return path.join(zdotDir, year, month, day, `${hhmmssrrrr}.zdoti`);
+}
+
+function ensureParent(filePath) {
+	const parent = path.dirname(filePath);
+	if (!fs.existsSync(parent)) fs.mkdirSync(parent, { recursive: true });
+}
+
+function writeZdoti(zdotValue, targetFile) {
+	try {
+		const zdotDir = resolveZdotDir();
+		const zdotiPath = getZdotiPath(zdotValue, zdotDir);
+		ensureParent(zdotiPath);
+
+		let content = `${targetFile}\n`;
+		if (fs.existsSync(zdotiPath)) {
+			const existing = fs.readFileSync(zdotiPath, 'utf8');
+			const lines = existing.split(/\r?\n/);
+			lines[0] = targetFile;
+			content = lines.join('\n');
+		}
+		fs.writeFileSync(zdotiPath, content, 'utf8');
+	} catch (e) {
+		console.error("WTD: Failed to write zdoti", e);
+	}
 }
 
 function updateActivePicker(picker) {
@@ -509,6 +566,7 @@ function getFileStats(filePath) {
 			priority: yaml.priority || 'undetermined 🤍',
 			prioritynum: parseInt(yaml.prioritynum) || -1,
 			tags: uniqueTags,
+			zdot: yaml.zdot || null,
 			internalPct,
 			detail: yaml.detail || ""
 		};
@@ -2559,14 +2617,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 	let formerSelectedPaths = new Set();
 	const quickPick = vscode.window.createQuickPick();
 
-	const parentTitle = parentInfo.yaml?.title || parentInfo.slug || parentInfo.idPath;
-	if (spec) {
-		quickPick.title = `${spec.name}: ${parentTitle}`;
-	} else {
-		quickPick.title = `Subitems: ${parentTitle}`;
-	}
-
-	quickPick.placeholder = spec ? `Enter Subitem Name of Type ${spec.name}` : `Subitems of "${parentInfo.slug}"`;
+	quickPick.placeholder = "Start typing to create a new child";
 	quickPick.value = initialQuery;
 	updateActivePicker(quickPick);
 	quickPick.ignoreFocusOut = true;
@@ -2594,6 +2645,23 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
+
+		if (parentMdFile) {
+			const parentSpec = parentInfo.spec || SPECS.find(s => s.prefix === parentInfo.prefix);
+			const parentTypeName = parentSpec ? parentSpec.name : parentInfo.prefix;
+			const parentTypeIcon = parentSpec ? parentSpec.icon : '';
+
+			let complIcon = ICON_TODO;
+			if (parentMdFile.stats.isNA) complIcon = ICON_NA;
+			else if (parentMdFile.stats.completed) complIcon = ICON_DONE;
+
+			const openIcon = getFileOpenIcon(parentPath, appState);
+			const prioIcon = PRIORITIES.find(p => parentMdFile.stats.priority && parentMdFile.stats.priority.includes(p.icon))?.icon || '🤍';
+			const statIcon = STATUSES.find(s => parentMdFile.stats.status && parentMdFile.stats.status.includes(s.icon))?.icon || '⬜';
+			const tagIcons = parentMdFile.renderTags(availableTags);
+
+			quickPick.title = `SubItems: ${parentTypeName}${parentTypeIcon} ${complIcon}${openIcon} ${prioIcon} ${statIcon}${parentMdFile.title} ${tagIcons}`;
+		}
 
 		if (userInput) {
 			items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
@@ -3150,8 +3218,10 @@ async function showTagManager(refreshParent, parentPicker, context) {
 				const noteDir = getNoteDir();
 				const tagsDir = path.join(noteDir, '_tags');
 				const fp = path.join(tagsDir, `${name}.md`);
-				const content = `---\ntitle: ${title || name}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\n---`;
+				const zdot = generateZdotValue();
+				const content = `---\ntitle: ${title || name}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\nzdot: ${zdot}\n---`;
 				fs.writeFileSync(fp, content);
+				writeZdoti(zdot, fp);
 				showTagManager(refreshParent, parentPicker);
 			} else {
 				reFocus(quickPick);
@@ -3338,8 +3408,10 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 				const tDir = path.join(ntDir, '_tags');
 				if (!fs.existsSync(tDir)) fs.mkdirSync(tDir, { recursive: true });
 				const fp = path.join(tDir, `${confirmedName}.md`);
-				const content = `---\ntitle: ${title || confirmedName}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\n---`;
+				const zdot = generateZdotValue();
+				const content = `---\ntitle: ${title || confirmedName}\nicon: ${icon || '🏷️'}\ndescription: ${desc || ''}\ntypes: ${types}\nzdot: ${zdot}\n---`;
 				fs.writeFileSync(fp, content);
+				writeZdoti(zdot, fp);
 				showItemTagPicker(fileItems, refreshParent, parentPicker);
 			} else {
 				reFocus(parentPicker, () => refreshParent(false, fileItems.length === 1 ? fileItems[0] : null));
@@ -3602,10 +3674,12 @@ async function createNewFile(spec, name, parent = null, completed = 'n/a', tags 
 	let body = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : "# Children\n# Siblings\n# Parent";
 
 	// Inject fields if missing or just prepend
-	const frontmatter = `---\ntitle: ${name}\ndescription: \ncreated: ${now}\nupdated: ${now}\ncompleted: ${completed}\ntags: ${tags}\n---`;
+	const zdot = generateZdotValue();
+	const frontmatter = `---\ntitle: ${name}\ndescription: \nzdot: ${zdot}\ncreated: ${now}\nupdated: ${now}\ncompleted: ${completed}\ntags: ${tags}\n---`;
 	const content = body.startsWith('---') ? body.replace(/^---[\s\S]*?---/, frontmatter) : `${frontmatter}\n${body}`;
 
 	fs.writeFileSync(fp, content);
+	writeZdoti(zdot, fp);
 	vscode.window.showInformationMessage(`WTD: Created ${fn}.md`);
 	vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(fp)), { preserveFocus: true });
 	return { fullPath: fp, info: parseFile(fn + ".md") };
@@ -3645,27 +3719,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -3720,14 +3794,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -3749,6 +3823,55 @@ function activate(context) {
 				updateActivePicker(p);
 				p.show();
 				reFocus(p, p.refresh);
+			}
+		}],
+		['wtd.copyAsZdash', () => {
+			const p = activePicker || lastUsedPicker;
+			if (!p) return;
+			const selected = p.activeItems[0];
+			if (!selected || !selected.isFile) return;
+			const stats = getFileStats(selected.fullPath);
+			if (stats.zdot) {
+				const zdash = stats.zdot.replace(/^z\./, 'z-');
+				vscode.env.clipboard.writeText(zdash);
+				vscode.window.setStatusBarMessage(`WTD: Copied ${zdash} to clipboard`, 3000);
+			} else {
+				vscode.window.showWarningMessage("WTD: Focused item has no zdot");
+			}
+		}],
+		['wtd.findReferences', async () => {
+			const p = activePicker || lastUsedPicker;
+			if (!p) return;
+			const selected = p.activeItems[0];
+			if (!selected || !selected.isFile) return;
+			const stats = getFileStats(selected.fullPath);
+			if (!stats.zdot) {
+				vscode.window.showWarningMessage("WTD: Focused item has no zdot");
+				return;
+			}
+			const zdash = stats.zdot.replace(/^z\./, 'z-');
+			const noteDir = getNoteDir();
+			const allFiles = getAllMdFiles(noteDir);
+			const matched = [];
+
+			await vscode.window.withProgress({
+				location: vscode.ProgressLocation.Notification,
+				title: `Searching for references to ${zdash}`,
+				cancellable: false
+			}, async () => {
+				for (const f of allFiles) {
+					try {
+						const content = fs.readFileSync(f, 'utf8');
+						if (content.includes(zdash)) matched.push(f);
+					} catch (e) { }
+				}
+			});
+
+			if (matched.length === 0) {
+				vscode.window.showInformationMessage(`WTD: No references found for ${zdash}`);
+			} else {
+				if (p.hide) p.hide();
+				showTypePicker({ name: `References: ${zdash}`, prefix: "REF", icon: "🔍" }, context, new Set(), true, null, matched);
 			}
 		}]
 	];

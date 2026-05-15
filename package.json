@@ -56,6 +56,11 @@
 					"type": "string",
 					"default": "notes",
 					"description": "Folder where markdown notes are stored."
+				},
+				"zdotter.zdotdir": {
+					"type": "string",
+					"default": "",
+					"description": "Root directory for zdoti files. Leave blank to default to <workspace>/.zdotter (or your home directory if no workspace is open)."
 				}
 			}
 		},
@@ -113,6 +118,16 @@
 			{
 				"command": "wtd.closeAltShift",
 				"title": "Picker: Close Alt Shift Action",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.preview",
+				"title": "Picker: Preview Action",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.closePreview",
+				"title": "Picker: Close Preview Action",
 				"category": "WTD"
 			},
 			{
@@ -204,6 +219,16 @@
 				"command": "wtd.update",
 				"title": "Update: 🔄 Update All Hierarchies",
 				"category": "WTD"
+			},
+			{
+				"command": "wtd.copyAsZdash",
+				"title": "Zdot: Copy Focused Item as zdash",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.findReferences",
+				"title": "Zdot: Find References (zdashes)",
+				"category": "WTD"
 			}
 		],
 		"keybindings": [
@@ -215,6 +240,11 @@
 			{
 				"command": "wtd.open",
 				"key": "f2",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.preview",
+				"key": "shift+f2",
 				"when": "wtdPickerVisible"
 			},
 			{
@@ -230,6 +260,11 @@
 			{
 				"command": "wtd.close",
 				"key": "f4",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.closePreview",
+				"key": "shift+f4",
 				"when": "wtdPickerVisible"
 			},
 			{
@@ -305,6 +340,16 @@
 			{
 				"command": "wtd.back",
 				"key": "ctrl+backspace",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.copyAsZdash",
+				"key": "alt+z",
+				"when": "wtdPickerVisible"
+			},
+			{
+				"command": "wtd.findReferences",
+				"key": "alt+shift+z",
 				"when": "wtdPickerVisible"
 			}
 		]

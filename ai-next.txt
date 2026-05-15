@@ -918,8 +918,7 @@ Create
 Types list, Accept Tags
 - [X] OK: picker.Title Tags
 - [X] OK: picker.placeholder Filter or Type a new tag
-- [ ] FAIL: add tag item at TOP when filter is no longer ''
-	- item was not at top
+- [X] OK: add tag item at TOP when filter is no longer ''
 - [ ] FAIL: separator: Action
 	- seperator not set
 - [X] OK: label: {icon plus} "{query text}"
@@ -930,10 +929,11 @@ Types list, Accept Tags
 - [X] OK: ask for yaml.description
 - [X] OK: use multi-select type list to create yaml.types
 - [ ] FAIL: use emoji picker to get yaml.icon
-	- emoji query never matches anything
+	- FIXED: emoji query never matches anything
 	- emoji picker wont even accept
 - [ ] FAIL: create the tag and reshow tag list with the created tag selected
 	- tag not created
+	
 
 
 

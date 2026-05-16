@@ -1651,10 +1651,26 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		quickPick.canSelectMany = multiSelect;
 		const finalItems = [...actionItems, ...inline.apply(items)];
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2003,10 +2019,26 @@ async function showMainMenu(context, initialFocus = null) {
 
 		quickPick.canSelectMany = multiSelect;
 		const finalItems = inline.apply(items);
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2217,10 +2249,26 @@ async function showPriorityListMode(context) {
 		quickPick.prompt = initialPrompt;
 
 		const finalItems = inline.apply(items);
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2392,10 +2440,26 @@ async function showStatusListMode(context) {
 		quickPick.prompt = initialPrompt;
 
 		const finalItems = inline.apply(items);
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2641,13 +2705,30 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			});
 
 			quickPick.canSelectMany = multiSelect;
-			quickPick.items = inline.apply(items);
+			const finalItems = inline.apply(items);
+			const anyMatch = finalItems.some(i => {
+				if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+				if (i.isHelp) return false;
+				if (i.alwaysShow) return false;
+				const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+				if (!q) return true;
+				const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+				let lastIdx = -1;
+				for (const c of q) {
+					lastIdx = s.indexOf(c, lastIdx + 1);
+					if (lastIdx === -1) return false;
+				}
+				return true;
+			});
 
-			if (quickPick.items.length === 0) {
+			if (!anyMatch) {
 				quickPick.items = [
-					{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-					{ label: "", description: "No Items were found", detail: "Try Again" }
+					...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+					{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+					{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 				];
+			} else {
+				quickPick.items = finalItems;
 			}
 
 			if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
@@ -2921,10 +3002,26 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			});
 		});
 		const finalItems = inline.apply(items);
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -3180,10 +3277,26 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 
 		quickPick.canSelectMany = multiSelect;
 		const finalItems = inline.apply(items);
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -3825,10 +3938,26 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		});
 
 		const finalItems = inline.apply(menuItems);
-		if (finalItems.length === 0) {
+		const anyMatch = finalItems.some(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			if (i.isHelp) return false;
+			if (i.alwaysShow) return false;
+			const q = quickPick.value.toLowerCase().trim().replace(/\s/g, '');
+			if (!q) return true;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let lastIdx = -1;
+			for (const c of q) {
+				lastIdx = s.indexOf(c, lastIdx + 1);
+				if (lastIdx === -1) return false;
+			}
+			return true;
+		});
+
+		if (!anyMatch) {
 			quickPick.items = [
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
-				{ label: "", description: "No Items were found", detail: "Try Again" }
+				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;

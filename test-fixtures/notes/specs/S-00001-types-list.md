@@ -3,7 +3,9 @@ title: Types List
 description:
 zdot: z.202605152216275897
 created: 2026-05-16 02:16
-updated: 2026-05-16 02:16
+updated: 2026-05-16 10:45
+prioritynum: 3
+priority: normal 💛
 completed: n/a
 tags:
 ---

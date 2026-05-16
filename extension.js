@@ -35,6 +35,7 @@ const ICON_PM = "🟠"; // Preview and markdown editor
 const ICON_M = "🔴"; // Markdown editor
 const ICON_MT = "🟣"; // Markdown editor and text editor
 const ICON_TPM = "🟤"; // All three
+const ICON_PRIO = "❗", ICON_STAT = "🕒", ICON_TAG = "🏷️", ICON_ALL = "🌐", ICON_ASSOC = "😎";
 const DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 
 let activePicker = null;
@@ -151,7 +152,7 @@ function setWtdContext(visible) {
 // ==========================
 // ZDOT UTILITIES
 // ==========================
-async function showEmojiPicker(context, initialEmoji = "🏷️") {
+async function showEmojiPicker(context, initialEmoji = ICON_TAG) {
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.items = EMOJI_DATA;
 	quickPick.placeholder = `Select Tag Icon (Current: ${initialEmoji})`;
@@ -188,6 +189,166 @@ async function showEmojiPicker(context, initialEmoji = "🏷️") {
 }
 function pad2(n) {
 	return n.toString().padStart(2, '0');
+}
+
+/**
+ * Utility class for simple YAML operations in markdown frontmatter.
+ */
+class Yaml {
+	/** @param {string} text @returns {any} */
+	static parse(text) {
+		const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+		if (!match) { return {}; }
+		const yaml = {};
+		match[1].split(/\r?\n/).forEach(line => {
+			const parts = line.split(':');
+			if (parts.length >= 2) { yaml[parts[0].trim()] = parts.slice(1).join(':').trim(); }
+		});
+		return yaml;
+	}
+
+	/** @param {string} text @param {string} field @param {string} value @returns {string} */
+	static updateField(text, field, value) {
+		const regex = new RegExp(`^${field}: .*(\\r?\\n)?`, 'm');
+		const hasField = text.match(regex);
+		if (hasField) {
+			if (value !== null && value !== undefined && value !== '') {
+				return text.replace(regex, `${field}: ${value}${hasField[1] || '\n'}`);
+			} else {
+				return text.replace(regex, '');
+			}
+		} else {
+			if (value !== null && value !== undefined && value !== '') {
+				if (text.match(/^updated: .*/m)) {
+					return text.replace(/(updated: .*)/, `$1\n${field}: ${value}`);
+				} else {
+					return text.replace(/^---/m, `---\n${field}: ${value}`);
+				}
+			}
+		}
+		return text;
+	}
+
+	/** @param {string} text @param {Object} updates @returns {string} */
+	static batchUpdate(text, updates) {
+		let newText = text;
+		for (const [field, value] of Object.entries(updates)) {
+			newText = this.updateField(newText, field, value);
+		}
+		return newText;
+	}
+}
+
+/**
+ * Utility class for formatting QuickPick items and separators.
+ */
+class Formatter {
+	/** @param {any[]} data @param {any} appState */
+	static getOpenStr(data, appState) {
+		const st = { t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0 };
+		data.forEach(d => {
+			const fp = d.f || d.fullPath;
+			if (!fp) return;
+			const icon = getFileOpenIcon(fp, appState);
+			if (icon === ICON_T) st.t++;
+			else if (icon === ICON_TP) st.tp++;
+			else if (icon === ICON_P) st.p++;
+			else if (icon === ICON_PM) st.pm++;
+			else if (icon === ICON_M) st.m++;
+			else if (icon === ICON_MT) st.mt++;
+			else if (icon === ICON_TPM) st.tpm++;
+		});
+		let s = "";
+		if (st.t > 0) s += `${ICON_T}${st.t}`;
+		if (st.tp > 0) s += `${ICON_TP}${st.tp}`;
+		if (st.p > 0) s += `${ICON_P}${st.p}`;
+		if (st.pm > 0) s += `${ICON_PM}${st.pm}`;
+		if (st.m > 0) s += `${ICON_M}${st.m}`;
+		if (st.mt > 0) s += `${ICON_MT}${st.mt}`;
+		if (st.tpm > 0) s += `${ICON_TPM}${st.tpm}`;
+		return s;
+	}
+
+	/** @param {any[]} data @param {string} fieldPrefix */
+	static getTypeDetail(data, fieldPrefix = '') {
+		return SPECS.map(s => {
+			const count = data.reduce((acc, d) => {
+				if (d.info?.prefix === s.prefix) {
+					if (fieldPrefix === 'prio') return acc + (d.stats.priority && !['none', 'undetermined'].includes(d.stats.priority.toLowerCase()) ? 1 : 0);
+					if (fieldPrefix === 'stat') return acc + (d.stats.status && !['none', 'undetermined'].includes(d.stats.status.toLowerCase()) ? 1 : 0);
+					if (fieldPrefix === 'tag') return acc + (d.stats.tags?.length || 0);
+					return acc + 1;
+				}
+				return acc;
+			}, 0);
+			return count > 0 ? `${s.prefix}${s.icon}${count}` : (fieldPrefix === 'prio' ? `${s.prefix}${s.icon}0` : "");
+		}).filter(Boolean).join(' ');
+	}
+
+	/** @param {any} t @param {any} appState */
+	static createTagQuickPickItem(t, appState) {
+		const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
+		const typeStats = SPECS.map(s => {
+			const count = t.usage.byType[s.prefix] || 0;
+			return count > 0 ? `${s.icon}${count}` : '';
+		}).filter(Boolean).join('');
+
+		return {
+			label: `${t.yaml.icon || '#'}${t.yaml.title || t.id}`,
+			description: "",
+			detail: `${ICON_ALL}${t.usage.total}${typeStats}`,
+			tagId: t.id,
+			tag: t,
+			fullPath: tagPath,
+			isFile: true
+		};
+	}
+
+	static getPrioSep(fileData, prioStats) {
+		const prioSepCount = prioStats.filter(p => !['none', 'undetermined'].includes(p.name.toLowerCase())).reduce((acc, p) => acc + p.count, 0);
+		const prioSepItems = prioStats.filter(p => p.count > 0 && !['none', 'undetermined'].includes(p.name.toLowerCase())).map(p => `${p.icon}${p.count}`).join('');
+		return `${ICON_PRIO}${fileData.length}${prioSepCount}${prioSepItems}`;
+	}
+
+	static getStatSep(fileData, statStats, appState, doneStatIcon) {
+		const statTodo = fileData.filter(d => !d.stats.completed && !d.stats.isNA).length;
+		const statDone = fileData.filter(d => d.stats.completed).length;
+		const statNA = fileData.filter(d => d.stats.isNA).length;
+		const statOpenStr = this.getOpenStr(fileData, appState);
+		return `${ICON_STAT}${fileData.length}${ICON_TODO}${statTodo}${doneStatIcon}${statDone}${ICON_NA}${statNA}${statOpenStr}`;
+	}
+
+	static getTagSep(taggedFileData, appState, doneStatIcon) {
+		const tagsTodo = taggedFileData.filter(d => !d.stats.completed && !d.stats.isNA).length;
+		const tagsDone = taggedFileData.filter(d => d.stats.completed).length;
+		const tagsNA = taggedFileData.filter(d => d.stats.isNA).length;
+		const tagsOpenStr = this.getOpenStr(taggedFileData, appState);
+		return `${ICON_TAG}${taggedFileData.length}${ICON_TODO}${tagsTodo}${doneStatIcon}${tagsDone}${ICON_NA}${tagsNA}${tagsOpenStr}`;
+	}
+
+	static getAssocSep(assocData, appState, doneStatIcon) {
+		const assocTodo = assocData.filter(d => !d.stats.completed && !d.stats.isNA).length;
+		const assocDone = assocData.filter(d => d.stats.completed).length;
+		const assocNA = assocData.filter(d => d.stats.isNA).length;
+		const assocOpenStr = this.getOpenStr(assocData, appState);
+		return `${ICON_ASSOC}${assocData.length}${ICON_TODO}${assocTodo}${doneStatIcon}${assocDone}${ICON_NA}${assocNA}${assocOpenStr}`;
+	}
+
+	static getAllSep(fileData, allTagsCount, appState, doneStatIcon) {
+		const allTodo = fileData.filter(d => !d.stats.completed && !d.stats.isNA).length;
+		const allDone = fileData.filter(d => d.stats.completed).length;
+		const allNA = fileData.filter(d => d.stats.isNA).length;
+		const allOpenStr = this.getOpenStr(fileData, appState);
+		return `${ICON_ALL}${fileData.length} ${ICON_TAG}${allTagsCount}${ICON_TODO}${allTodo}${doneStatIcon}${allDone}${ICON_NA}${allNA}${allOpenStr}`;
+	}
+
+	static getTypeSep(spec, tData, appState, doneStatIcon) {
+		const tTodo = tData.filter(d => !d.stats.completed && !d.stats.isNA).length;
+		const tDone = tData.filter(d => d.stats.completed).length;
+		const tNA = tData.filter(d => d.stats.isNA).length;
+		const tOpenStr = this.getOpenStr(tData, appState);
+		return `${spec.icon}${tData.length}${ICON_TODO}${tTodo}${doneStatIcon}${tDone}${ICON_NA}${tNA}${tOpenStr}`;
+	}
 }
 
 function generateZdotValue() {
@@ -498,17 +659,6 @@ function parseFile(fileName) {
 	};
 }
 
-function getYaml(text) {
-	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-	if (!match) { return {}; }
-	const yaml = {};
-	match[1].split(/\r?\n/).forEach(line => {
-		const parts = line.split(':');
-		if (parts.length >= 2) { yaml[parts[0].trim()] = parts.slice(1).join(':').trim(); }
-	});
-	return yaml;
-}
-
 function getParentInfo(info, allFiles) {
 	if (!info || info.hierarchy.length <= 1) return null;
 	const parentId = info.hierarchy[1];
@@ -530,7 +680,7 @@ function getFileStats(filePath) {
 		}
 
 		const content = fs.readFileSync(filePath, 'utf8');
-		const yaml = getYaml(content);
+		const yaml = Yaml.parse(content);
 		const rawTags = (yaml.tags || '').split(',').map(t => t.trim()).filter(t => t);
 		const uniqueTags = [...new Set(rawTags)];
 
@@ -947,7 +1097,7 @@ class ActionsMenu {
 
 		const tagPicks = Array.from(tagCounts.entries()).sort((a, b) => b[1].count - a[1].count).map(([id, data]) => {
 			return {
-				label: `${data.yaml.icon || '🏷️'}${id}`,
+				label: `${data.yaml.icon || ICON_TAG}${id}`,
 				description: data.yaml.title || "",
 				detail: DETAIL_SPACER + `Found in ${data.count} items`,
 				value: id
@@ -1380,24 +1530,6 @@ class ActionsMenu {
 	}
 }
 
-function createTagQuickPickItem(t, appState) {
-	const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
-	const typeStats = SPECS.map(s => {
-		const count = t.usage.byType[s.prefix] || 0;
-		return count > 0 ? `${s.icon}${count}` : '';
-	}).filter(Boolean).join('');
-
-	return {
-		label: `${t.yaml.icon || '#'}${t.yaml.title || t.id}`,
-		description: "",
-		detail: `🌐${t.usage.total}${typeStats}`,
-		tagId: t.id,
-		tag: t,
-		fullPath: tagPath,
-		isFile: true
-	};
-}
-
 async function showTagsListMode(context, selectedTagId = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) return;
@@ -1438,7 +1570,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 			quickPick.placeholder = "Filter a Type";
 
 			const count = focused.tag ? focused.tag.usage.total : 0;
-			quickPick.prompt = `Show 🏷️ ${count} items of ${title}`;
+			quickPick.prompt = `Show ${ICON_TAG} ${count} items of ${title}`;
 
 			promptTimer = setTimeout(() => {
 				quickPick.title = initialTitle;
@@ -1495,7 +1627,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 			let sepLabel = "";
 			if (groupKey === "All") {
 				const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
-				sepLabel = `🏷️${groupTags.length} 🌐${useCount}`;
+				sepLabel = `${ICON_TAG}${groupTags.length} ${ICON_ALL}${useCount}`;
 			} else {
 				sepLabel = groupKey.split('').map(p => {
 					const spec = SPECS.find(s => s.prefix === p);
@@ -1506,32 +1638,12 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			groupTags.forEach(t => {
-				items.push(createTagQuickPickItem(t, appState));
+				items.push(Formatter.createTagQuickPickItem(t, appState));
 			});
 		});
 
 		const tagStats = { total: tags.length, withTags: tags.filter(t => t.usage.total > 0).length };
-		const openStats = { t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0 };
-		tags.forEach(t => {
-			if (t.usage.total > 0 && t.fullPath) {
-				const icon = getFileOpenIcon(t.fullPath, appState);
-				if (icon === ICON_T) openStats.t++;
-				else if (icon === ICON_TP) openStats.tp++;
-				else if (icon === ICON_P) openStats.p++;
-				else if (icon === ICON_PM) openStats.pm++;
-				else if (icon === ICON_M) openStats.m++;
-				else if (icon === ICON_MT) openStats.mt++;
-				else if (icon === ICON_TPM) openStats.tpm++;
-			}
-		});
-		let openStr = "";
-		if (openStats.t > 0) openStr += `${ICON_T}${openStats.t}`;
-		if (openStats.tp > 0) openStr += `${ICON_TP}${openStats.tp}`;
-		if (openStats.p > 0) openStr += `${ICON_P}${openStats.p}`;
-		if (openStats.pm > 0) openStr += `${ICON_PM}${openStats.pm}`;
-		if (openStats.m > 0) openStr += `${ICON_M}${openStats.m}`;
-		if (openStats.mt > 0) openStr += `${ICON_MT}${openStats.mt}`;
-		if (openStats.tpm > 0) openStr += `${ICON_TPM}${openStats.tpm}`;
+		const openStr = Formatter.getOpenStr(tags.filter(t => t.usage.total > 0), appState);
 
 		initialPrompt = `🏷️${tagStats.total}${tagStats.withTags}${openStr}`;
 		quickPick.prompt = initialPrompt;
@@ -1638,7 +1750,7 @@ async function showTagItemsPicker(tag, context) {
 	const allFiles = getSpecFiles(noteDir);
 	const taggedFiles = allFiles.filter(f => getFileStats(f).tags.includes(tag.id));
 
-	const title = `${tag.yaml.icon || '🏷️'} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
+	const title = `${tag.yaml.icon || ICON_TAG} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
 
 	const inline = new Inline([
 		{ label: "Tag Items Help", kind: vscode.QuickPickItemKind.Separator },
@@ -1652,7 +1764,7 @@ async function showTagItemsPicker(tag, context) {
 		{ label: "ctrl+backspace", description: "Go back to tags list" }
 	]);
 
-	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || "🏷️" }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
+	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || ICON_TAG }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
 }
 
 async function showMainMenu(context, initialFocus = null) {
@@ -1822,112 +1934,51 @@ async function showMainMenu(context, initialFocus = null) {
 		const doneStat = STATUSES.find(s => s.name.toLowerCase() === 'done');
 		const doneStatIcon = doneStat ? doneStat.icon : ICON_DONE;
 
-		const getOpenStr = (data) => {
-			const st = { t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0 };
-			data.forEach(d => {
-				const icon = getFileOpenIcon(d.f, appState);
-				if (icon === ICON_T) st.t++;
-				else if (icon === ICON_TP) st.tp++;
-				else if (icon === ICON_P) st.p++;
-				else if (icon === ICON_PM) st.pm++;
-				else if (icon === ICON_M) st.m++;
-				else if (icon === ICON_MT) st.mt++;
-				else if (icon === ICON_TPM) st.tpm++;
-			});
-			let s = "";
-			if (st.t > 0) s += `${ICON_T}${st.t}`;
-			if (st.tp > 0) s += `${ICON_TP}${st.tp}`;
-			if (st.p > 0) s += `${ICON_P}${st.p}`;
-			if (st.pm > 0) s += `${ICON_PM}${st.pm}`;
-			if (st.m > 0) s += `${ICON_M}${st.m}`;
-			if (st.mt > 0) s += `${ICON_MT}${st.mt}`;
-			if (st.tpm > 0) s += `${ICON_TPM}${st.tpm}`;
-			return s;
-		};
+		const prioSep = Formatter.getPrioSep(fileData, prioStats);
+		const prioDetail = Formatter.getTypeDetail(fileData, 'prio');
 
-		const getTypeDetail = (data, fieldPrefix = '') => {
-			return SPECS.map(s => {
-				const count = data.reduce((acc, d) => {
-					if (d.info?.prefix === s.prefix) {
-						if (fieldPrefix === 'prio') return acc + (d.stats.priority && !['none', 'undetermined'].includes(d.stats.priority.toLowerCase()) ? 1 : 0);
-						if (fieldPrefix === 'stat') return acc + (d.stats.status && !['none', 'undetermined'].includes(d.stats.status.toLowerCase()) ? 1 : 0);
-						if (fieldPrefix === 'tag') return acc + (d.stats.tags?.length || 0);
-						return acc + 1;
-					}
-					return acc;
-				}, 0);
-				return count > 0 ? `${s.prefix}${s.icon}${count}` : (fieldPrefix === 'prio' ? `${s.prefix}${s.icon}0` : "");
-			}).filter(Boolean).join(' ');
-		};
-
-		const prioSepCount = prioStats.filter(p => !['none', 'undetermined'].includes(p.name.toLowerCase())).reduce((acc, p) => acc + p.count, 0);
-		const prioSepItems = prioStats.filter(p => p.count > 0 && !['none', 'undetermined'].includes(p.name.toLowerCase())).map(p => `${p.icon}${p.count}`).join('');
-		const prioSep = `❗${fileData.length}${prioSepCount}${prioSepItems}`;
-		const prioDetail = getTypeDetail(fileData, 'prio');
-
-		const statSepCount = statStats.filter(s => !['none', 'undetermined'].includes(s.name.toLowerCase())).reduce((acc, s) => acc + s.count, 0);
-		const statTodo = fileData.filter(d => !d.stats.completed && !d.stats.isNA).length;
-		const statDone = fileData.filter(d => d.stats.completed).length;
-		const statNA = fileData.filter(d => d.stats.isNA).length;
-		const statOpenStr = getOpenStr(fileData);
-		const statSep = `🕒${fileData.length}${ICON_TODO}${statTodo}${doneStatIcon}${statDone}${ICON_NA}${statNA}${statOpenStr}`;
-		const statDetail = getTypeDetail(fileData, 'stat');
+		const statSep = Formatter.getStatSep(fileData, statStats, appState, doneStatIcon);
+		const statDetail = Formatter.getTypeDetail(fileData, 'stat');
 
 		taggedFileData = fileData.filter(d => d.stats.tags.length > 0);
-		const tagsTodo = taggedFileData.filter(d => !d.stats.completed && !d.stats.isNA).length;
-		const tagsDone = taggedFileData.filter(d => d.stats.completed).length;
-		const tagsNA = taggedFileData.filter(d => d.stats.isNA).length;
-		const tagsOpenStr = getOpenStr(taggedFileData);
-		const tagSep = `🏷️${taggedFileData.length}${ICON_TODO}${tagsTodo}${doneStatIcon}${tagsDone}${ICON_NA}${tagsNA}${tagsOpenStr}`;
-		const tagDetail = getTypeDetail(taggedFileData, 'tag');
+		const tagSep = Formatter.getTagSep(taggedFileData, appState, doneStatIcon);
+		const tagDetail = Formatter.getTypeDetail(taggedFileData, 'tag');
 
 		const assocData = fileData.filter(d => d.info?.prefix === 'A');
-		const assocTodo = assocData.filter(d => !d.stats.completed && !d.stats.isNA).length;
-		const assocDone = assocData.filter(d => d.stats.completed).length;
-		const assocNA = assocData.filter(d => d.stats.isNA).length;
-		const assocOpenStr = getOpenStr(assocData);
-		const assocSep = `😎${assocData.length}${ICON_TODO}${assocTodo}${doneStatIcon}${assocDone}${ICON_NA}${assocNA}${assocOpenStr}`;
-		const assocDetail = getTypeDetail(assocData);
+		const assocSep = Formatter.getAssocSep(assocData, appState, doneStatIcon);
+		const assocDetail = Formatter.getTypeDetail(assocData);
 
 		const allTagsCount = fileData.reduce((acc, d) => acc + d.stats.tags.length, 0);
-		const allTodo = fileData.filter(d => !d.stats.completed && !d.stats.isNA).length;
-		const allDone = fileData.filter(d => d.stats.completed).length;
-		const allNA = fileData.filter(d => d.stats.isNA).length;
-		const allOpenStr = getOpenStr(fileData);
-		const allSep = `🌐${fileData.length} 🏷️${allTagsCount}${ICON_TODO}${allTodo}${doneStatIcon}${allDone}${ICON_NA}${allNA}${allOpenStr}`;
-		const allDetail = getTypeDetail(fileData);
+		const allSep = Formatter.getAllSep(fileData, allTagsCount, appState, doneStatIcon);
+		const allDetail = Formatter.getTypeDetail(fileData);
 
 		const items = [];
 		// Priority List item
 		items.push({ label: prioSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `❗!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
+		items.push({ label: `${ICON_PRIO}!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
 
 		// Status List item
 		items.push({ label: statSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🕒@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
+		items.push({ label: `${ICON_STAT}@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
 		items.push({ label: tagSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🏷️#`, description: "Tags", detail: tagDetail ? DETAIL_SPACER + tagDetail : "", isTags: true });
+		items.push({ label: `${ICON_TAG}#`, description: "Tags", detail: tagDetail ? DETAIL_SPACER + tagDetail : "", isTags: true });
 
 		// Associates Item (Prefix A)
 		const associatesSpec = SPECS.find(s => s.prefix === 'A');
 		if (associatesSpec) {
 			items.push({ label: assocSep, kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: `😎A`, description: "Associates", detail: assocDetail ? DETAIL_SPACER + assocDetail : "", spec: associatesSpec });
+			items.push({ label: `${ICON_ASSOC}A`, description: "Associates", detail: assocDetail ? DETAIL_SPACER + assocDetail : "", spec: associatesSpec });
 		}
 
 		// All Items item
 		items.push({ label: allSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🌐 0`, description: "All Items", detail: allDetail ? DETAIL_SPACER + allDetail : "", isAll: true });
+		items.push({ label: `${ICON_ALL} 0`, description: "All Items", detail: allDetail ? DETAIL_SPACER + allDetail : "", isAll: true });
 
 		SPECS.filter(s => s.prefix !== 'A').forEach(s => {
 			const tData = fileData.filter(d => d.info?.prefix === s.prefix);
-			const tTodo = tData.filter(d => !d.stats.completed && !d.stats.isNA).length;
-			const tDone = tData.filter(d => d.stats.completed).length;
-			const tNA = tData.filter(d => d.stats.isNA).length;
-			const tOpenStr = getOpenStr(tData);
-			const tSep = `${s.icon}${tData.length}${ICON_TODO}${tTodo}${doneStatIcon}${tDone}${ICON_NA}${tNA}${tOpenStr}`;
+			const tSep = Formatter.getTypeSep(s, tData, appState, doneStatIcon);
 			const tDetail = s.desc;
 
 			items.push({ label: tSep, kind: vscode.QuickPickItemKind.Separator });
@@ -3242,7 +3293,6 @@ function toggleStatus(fp, status) {
 	const stats = getFileStats(fp);
 	const info = parseFile(path.basename(fp));
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-
 	let newVal = null;
 	if (status) { // Mark Done
 		if (stats.completed) newVal = 'n/a';
@@ -3254,14 +3304,7 @@ function toggleStatus(fp, status) {
 		else newVal = '';
 	}
 
-	content = content.replace(/^completed: .*(\r?\n)?/gm, '');
-	if (newVal) {
-		if (content.match(/^updated: .*/m)) {
-			content = content.replace(/(updated: .*)/, `$1\ncompleted: ${newVal}`);
-		} else {
-			content = content.replace(/^---/m, `---\ncompleted: ${newVal}`);
-		}
-	}
+	content = Yaml.updateField(content, 'completed', newVal);
 	fs.writeFileSync(fp, content, 'utf8');
 	const label = newVal === 'n/a' ? 'N/A' : (newVal ? 'Done' : 'Todo');
 	vscode.window.showInformationMessage(`WTD: ${label} ${info ? info.idPath : path.basename(fp)}`);
@@ -3272,19 +3315,11 @@ async function setPriority(fp, priority) {
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 	const priorityValue = `${priority.name} ${priority.icon}`;
 
-	if (content.match(/^priority: .*/m)) {
-		content = content.replace(/^priority: .*/m, `priority: ${priorityValue}`);
-	} else {
-		content = content.replace(/^---/m, `---\npriority: ${priorityValue}`);
-	}
-
-	if (content.match(/^prioritynum: .*/m)) {
-		content = content.replace(/^prioritynum: .*/m, `prioritynum: ${priority.num}`);
-	} else {
-		content = content.replace(/^---/m, `---\nprioritynum: ${priority.num}`);
-	}
-
-	content = content.replace(/^updated: .*/m, `updated: ${now}`);
+	content = Yaml.batchUpdate(content, {
+		'priority': priorityValue,
+		'prioritynum': priority.num,
+		'updated': now
+	});
 	fs.writeFileSync(fp, content, 'utf8');
 }
 
@@ -3293,13 +3328,10 @@ async function setStatus(fp, status) {
 	const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 	const statusValue = `${status.name} ${status.icon}`;
 
-	if (content.match(/^status: .*/m)) {
-		content = content.replace(/^status: .*/m, `status: ${statusValue}`);
-	} else {
-		content = content.replace(/^---/m, `---\nstatus: ${statusValue}`);
-	}
-
-	content = content.replace(/^updated: .*/m, `updated: ${now}`);
+	content = Yaml.batchUpdate(content, {
+		'status': statusValue,
+		'updated': now
+	});
 	fs.writeFileSync(fp, content, 'utf8');
 }
 
@@ -3394,7 +3426,7 @@ async function createNewTagFlow(initialName, context) {
 	}
 
 	const desc = await vscode.window.showInputBox({ prompt: "Tag Description", ignoreFocusOut: true });
-	const icon = await showEmojiPicker(context, "🏷️");
+	const icon = await showEmojiPicker(context, ICON_TAG);
 
 	// Multi-select for types
 	const typesData = loadJsonc(context, 'types.jsonc');
@@ -3440,7 +3472,7 @@ async function createNewTagFlow(initialName, context) {
 	const zdot = generateZdotValue();
 	const content = `---
 title: ${title}
-icon: ${icon || '🏷️'}
+icon: ${icon || ICON_TAG}
 description: ${desc || ''}
 types: ${types}
 completed: n/a
@@ -3526,7 +3558,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 				items.push({
 					label: label,
 					description: "",
-					detail: `🌐${t.usage.total}${typeStats}`,
+					detail: `${ICON_ALL}${t.usage.total}${typeStats}`,
 					tagId: t.id,
 					tag: t,
 					isFile: true,
@@ -3655,7 +3687,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 			});
 		}
 
-		const getTagItem = (t) => createTagQuickPickItem(t, appState);
+		const getTagItem = (t) => Formatter.createTagQuickPickItem(t, appState);
 
 		const addedTagIds = new Set();
 		if (currentTags.length > 0) {
@@ -3952,7 +3984,7 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 		return {
 			label: label,
 			description: "",
-			detail: `🌐${t.usage.total}${typeStats}`,
+			detail: `${ICON_ALL}${t.usage.total}${typeStats}`,
 			tagId: t.id
 		};
 	};

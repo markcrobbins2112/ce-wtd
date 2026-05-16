@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState) {
+function itemsChildGauge(mdFile, allFiles, appState){
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -1267,7 +1267,7 @@ class ActionsMenu {
 										fs.writeFileSync(targetFile, content, 'utf8');
 									}
 								}
-							} catch (e) { }
+							} catch (e) {}
 						}
 					}
 					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags and removed them from all files.`);
@@ -1454,16 +1454,13 @@ async function showTagsListMode(context, selectedTagId = null) {
 		});
 
 		sortedGroupKeys.forEach(groupKey => {
-			let sepLabel = groupKey;
-			if (groupKey !== "All") {
-				sepLabel = groupKey.split('').map(p => {
-					const count = groupedTags[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
-					const spec = SPECS.find(s => s.prefix === p);
-					return spec ? `${spec.icon}${count}` : `${p}${count}`;
-				}).join('');
-			} else {
-				sepLabel = `🏷️All`;
-			}
+			const groupTags = groupedTags[groupKey];
+			const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
+			const todoCount = groupTags.reduce((acc, t) => acc + t.usage.todo, 0);
+			const doneCount = groupTags.reduce((acc, t) => acc + t.usage.done, 0);
+			const naCount = groupTags.reduce((acc, t) => acc + t.usage.na, 0);
+
+			const sepLabel = `🏷️${useCount}${ICON_TODO}${todoCount}${ICON_DONE}${doneCount}${ICON_NA}${naCount}`;
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			groupedTags[groupKey].forEach(t => {
 				const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
@@ -1804,11 +1801,11 @@ async function showMainMenu(context, initialFocus = null) {
 		const items = [];
 		// Priority List item
 		items.push({ label: `! ${prioSep}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `!❗`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
+		items.push({ label: `❗!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
 
 		// Status List item
 		items.push({ label: `@ ${statSep}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `@🕒`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
+		items.push({ label: `🕒@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
 		let tagsOpenStr = "";
@@ -1820,7 +1817,7 @@ async function showMainMenu(context, initialFocus = null) {
 		if (tagOpenStats.mt > 0) tagsOpenStr += ` ${ICON_MT}${tagOpenStats.mt}`;
 		if (tagOpenStats.tpm > 0) tagsOpenStr += ` ${ICON_TPM}${tagOpenStats.tpm}`;
 
-		items.push({ label: `Accept Tags ${tags.length}${tagDeclaredDesc} ${ICON_TODO}${tagsTodo} ${ICON_DONE}${tagsDone} ${ICON_NA}${tagsNA}${tagsOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🏷️${taggedFileData.length}:${tags.length}${ICON_TODO}${tagsTodo}${ICON_DONE}${tagsDone}${ICON_NA}${tagsNA}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🏷️#`, description: "Tags List", detail: DETAIL_SPACER + "All tags", isTags: true });
 
 		// All Items item
@@ -3346,16 +3343,13 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		});
 
 		sortedGroupKeys.forEach(groupKey => {
-			let sepLabel = groupKey;
-			if (groupKey !== "All") {
-				sepLabel = groupKey.split('').map(p => {
-					const count = groupedTags[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
-					const spec = SPECS.find(s => s.prefix === p);
-					return spec ? `${spec.icon}${count}` : `${p}${count}`;
-				}).join('');
-			} else {
-				sepLabel = `🏷️All`;
-			}
+			const groupTags = groupedTags[groupKey];
+			const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
+			const todoCount = groupTags.reduce((acc, t) => acc + t.usage.todo, 0);
+			const doneCount = groupTags.reduce((acc, t) => acc + t.usage.done, 0);
+			const naCount = groupTags.reduce((acc, t) => acc + t.usage.na, 0);
+
+			const sepLabel = `🏷️${useCount}${ICON_TODO}${todoCount}${ICON_DONE}${doneCount}${ICON_NA}${naCount}`;
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			groupedTags[groupKey].forEach(t => {
 				const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
@@ -3364,7 +3358,9 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 					return count > 0 ? `${s.icon}${count}` : '';
 				}).filter(x => x).join('');
 
-				const label = `${ICON_NA}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+				const stats = getFileStats(tagPath);
+				const completedIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+				const label = `${completedIcon}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 				items.push({
 					label: label,
 					description: "",
@@ -3498,12 +3494,15 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		}
 
 		const getTagItem = (t) => {
+			const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
 			const typeStats = SPECS.map(s => {
 				const count = t.usage.byType[s.prefix] || 0;
 				return count > 0 ? `${s.icon}${count}` : '';
 			}).filter(x => x).join('');
 
-			const label = `${ICON_NA}${getFileOpenIcon(path.join(getNoteDir(), '_tags', `${t.id}.md`), appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+			const stats = getFileStats(tagPath);
+			const completedIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+			const label = `${completedIcon}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
 			return {
 				label: label,
@@ -3511,7 +3510,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 				detail: `🌐${t.usage.total}${typeStats}`,
 				tagId: t.id,
 				isFile: true,
-				fullPath: path.join(getNoteDir(), '_tags', `${t.id}.md`)
+				fullPath: tagPath
 			};
 		};
 
@@ -3573,16 +3572,13 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 		menuItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
 		sortedAvailGroupKeys.forEach(groupKey => {
-			let sepLabel = groupKey;
-			if (groupKey !== "All") {
-				sepLabel = groupKey.split('').map(p => {
-					const count = availGrouped[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
-					const spec = SPECS.find(s => s.prefix === p);
-					return spec ? `${s.icon}${count}` : `${p}${count}`;
-				}).join('');
-			} else {
-				sepLabel = `🏷️All`;
-			}
+			const groupTags = availGrouped[groupKey];
+			const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
+			const todoCount = groupTags.reduce((acc, t) => acc + t.usage.todo, 0);
+			const doneCount = groupTags.reduce((acc, t) => acc + t.usage.done, 0);
+			const naCount = groupTags.reduce((acc, t) => acc + t.usage.na, 0);
+
+			const sepLabel = `🏷️${useCount}${ICON_TODO}${todoCount}${ICON_DONE}${doneCount}${ICON_NA}${naCount}`;
 			menuItems.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			availGrouped[groupKey].forEach(t => {
 				const item = getTagItem(t);
@@ -3784,6 +3780,7 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 
 	// Stage 2: Tags (Multi-select)
 	const tags = getTags();
+	const appState = getAppState();
 
 	// Recents
 	let globalRecents = context?.globalState.get('wtdRecentTagsByType', {}) || {};
@@ -3793,14 +3790,15 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	const addedTagIds = new Set();
 
 	const getTagPickItem = (t, appState) => {
+		const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
 		const typeStats = SPECS.map(s => {
 			const count = t.usage.byType[s.prefix] || 0;
 			return count > 0 ? `${s.icon}${count}` : '';
 		}).filter(x => x).join('');
 
-		const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
-		const openIcon = getFileOpenIcon(tagPath, appState);
-		const label = `${ICON_NA}${openIcon}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
+		const stats = getFileStats(tagPath);
+		const completedIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		const label = `${completedIcon}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
 		return {
 			label: label,
@@ -3819,7 +3817,7 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 					tagItems.push({ label: "Recent Tags", kind: vscode.QuickPickItemKind.Separator });
 					firstRecent = false;
 				}
-				const item = getTagPickItem(t);
+				const item = getTagPickItem(t, appState);
 				tagItems.push(item);
 				addedTagIds.add(t.id);
 			}
@@ -3852,16 +3850,13 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 
 	tagItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
 	sortedAvailGroupKeys.forEach(groupKey => {
-		let sepLabel = groupKey;
-		if (groupKey !== "All") {
-			sepLabel = groupKey.split('').map(p => {
-				const count = availGrouped[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
-				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${s.icon}${count}` : `${p}${count}`;
-			}).join('');
-		} else {
-			sepLabel = `🏷️All`;
-		}
+		const groupTags = availGrouped[groupKey];
+		const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
+		const todoCount = groupTags.reduce((acc, t) => acc + t.usage.todo, 0);
+		const doneCount = groupTags.reduce((acc, t) => acc + t.usage.done, 0);
+		const naCount = groupTags.reduce((acc, t) => acc + t.usage.na, 0);
+
+		const sepLabel = `🏷️${useCount}${ICON_TODO}${todoCount}${ICON_DONE}${doneCount}${ICON_NA}${naCount}`;
 		tagItems.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 		availGrouped[groupKey].forEach(t => {
 			const item = getTagPickItem(t, appState);
@@ -4035,27 +4030,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-		for (const item of fileItems) {
-			const stats = getFileStats(item.fullPath);
-			let currentNum = stats.prioritynum;
-			let nextPrio = null;
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
 
-			if (direction > 0) {
-				// Find next higher priority icon
-				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-			} else {
-				// Find next lower priority icon
-				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-			}
-
-			if (nextPrio) {
-				await setPriority(item.fullPath, nextPrio);
-			}
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
 		}
-		reFocus(quickPick, refresh);
-	}
 
-	// Activation for new commands
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -4110,14 +4105,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4180,7 +4175,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) { }
+					} catch (e) {}
 				}
 			});
 

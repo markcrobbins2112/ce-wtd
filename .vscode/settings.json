@@ -64,8 +64,7 @@
 		"quickInputList.focusBackground": "#0078D455",
 		"quickInputList.focusForeground": "#0099FFFF",
 		"minimap.background": "#00000000",
-		"scrollbar.shadow": "#00000000",
-		"tab.activeBorder": "#0000ff"
+		"scrollbar.shadow": "#00000000"
 	},
 	"markdown-preview-enhanced.previewMode": "Previews Only"
 }

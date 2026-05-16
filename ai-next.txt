@@ -945,6 +945,9 @@ tag format:
 - [X] OK: detail: 🌐{tag use count}{for type in all types, if use count in type {type icon}{type tag use count}}
 
 
+after creating a new item, a list of items is presented but the bindings for ctrl+insert do not work
+also put a popup notification after ctrl+insert
+
 in the types list, tags item format:
 - separator: {tagicon🏷️}{tags in use count}:{tag count}{todo icon}{todo count}{done icon}{done count}{not a task icon}{not a task count}
 

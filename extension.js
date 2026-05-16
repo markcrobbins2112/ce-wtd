@@ -1127,7 +1127,7 @@ class ActionsMenu {
 			}
 		}
 
-		if (targets.length === 0 && !['listDone', 'listTodo', 'listOpen', 'manageTags', 'newSubitemQuery', 'setPriority', 'setStatus'].includes(action)) {
+		if (targets.length === 0 && !['listDone', 'listTodo', 'listUndone', 'listOpen', 'manageTags', 'newSubitemQuery', 'setPriority', 'setStatus'].includes(action)) {
 			vscode.window.showInformationMessage("WTD: No items match the criteria.");
 			return;
 		}
@@ -1219,11 +1219,14 @@ class ActionsMenu {
 				vscode.window.setStatusBarMessage(`WTD: Closed ${targets.length} items.`, 4000);
 				needsRefreshDelay = true;
 				break;
+			case 'copyAll':
 			case 'copyLink':
 				const links = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
 				vscode.env.clipboard.writeText(links);
+				vscode.window.showInformationMessage(`WTD: Copied ${targets.length} links.`);
 				vscode.window.setStatusBarMessage(`WTD: Copied ${targets.length} links.`, 4000);
 				break;
+			case 'injectAll':
 			case 'injectLink':
 				const iLinks = targets.map(f => `[[${path.basename(f, '.md')}]]`).join('\n');
 				const ed = vscode.window.activeTextEditor;
@@ -1294,6 +1297,7 @@ class ActionsMenu {
 				}
 				return true;
 			case 'listTodo':
+			case 'listUndone':
 				if (this.menuType === 'Types' || levels.length > 0 || filterTags.length > 0) {
 					const todo = targets.filter(f => !getFileStats(f).completed);
 					this.showListResults(todo, "Todo Items");
@@ -1801,11 +1805,11 @@ async function showMainMenu(context, initialFocus = null) {
 		const items = [];
 		// Priority List item
 		items.push({ label: `! ${prioSep}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `❗!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
+		items.push({ label: `!❗`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
 
 		// Status List item
 		items.push({ label: `@ ${statSep}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🕒@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
+		items.push({ label: `@🕒`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
 		let tagsOpenStr = "";
@@ -2475,8 +2479,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					return;
 				}
 				quickPick.value = ''; // Rule 3: clear query
-				refresh(false, { isFile: true, fullPath: newFile.fullPath }); // Rule 3: repaint, select new
-				setTimeout(() => quickPick.show(), 20); // Rule 3: keep focus
+				reFocus(quickPick, () => refresh(false, { isFile: true, fullPath: newFile.fullPath })); // Rule 3: repaint, select new, keep focus
 			}
 			return;
 		}
@@ -2496,8 +2499,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				return;
 			}
 			quickPick.value = '';
-			refresh(false, { isFile: true, fullPath: newFile.fullPath });
-			setTimeout(() => quickPick.show(), 20);
+			reFocus(quickPick, () => refresh(false, { isFile: true, fullPath: newFile.fullPath }));
 			return;
 		}
 

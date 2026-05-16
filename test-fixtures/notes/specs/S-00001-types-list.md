@@ -7,7 +7,10 @@ updated: 2026-05-16 02:16
 completed: n/a
 tags:
 ---
-## Technical Specification
+## Picker
+- title: WTD: Types
+- placeholder: Filter and select a type
+- prompt: {type prefix, icon, and icon count for each type}
 
 ### Type Items
 - ❗! Priorities [[S-00002-type-item-priorities]]
@@ -15,7 +18,7 @@ tags:
 - 🏷️# Tags       [[S-00004-type-item-tags]]
 - 😎A Associates [[S-00005-type-item-associates]]
 - 🐞B Bugs       [[S-00006-type-item-bugs]]
-- 🏫C Classes
+- 🏫C Classes    [[S-00007-type-item-classes]]
 - 📝D Docs
 - ⚜️E Epics
 - 🍿F Features

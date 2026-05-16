@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState){
+function itemsChildGauge(mdFile, allFiles, appState) {
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -1267,7 +1267,7 @@ class ActionsMenu {
 										fs.writeFileSync(targetFile, content, 'utf8');
 									}
 								}
-							} catch (e) {}
+							} catch (e) { }
 						}
 					}
 					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags and removed them from all files.`);
@@ -1441,26 +1441,31 @@ async function showTagsListMode(context, selectedTagId = null) {
 		const sortedSourceTags = [...tags].sort((a, b) => b.usage.total - a.usage.total);
 
 		sortedSourceTags.forEach(t => {
-			const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
-			const sepParts = typePrefixes.map(p => {
-				const count = t.usage.byType[p] || 0;
-				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${spec.icon}${count}` : `${p}${count}`;
-			});
-			const sep = sepParts.length > 0 ? sepParts.join('') : "All";
-			if (!groupedTags[sep]) groupedTags[sep] = [];
-			groupedTags[sep].push(t);
+			const typePrefixesStr = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort().join('');
+			const groupKey = typePrefixesStr || "All";
+			if (!groupedTags[groupKey]) groupedTags[groupKey] = [];
+			groupedTags[groupKey].push(t);
 		});
 
-		const sortedSeps = Object.keys(groupedTags).sort((a, b) => {
+		const sortedGroupKeys = Object.keys(groupedTags).sort((a, b) => {
 			if (a === "All") return 1;
 			if (b === "All") return -1;
 			return a.localeCompare(b);
 		});
 
-		sortedSeps.forEach(sep => {
-			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
-			groupedTags[sep].forEach(t => {
+		sortedGroupKeys.forEach(groupKey => {
+			let sepLabel = groupKey;
+			if (groupKey !== "All") {
+				sepLabel = groupKey.split('').map(p => {
+					const count = groupedTags[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
+					const spec = SPECS.find(s => s.prefix === p);
+					return spec ? `${spec.icon}${count}` : `${p}${count}`;
+				}).join('');
+			} else {
+				sepLabel = `🏷️All`;
+			}
+			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+			groupedTags[groupKey].forEach(t => {
 				const tagPath = path.join(noteDir, '_tags', `${t.id}.md`);
 				const typeStats = SPECS.map(s => {
 					const count = t.usage.byType[s.prefix] || 0;
@@ -1769,13 +1774,13 @@ async function showMainMenu(context, initialFocus = null) {
 		const tagDeclaredCounts = {};
 		tags.forEach(t => {
 			(t.yaml.types || '').split('').forEach(p => {
-				tagDeclaredCounts[p] = (tagDeclaredCounts[p] || 0) + 1;
+				tagDeclaredCounts[p] = (tagDeclaredCounts[p] || 0) + (t.usage.byType[p] || 0);
 			});
 		});
 		const tagDeclaredDesc = SPECS.map(s => {
 			const count = tagDeclaredCounts[s.prefix];
 			return count ? `${s.icon}${count}` : '';
-		}).filter(x => x).join(' ');
+		}).filter(x => x).join('');
 
 		const allTagsCount = fileData.reduce((acc, d) => acc + d.stats.tags.length, 0);
 
@@ -1815,7 +1820,7 @@ async function showMainMenu(context, initialFocus = null) {
 		if (tagOpenStats.mt > 0) tagsOpenStr += ` ${ICON_MT}${tagOpenStats.mt}`;
 		if (tagOpenStats.tpm > 0) tagsOpenStr += ` ${ICON_TPM}${tagOpenStats.tpm}`;
 
-		items.push({ label: `🏷️${tags.length} ${tagDeclaredDesc} ${ICON_TODO}${tagsTodo} ${ICON_DONE}${tagsDone} ${ICON_NA}${tagsNA}${tagsOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `Accept Tags ${tags.length}${tagDeclaredDesc} ${ICON_TODO}${tagsTodo} ${ICON_DONE}${tagsDone} ${ICON_NA}${tagsNA}${tagsOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🏷️#`, description: "Tags List", detail: DETAIL_SPACER + "All tags", isTags: true });
 
 		// All Items item
@@ -2093,6 +2098,7 @@ async function showPriorityListMode(context) {
 	};
 
 	refresh();
+	quickPick.refresh = refresh;
 	quickPick.show();
 }
 
@@ -2222,6 +2228,7 @@ async function showStatusListMode(context) {
 	};
 
 	refresh();
+	quickPick.refresh = refresh;
 	quickPick.show();
 }
 
@@ -2545,6 +2552,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			});
 		});
 
+		const typeCounts = {};
 		const typeDetailInfo = {}; // prefix -> { done, todo, na, t, tp, p, pm, m, mt, tpm, statuses: {} }
 		const appState = getAppState();
 
@@ -2706,6 +2714,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		}
 	});
 
+	quickPick.refresh = refresh;
 	quickPick.show();
 }
 
@@ -3324,26 +3333,31 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		const sortedSourceTags = [...tags].sort((a, b) => b.usage.total - a.usage.total);
 
 		sortedSourceTags.forEach(t => {
-			const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
-			const sepParts = typePrefixes.map(p => {
-				const count = t.usage.byType[p] || 0;
-				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${spec.icon}${count}` : `${p}${count}`;
-			});
-			const sep = sepParts.length > 0 ? sepParts.join('') : "All";
-			if (!groupedTags[sep]) groupedTags[sep] = [];
-			groupedTags[sep].push(t);
+			const typePrefixesStr = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort().join('');
+			const groupKey = typePrefixesStr || "All";
+			if (!groupedTags[groupKey]) groupedTags[groupKey] = [];
+			groupedTags[groupKey].push(t);
 		});
 
-		const sortedSeps = Object.keys(groupedTags).sort((a, b) => {
+		const sortedGroupKeys = Object.keys(groupedTags).sort((a, b) => {
 			if (a === "All") return 1;
 			if (b === "All") return -1;
 			return a.localeCompare(b);
 		});
 
-		sortedSeps.forEach(sep => {
-			items.push({ label: sep, kind: vscode.QuickPickItemKind.Separator });
-			groupedTags[sep].forEach(t => {
+		sortedGroupKeys.forEach(groupKey => {
+			let sepLabel = groupKey;
+			if (groupKey !== "All") {
+				sepLabel = groupKey.split('').map(p => {
+					const count = groupedTags[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
+					const spec = SPECS.find(s => s.prefix === p);
+					return spec ? `${spec.icon}${count}` : `${p}${count}`;
+				}).join('');
+			} else {
+				sepLabel = `🏷️All`;
+			}
+			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+			groupedTags[groupKey].forEach(t => {
 				const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
 				const typeStats = SPECS.map(s => {
 					const count = t.usage.byType[s.prefix] || 0;
@@ -3371,6 +3385,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 	};
 
 	updateItems();
+	quickPick.refresh = updateItems;
 	quickPick.onDidChangeValue(() => updateItems());
 
 	updateActivePicker(quickPick);
@@ -3483,14 +3498,6 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		}
 
 		const getTagItem = (t) => {
-			const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
-			const sepParts = typePrefixes.map(p => {
-				const count = t.usage.byType[p] || 0;
-				const spec = SPECS.find(s => s.prefix === p);
-				return spec ? `${spec.icon}${count}` : `${p}${count}`;
-			});
-			const sepLabel = sepParts.length > 0 ? sepParts.join('') : "All";
-
 			const typeStats = SPECS.map(s => {
 				const count = t.usage.byType[s.prefix] || 0;
 				return count > 0 ? `${s.icon}${count}` : '';
@@ -3498,17 +3505,14 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 			const label = `${ICON_NA}${getFileOpenIcon(path.join(getNoteDir(), '_tags', `${t.id}.md`), appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
-			return [
-				{ label: sepLabel, kind: vscode.QuickPickItemKind.Separator },
-				{
-					label: label,
-					description: "",
-					detail: `🌐${t.usage.total}${typeStats}`,
-					tagId: t.id,
-					isFile: true,
-					fullPath: path.join(getNoteDir(), '_tags', `${t.id}.md`)
-				}
-			];
+			return {
+				label: label,
+				description: "",
+				detail: `🌐${t.usage.total}${typeStats}`,
+				tagId: t.id,
+				isFile: true,
+				fullPath: path.join(getNoteDir(), '_tags', `${t.id}.md`)
+			};
 		};
 
 		const addedTagIds = new Set();
@@ -3517,8 +3521,8 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 			currentTags.forEach(tagId => {
 				const t = tags.find(tt => tt.id === tagId);
 				if (t) {
-					const items = getTagItem(t);
-					menuItems.push(items[1]);
+					const item = getTagItem(t);
+					menuItems.push(item);
 					addedTagIds.add(t.id);
 				}
 			});
@@ -3536,8 +3540,8 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 						menuItems.push({ label: "Recent Tags", kind: vscode.QuickPickItemKind.Separator });
 						firstRecent = false;
 					}
-					const items = getTagItem(t);
-					menuItems.push(items[1]);
+					const item = getTagItem(t);
+					menuItems.push(item);
 					addedTagIds.add(t.id);
 				}
 			});
@@ -3552,12 +3556,39 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 			return b.usage.total - a.usage.total;
 		});
 
-		menuItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
+		const availGrouped = {};
 		sortedTags.forEach(t => {
 			if (addedTagIds.has(t.id)) return;
-			const items = getTagItem(t);
-			menuItems.push(...items);
-			addedTagIds.add(t.id);
+			const typePrefixesStr = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort().join('');
+			const groupKey = typePrefixesStr || "All";
+			if (!availGrouped[groupKey]) availGrouped[groupKey] = [];
+			availGrouped[groupKey].push(t);
+		});
+
+		const sortedAvailGroupKeys = Object.keys(availGrouped).sort((a, b) => {
+			if (a === "All") return 1;
+			if (b === "All") return -1;
+			return a.localeCompare(b);
+		});
+
+		menuItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
+		sortedAvailGroupKeys.forEach(groupKey => {
+			let sepLabel = groupKey;
+			if (groupKey !== "All") {
+				sepLabel = groupKey.split('').map(p => {
+					const count = availGrouped[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
+					const spec = SPECS.find(s => s.prefix === p);
+					return spec ? `${s.icon}${count}` : `${p}${count}`;
+				}).join('');
+			} else {
+				sepLabel = `🏷️All`;
+			}
+			menuItems.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+			availGrouped[groupKey].forEach(t => {
+				const item = getTagItem(t);
+				menuItems.push(item);
+				addedTagIds.add(t.id);
+			});
 		});
 
 		quickPick.items = inline.apply(menuItems);
@@ -3570,6 +3601,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 	};
 
 	updateItems();
+	quickPick.refresh = updateItems;
 	quickPick.onDidChangeValue(() => updateItems());
 
 	updateActivePicker(quickPick);
@@ -3760,39 +3792,35 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	const tagItems = [];
 	const addedTagIds = new Set();
 
-	const getTagPickItem = (t) => {
+	const getTagPickItem = (t, appState) => {
 		const typeStats = SPECS.map(s => {
 			const count = t.usage.byType[s.prefix] || 0;
 			return count > 0 ? `${s.icon}${count}` : '';
 		}).filter(x => x).join('');
 
-		const label = `${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
-		const typePrefixes = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort();
-		const sepParts = typePrefixes.map(p => {
-			const count = t.usage.byType[p] || 0;
-			const spec = SPECS.find(s => s.prefix === p);
-			return spec ? `${spec.icon}${count}` : `${p}${count}`;
-		});
-		const sepLabel = sepParts.length > 0 ? sepParts.join('') : "All";
+		const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
+		const openIcon = getFileOpenIcon(tagPath, appState);
+		const label = `${ICON_NA}${openIcon}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
-		return [
-			{ label: sepLabel.trim(), kind: vscode.QuickPickItemKind.Separator },
-			{
-				label: label,
-				description: "",
-				detail: `🌐${t.usage.total}${typeStats}`,
-				tagId: t.id
-			}
-		];
+		return {
+			label: label,
+			description: "",
+			detail: `🌐${t.usage.total}${typeStats}`,
+			tagId: t.id
+		};
 	};
 
 	if (typeRecents.length > 0) {
-		tagItems.push({ label: "Recent Tags", kind: vscode.QuickPickItemKind.Separator });
+		let firstRecent = true;
 		typeRecents.forEach(tid => {
 			const t = tags.find(tt => tt.id === tid);
 			if (t) {
-				const items = getTagPickItem(t);
-				tagItems.push(items[1]);
+				if (firstRecent) {
+					tagItems.push({ label: "Recent Tags", kind: vscode.QuickPickItemKind.Separator });
+					firstRecent = false;
+				}
+				const item = getTagPickItem(t);
+				tagItems.push(item);
 				addedTagIds.add(t.id);
 			}
 		});
@@ -3807,11 +3835,38 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 		return b.usage.total - a.usage.total;
 	});
 
-	tagItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
+	const availGrouped = {};
 	sortedTags.forEach(t => {
 		if (addedTagIds.has(t.id)) return;
-		const items = getTagPickItem(t);
-		tagItems.push(...items);
+		const typePrefixesStr = (t.yaml.types || "").toUpperCase().split('').filter(p => p.trim()).sort().join('');
+		const groupKey = typePrefixesStr || "All";
+		if (!availGrouped[groupKey]) availGrouped[groupKey] = [];
+		availGrouped[groupKey].push(t);
+	});
+
+	const sortedAvailGroupKeys = Object.keys(availGrouped).sort((a, b) => {
+		if (a === "All") return 1;
+		if (b === "All") return -1;
+		return a.localeCompare(b);
+	});
+
+	tagItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
+	sortedAvailGroupKeys.forEach(groupKey => {
+		let sepLabel = groupKey;
+		if (groupKey !== "All") {
+			sepLabel = groupKey.split('').map(p => {
+				const count = availGrouped[groupKey].reduce((acc, tag) => acc + (tag.usage.byType[p] || 0), 0);
+				const spec = SPECS.find(s => s.prefix === p);
+				return spec ? `${s.icon}${count}` : `${p}${count}`;
+			}).join('');
+		} else {
+			sepLabel = `🏷️All`;
+		}
+		tagItems.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+		availGrouped[groupKey].forEach(t => {
+			const item = getTagPickItem(t, appState);
+			tagItems.push(item);
+		});
 	});
 
 	const selectedTagsPick = await vscode.window.showQuickPick(tagItems, {
@@ -3980,27 +4035,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -4055,14 +4110,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4125,7 +4180,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) {}
+					} catch (e) { }
 				}
 			});
 

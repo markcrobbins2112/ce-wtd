@@ -944,6 +944,16 @@ tag format:
 - [X] OK: description:""
 - [X] OK: detail: 🌐{tag use count}{for type in all types, if use count in type {type icon}{type tag use count}}
 
+
+in the types list, tags item format:
+- separator: {tagicon🏷️}{tags in use count}:{tag count}{todo icon}{todo count}{done icon}{done count}{not a task icon}{not a task count}
+
+in the tags list, tag item format:
+- separator: {tagicon🏷️}{tag in use count}{todo icon}{items with tag todo count}{done icon}{items with tag done count}{not a task icon}{items with tag not a task count}
+- label: {completed icon}{open state icon}{icon title}
+- description: ""
+- detail: {🌐}{tag use in all types count}{for each type, if tags in use by type items {type icon}{tags in use by type count}}
+
 after actionmenu tags open close, there needs to be a refresh
 
 tags need to work the same as files:

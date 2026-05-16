@@ -16,7 +16,7 @@ tags:
 - separator: {tag icon}{tag item use count} {todo icon, count}{done icon, count}{completed icon, count for each completed}
 - label {tag icon}#
 - description: Tags
-- detail: {type icon, type tag use count for each type}
+- detail: {type prefix, type icon, type tag use count for each type even if zero}
 
 ## Technical Specification
 

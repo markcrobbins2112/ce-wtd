@@ -7,15 +7,11 @@ updated: 2026-05-16 02:32
 completed: n/a
 tags:
 ---
-## Picker
-- Item Focus
-  - title: {type title}
-  - placeholder: Filter a Type
 ## Format
-- separator: {priority icon, item count of priorty for each priority}
+- separator: {priority icon, item count of priority for each priority even if zero}
 - label {priority icon}!
 - description: Priorities
-- detail: {type icon, type priority use count for each type}
+- detail: {type prefix, type icon, type status use count for each type even if zero}
 
 ## Infrastructure
 

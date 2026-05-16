@@ -12,10 +12,10 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: {status icon, item count of status for each status}
+- separator: {status icon, item count of status for each status even if zero}
 - label {status icon}@
 - description: Statuses
-- detail: {type icon, type status use count for each type}
+- detail: {type prefix, type icon, type status use count for each type even if zero}
 
 ## Technical Specification
 

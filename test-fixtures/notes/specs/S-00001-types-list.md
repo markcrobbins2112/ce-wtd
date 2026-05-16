@@ -8,9 +8,17 @@ completed: n/a
 tags:
 ---
 ## Picker
-- title: WTD: Types
-- placeholder: Filter and select a type
-- prompt: {type prefix, icon, and icon count for each type}
+- Initial
+  - title: WTD: Types
+  - placeholder: Filter and select a type
+  - prompt: {type prefix, icon, and icon count for each type}
+- quickPick.onDidChangeActive - change to this for 6 seconds, then rever to Initial
+  - title: {focused type title}
+  - placeholder: Filter a Type
+  - if file type === file
+    - prompt: Show {focussed.item count items of focussed} {focussed item.title} items
+  - else
+    - prompt: Show {focussed.item count items of focussed} {focussed item.title} {tags|priorities|statuses}
 
 ### Type Items
 - ❗! Priorities [[S-00002-type-item-priorities]]

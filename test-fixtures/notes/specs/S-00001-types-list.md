@@ -34,7 +34,7 @@ tags:
 - ⌨️K Keys           [[S-00015-type-item-keys]]
 - 📚L Libraries      [[S-00016-type-item-libraries]]
 - 💠M Modules        [[S-00017-type-item-modules]]
-- 🚀N Next           [[S-00018-type-item-next]]
+- 🚀N Next           [[S-00018-type-item-nexts]]
 - 🔰O Objects        [[S-00019-type-item-objects]]
 - 📦P Products       [[S-00020-type-item-products]]
 - ❓Q Queries        [[S-00021-type-item-queries]]

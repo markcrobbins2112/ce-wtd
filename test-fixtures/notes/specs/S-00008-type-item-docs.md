@@ -12,7 +12,7 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: {doc icon}{doc item count}{todo icon, doc todo count}{done icon, doc done count}{not a task icon, doc not a task count}{doc open icon}
+- separator: {doc icon}{doc item count}{todo icon, doc todo count}{done icon, doc done count}{not a task icon, doc not a task count}{docs open icons, docs open count, excluding zero}
 - label {doc icon}{doc prefix}
 - description: {doc title}
 - detail: {type icon, type doc use count for each type}

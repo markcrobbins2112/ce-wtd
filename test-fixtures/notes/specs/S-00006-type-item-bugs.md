@@ -12,7 +12,7 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: {bug icon}{bug item count}{todo icon, bug todo count}{done icon, bug done count}{not a task icon, bug not a task count}{bug open icon}
+- separator: {bug icon}{bug item count}{todo icon, bug todo count}{done icon, bug done count}{not a task icon, bug not a task count}{bugss open icons, bugs open count, excluding zero}
 - label {bug icon}{bug prefix}
 - description: {bug title}
 - detail: {type icon, type bug use count for each type}

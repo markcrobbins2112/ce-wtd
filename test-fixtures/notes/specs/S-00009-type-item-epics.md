@@ -12,7 +12,7 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: {epic icon}{epic item count}{todo icon, epic todo count}{done icon, epic done count}{not a task icon, epic not a task count}{epic open icon}
+- separator: {epic icon}{epic item count}{todo icon, epic todo count}{done icon, epic done count}{not a task icon, epic not a task count}{epics open icons, epics open count, excluding zero}
 - label {epic icon}{epic prefix}
 - description: {epic title}
 - detail: {type icon, type epic use count for each type}

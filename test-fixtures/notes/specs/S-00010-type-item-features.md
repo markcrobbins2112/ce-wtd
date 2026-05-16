@@ -12,7 +12,7 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: {feature icon}{feature item count}{todo icon, feature todo count}{done icon, feature done count}{not a task icon, feature not a task count}{feature open icon}
+- separator: {feature icon}{feature item count}{todo icon, feature todo count}{done icon, feature done count}{not a task icon, feature not a task count}{features open icons, features open count, excluding zero}
 - label {feature icon}{feature prefix}
 - description: {feature title}
 - detail: {type icon, type feature use count for each type}

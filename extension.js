@@ -277,19 +277,9 @@ function initBackHandler(quickPick, actualGoBack) {
 	});
 
 	quickPick.goBack = () => {
-		if (quickPick.value === '') {
-			if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
-				quickPick.readyToGoBack = true;
-				quickPick.formerPlaceholder = quickPick.placeholder || quickPick.title;
-				quickPick.placeholder = "Backspace again to go back";
-				if (quickPick.onPauseBack) quickPick.onPauseBack();
-				updateContextFlags();
-				return;
-			}
-			actualGoBack();
-			quickPick.readyToGoBack = false;
-			updateContextFlags();
-		}
+		actualGoBack();
+		quickPick.readyToGoBack = false;
+		updateContextFlags();
 	};
 
 	quickPick.cancelBack = () => {
@@ -1575,6 +1565,12 @@ async function showTagsListMode(context, selectedTagId = null) {
 		showMainMenu(context, { isTags: true });
 	});
 
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			updateActivePicker(null);
+		}
+	});
+
 	quickPick.refresh = refresh;
 	refresh();
 	quickPick.onDidChangeValue(() => refresh());
@@ -2168,6 +2164,11 @@ async function showPriorityListMode(context) {
 
 	refresh();
 	quickPick.refresh = refresh;
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			updateActivePicker(null);
+		}
+	});
 	quickPick.show();
 }
 
@@ -2298,6 +2299,11 @@ async function showStatusListMode(context) {
 
 	refresh();
 	quickPick.refresh = refresh;
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			updateActivePicker(null);
+		}
+	});
 	quickPick.show();
 }
 
@@ -2527,11 +2533,6 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 		activeItem = item;
 	});
-	quickPick.onDidHide(() => {
-		if (activePicker === quickPick) {
-			updateActivePicker(null);
-		}
-	});
 
 	quickPick.onDidAccept(async () => {
 		const query = quickPick.value.trim();
@@ -2583,6 +2584,12 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	initBackHandler(quickPick, () => {
 		quickPick.hide();
 		showMainMenu(context, spec);
+	});
+
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) {
+			updateActivePicker(null);
+		}
 	});
 
 	refresh(true);

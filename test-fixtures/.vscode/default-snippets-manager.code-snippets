@@ -1,0 +1,19 @@
+{
+	"type": {
+		"prefix": "type",
+		"description": "type",
+		"scope": "markdown",
+		"body": [
+			"## Picker",
+			"- Item Focus",
+			"  - title: {type title}",
+			"  - placeholder: Filter a Type",
+			"## Format",
+			"- separator: {$1 icon}{$1 item count}{todo icon, $1 todo count}{done icon, $1 done count}{not a task icon, $1 not a task count}{$1 open icon}",
+			"- label {$1 icon}{$1 prefix}",
+			"- description: {$1 title}",
+			"- detail: {type icon, type $1 use count for each type}",
+			""
+		]
+	}
+}

@@ -12,10 +12,10 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: 🕛{count items that have a status, exlude 'none'} {status icon, item count of status for each status excluding zero}
-- label {status icon}@
-- description: Statuses
-- detail: {type prefix, type icon, type status use count for each type excluding zero}
+- separator: {status icon}{status item count}{todo icon, status todo count}{done icon, status done count}{not a task icon, status not a task count}{status open icon}
+- label {status icon}{status prefix}
+- description: {status title}
+- detail: {type icon, type status use count for each type}
 
 ## Technical Specification
 

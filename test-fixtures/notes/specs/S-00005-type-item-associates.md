@@ -12,10 +12,11 @@ tags:
   - title: {type title}
   - placeholder: Filter a Type
 ## Format
-- separator: {associates icon}{associates item count}{todo icon, associates todo count}{done icon, associates done count}{not a task icon, associates not a task count}{completed icon, count for each completed associates}
-- label {tag icon}#
-- description: Tags
-- detail: {type icon, type tag use count for each type}
+- separator: {associates icon}{associates item count}{todo icon, associates todo count}{done icon, associates done count}{not a task icon, associates not a task count}{associates open icon}
+- label {associates icon}{associates prefix}
+- description: {associates title}
+- detail: {type icon, type associates use count for each type}
+
 
 ## Infrastructure
 

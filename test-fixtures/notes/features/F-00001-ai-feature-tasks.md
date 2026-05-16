@@ -1,11 +1,11 @@
 ---
 title: AI Feature Tasks
-description: 
+description:
 zdot: z.202605160448394854
 created: 2026-05-16 08:48
 updated: 2026-05-16 08:48
 completed: n/a
-tags: 
+tags:
 ---
 ## Feature Idea
 
@@ -14,3 +14,8 @@ tags:
 ## User Flow
 
 ## Acceptance Criteria
+
+
+## AI Tasks
+- [[S-00032-no-items-match]]
+- [X] [[S-00031-non-picklist-keys]]

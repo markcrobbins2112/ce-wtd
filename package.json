@@ -1,6 +1,6 @@
 {
 	"name": "wtd",
-	"version": "0.0.55",
+	"version": "0.0.56",
 	"displayName": "Write That Down!",
 	"description": "Features, Specs, Docs and Tasks for Markdown",
 	"author": "markrobbins",
@@ -18,9 +18,7 @@
 		"icon.jpg",
 		"emoji.jsonc",
 		"types.jsonc",
-		"README.md",
-		"LICENSE",
-		"templates",
+		"templates.jsonc",
 		"tags"
 	],
 	"scripts": {
@@ -62,7 +60,7 @@
 				"wtd.zdotdir": {
 					"type": "string",
 					"default": "",
-					"description": "Root directory for zdoti files. Leave blank to default to <workspace>/.zdotter (or your home directory if no workspace is open)."
+					"description": "Root directory for zdoti files. Leave blank to default to <workspace>/.zdot (or your home directory if no workspace is open)."
 				}
 			}
 		},
@@ -203,6 +201,21 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.openCurrentType",
+				"title": "Picker: Open Type Listing for Current File",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.copyWikilink",
+				"title": "Markdown: Copy Wikilink of Current File",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.appendTaskToFeature",
+				"title": "Markdown: Append Wikilink to AI Feature Tasks",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.back",
 				"title": "Picker: Go Back",
 				"category": "WTD"
@@ -234,6 +247,26 @@
 			}
 		],
 		"keybindings": [
+			{
+				"command": "wtd.types",
+				"key": "alt+f10 alt+f10"
+			},
+			{
+				"command": "wtd.focus",
+				"key": "alt+f10 f10"
+			},
+			{
+				"command": "wtd.openCurrentType",
+				"key": "alt+f10 ="
+			},
+			{
+				"command": "wtd.copyWikilink",
+				"key": "alt+f10 ctrl+insert"
+			},
+			{
+				"command": "wtd.appendTaskToFeature",
+				"key": "alt+f10 a"
+			},
 			{
 				"command": "wtd.help",
 				"key": "f1",

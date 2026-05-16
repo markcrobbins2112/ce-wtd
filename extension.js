@@ -1,4 +1,4 @@
-// Version: 0.0.55
+// Version: 0.0.56
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -12,6 +12,7 @@ let SPECS = [];
 let STATUSES = [];
 let PRIORITIES = [];
 let EMOJI_DATA = [];
+let INTERNAL_TEMPLATES = {};
 
 function loadJsonc(context, fileName) {
 	const filePath = path.join(context.extensionPath, fileName);
@@ -1649,7 +1650,15 @@ async function showTagsListMode(context, selectedTagId = null) {
 		quickPick.prompt = initialPrompt;
 
 		quickPick.canSelectMany = multiSelect;
-		quickPick.items = [...actionItems, ...inline.apply(items)];
+		const finalItems = [...actionItems, ...inline.apply(items)];
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 
 		if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
@@ -1993,7 +2002,15 @@ async function showMainMenu(context, initialFocus = null) {
 		quickPick.prompt = initialPrompt;
 
 		quickPick.canSelectMany = multiSelect;
-		quickPick.items = inline.apply(items);
+		const finalItems = inline.apply(items);
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 
 		if (!quickPick.readyToGoBack && formerSelectedKeys.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => {
@@ -2199,7 +2216,15 @@ async function showPriorityListMode(context) {
 		initialPrompt = `${prioWithCount}${prioIcons}`;
 		quickPick.prompt = initialPrompt;
 
-		quickPick.items = inline.apply(items);
+		const finalItems = inline.apply(items);
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 
 		if (!quickPick.readyToGoBack && formerSelectedLabels.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.label && formerSelectedLabels.has(i.label));
@@ -2366,7 +2391,15 @@ async function showStatusListMode(context) {
 		initialPrompt = `${statusWithCount}${statusIcons}`;
 		quickPick.prompt = initialPrompt;
 
-		quickPick.items = inline.apply(items);
+		const finalItems = inline.apply(items);
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 
 		if (!quickPick.readyToGoBack && formerSelectedLabels.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.label && formerSelectedLabels.has(i.label));
@@ -2609,6 +2642,13 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 			quickPick.canSelectMany = multiSelect;
 			quickPick.items = inline.apply(items);
+
+			if (quickPick.items.length === 0) {
+				quickPick.items = [
+					{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+					{ label: "", description: "No Items were found", detail: "Try Again" }
+				];
+			}
 
 			if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
 				quickPick.selectedItems = quickPick.items.filter(i => (i.fullPath && formerSelectedPaths.has(i.fullPath)) || (i.val && formerSelectedPaths.has(i.val)));
@@ -2880,7 +2920,15 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 				spec: s
 			});
 		});
-		quickPick.items = inline.apply(items);
+		const finalItems = inline.apply(items);
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 	};
 
 	quickPick.showHelp = () => inline.toggle(quickPick);
@@ -3131,7 +3179,15 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		}
 
 		quickPick.canSelectMany = multiSelect;
-		quickPick.items = inline.apply(items);
+		const finalItems = inline.apply(items);
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 
 		if (!quickPick.readyToGoBack && formerSelectedPaths.size > 0) {
 			quickPick.selectedItems = quickPick.items.filter(i => i.fullPath && formerSelectedPaths.has(i.fullPath));
@@ -3768,7 +3824,15 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 			});
 		});
 
-		quickPick.items = inline.apply(menuItems);
+		const finalItems = inline.apply(menuItems);
+		if (finalItems.length === 0) {
+			quickPick.items = [
+				{ label: "Info", kind: vscode.QuickPickItemKind.Separator },
+				{ label: "", description: "No Items were found", detail: "Try Again" }
+			];
+		} else {
+			quickPick.items = finalItems;
+		}
 		quickPick.selectedItems = quickPick.items.filter(i => i.tagId && currentTagSet.has(i.tagId));
 		if (preSelectedTagId) {
 			const found = quickPick.items.find(i => i.tagId === preSelectedTagId);
@@ -4126,7 +4190,7 @@ async function createNewFile(spec, name, parent = null, completed = 'n/a', tags 
 
 	const templateDir = path.join(noteDir, '_templates');
 	const templatePath = path.join(templateDir, `${spec.prefix}.md`);
-	let body = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : "# Children\n# Siblings\n# Parent";
+	let body = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : (INTERNAL_TEMPLATES[spec.prefix] || "# Children\n# Siblings\n# Parent");
 
 	// Inject fields if missing or just prepend
 	const zdot = generateZdotValue();
@@ -4154,6 +4218,7 @@ function activate(context) {
 	}
 
 	const rawEmojis = loadJsonc(context, 'emoji.jsonc');
+	INTERNAL_TEMPLATES = loadJsonc(context, 'templates.jsonc') || {};
 	if (rawEmojis) {
 		EMOJI_DATA = rawEmojis
 			.filter(e => {
@@ -4177,11 +4242,16 @@ function activate(context) {
 		const templatesDir = path.join(noteDir, '_templates');
 		const tagsDir = path.join(noteDir, '_tags');
 
-		const extTemplatesDir = path.join(context.extensionPath, 'templates');
-		const extTagsDir = path.join(context.extensionPath, 'tags');
-
 		if (!fs.existsSync(templatesDir)) fs.mkdirSync(templatesDir, { recursive: true });
 		if (!fs.existsSync(tagsDir)) fs.mkdirSync(tagsDir, { recursive: true });
+
+		// Write Internalized Templates if missing
+		for (const [prefix, content] of Object.entries(INTERNAL_TEMPLATES)) {
+			const tPath = path.join(templatesDir, `${prefix}.md`);
+			if (!fs.existsSync(tPath)) {
+				fs.writeFileSync(tPath, content, 'utf8');
+			}
+		}
 
 		// Migrate existing tags to have completed: n/a
 		fs.readdirSync(tagsDir).forEach(f => {
@@ -4196,12 +4266,7 @@ function activate(context) {
 			}
 		});
 
-		if (fs.existsSync(extTemplatesDir)) {
-			fs.readdirSync(extTemplatesDir).forEach(f => {
-				const dest = path.join(templatesDir, f);
-				if (!fs.existsSync(dest)) fs.copyFileSync(path.join(extTemplatesDir, f), dest);
-			});
-		}
+		const extTagsDir = path.join(context.extensionPath, 'tags');
 		if (fs.existsSync(extTagsDir)) {
 			fs.readdirSync(extTagsDir).forEach(f => {
 				const dest = path.join(tagsDir, f);
@@ -4330,6 +4395,52 @@ function activate(context) {
 				vscode.window.setStatusBarMessage(`WTD: Copied ${zdash} to clipboard`, 3000);
 			} else {
 				vscode.window.showWarningMessage("WTD: Focused item has no zdot");
+			}
+		}],
+		['wtd.openCurrentType', () => {
+			const editor = vscode.window.activeTextEditor;
+			if (!editor) return;
+			const filename = path.basename(editor.document.fileName);
+			const info = parseFile(filename);
+			if (!info) return;
+			const spec = SPECS.find(s => s.prefix === info.prefix);
+			if (!spec) return;
+			showTypePicker(spec, context, getOpenPaths(), false, info);
+		}],
+		['wtd.copyWikilink', async () => {
+			const editor = vscode.window.activeTextEditor;
+			if (!editor) return;
+			const filename = path.basename(editor.document.fileName);
+			const info = parseFile(filename);
+			if (!info) return;
+			const wikilink = `[[${path.basename(filename, '.md')}]]`;
+			await vscode.env.clipboard.writeText(wikilink);
+			vscode.window.showInformationMessage(`WTD: Copied ${wikilink} to clipboard`);
+		}],
+		['wtd.appendTaskToFeature', () => {
+			const editor = vscode.window.activeTextEditor;
+			if (!editor) return;
+			const filename = path.basename(editor.document.fileName);
+			const info = parseFile(filename);
+			if (!info) return;
+			const wikilink = `[[${path.basename(filename, '.md')}]]`;
+			const noteDir = getNoteDir();
+			if (!noteDir) return;
+			const featureDir = path.join(noteDir, 'features');
+			if (!fs.existsSync(featureDir)) return;
+			const featureFiles = getAllMdFiles(featureDir);
+			const targetFile = featureFiles.find(f => path.basename(f).toLowerCase().includes('ai-feature-tasks'));
+			if (targetFile) {
+				let content = fs.readFileSync(targetFile, 'utf8');
+				if (content.includes('## AI Tasks')) {
+					content = content.replace(/(## AI Tasks\r?\n)/, `$1- ${wikilink}\n`);
+				} else {
+					content += `\n\n## AI Tasks\n- ${wikilink}\n`;
+				}
+				fs.writeFileSync(targetFile, content, 'utf8');
+				vscode.window.showInformationMessage(`WTD: Appended ${wikilink} to ${path.basename(targetFile)}`);
+			} else {
+				vscode.window.showWarningMessage("WTD: Could not find 'AI Feature Tasks' file in features directory.");
 			}
 		}],
 		['wtd.findReferences', async () => {

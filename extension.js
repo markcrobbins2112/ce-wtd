@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState){
+function itemsChildGauge(mdFile, allFiles, appState) {
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -1270,7 +1270,7 @@ class ActionsMenu {
 										fs.writeFileSync(targetFile, content, 'utf8');
 									}
 								}
-							} catch (e) {}
+							} catch (e) { }
 						}
 					}
 					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags and removed them from all files.`);
@@ -1654,26 +1654,24 @@ async function showMainMenu(context, initialFocus = null) {
 			const focused = items[0];
 			if (promptTimer) clearTimeout(promptTimer);
 
-			quickPick.title = focused.spec ? focused.spec.name : (focused.description || initialTitle);
+			const icon = (focused.spec ? focused.spec.icon : (focused.label.match(/^[\p{Emoji}\u2000-\u2bff]/u)?.[0] || ""));
+			const title = focused.spec ? focused.spec.name : (focused.description || initialTitle);
+			quickPick.title = title;
 			quickPick.placeholder = "Filter a Type";
 
 			let count = 0;
 			if (focused.spec) {
 				count = fileData.filter(d => d.info?.prefix === focused.spec.prefix).length;
-				quickPick.prompt = `Show ${count} ${focused.spec.name} items`;
 			} else if (focused.isPriority) {
 				count = prioStats.reduce((acc, p) => acc + p.count, 0);
-				quickPick.prompt = `Show ${count} ${focused.description} priorities`;
 			} else if (focused.isStatus) {
 				count = statStats.reduce((acc, s) => acc + s.count, 0);
-				quickPick.prompt = `Show ${count} ${focused.description} statuses`;
 			} else if (focused.isTags) {
 				count = taggedFileData.length;
-				quickPick.prompt = `Show ${count} ${focused.description} tags`;
 			} else if (focused.isAll) {
 				count = fileData.length;
-				quickPick.prompt = `Show ${count} ${focused.description}`;
 			}
+			quickPick.prompt = `Show ${icon} ${count} items of ${title}`;
 
 			promptTimer = setTimeout(() => {
 				quickPick.title = initialTitle;
@@ -1789,21 +1787,35 @@ async function showMainMenu(context, initialFocus = null) {
 		const doneStat = STATUSES.find(s => s.name.toLowerCase() === 'done');
 		const doneStatIcon = doneStat ? doneStat.icon : ICON_DONE;
 
-		const prioSep = prioStats.map(p => `${p.icon}${p.count}`).join(' ');
+		const prioSepCount = prioStats.filter(p => p.name !== 'None').reduce((acc, p) => acc + p.count, 0);
+		const prioSepItems = prioStats.filter(p => p.count > 0).map(p => `${p.icon}${p.count}`).join(' ');
+		const prioSep = `❗${fileData.length}${prioSepCount}${prioSepItems}`;
 		const prioDetail = SPECS.map(s => {
 			const count = prioStats.reduce((acc, p) => acc + (p.byType[s.prefix] || 0), 0);
 			return `${s.prefix}${s.icon}${count}`;
 		}).join(' ');
 
-		const statSep = statStats.map(s => `${s.icon}${s.count}`).join(' ');
+		const statSepCount = statStats.filter(s => s.name.toLowerCase() !== 'none').reduce((acc, s) => acc + s.count, 0);
+		const statSepItems = statStats.filter(s => s.count > 0 && s.name.toLowerCase() !== 'none').map(s => `${s.icon}${s.count}`).join(' ');
+		const statSep = `🕛${statSepCount} ${statSepItems}`;
 		const statDetail = SPECS.map(s => {
 			const count = statStats.reduce((acc, s) => acc + (s.byType[s.prefix] || 0), 0);
-			return `${s.prefix}${s.icon}${count}`;
-		}).join(' ');
+			return count > 0 ? `${s.prefix}${s.icon}${count}` : "";
+		}).filter(Boolean).join(' ');
 
 		const allDetails = SPECS.map(s => {
 			const count = typeCounts[s.prefix] || 0;
 			return `${s.prefix}${s.icon}${count}`;
+		}).join(' ');
+
+		const tagDetail = SPECS.map(s => {
+			const count = typeTagUsages[s.prefix] || 0;
+			return count > 0 ? `${s.prefix}${s.icon}${count}` : "";
+		}).filter(Boolean).join(' ');
+
+		const assocDetail = SPECS.map(s => {
+			const count = typeTagUsages[s.prefix] || 0;
+			return `${s.icon}${count}`;
 		}).join(' ');
 
 		// Tag usage stats per type
@@ -1851,25 +1863,16 @@ async function showMainMenu(context, initialFocus = null) {
 
 		const items = [];
 		// Priority List item
-		items.push({ label: `! ${prioSep}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: prioSep, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `❗!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
 
 		// Status List item
-		items.push({ label: `@ ${statSep}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: statSep, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🕒@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
-		let tagsOpenStr = "";
-		if (tagOpenStats.t > 0) tagsOpenStr += ` ${ICON_T}${tagOpenStats.t}`;
-		if (tagOpenStats.p > 0) tagsOpenStr += ` ${ICON_P}${tagOpenStats.p}`;
-		if (tagOpenStats.m > 0) tagsOpenStr += ` ${ICON_M}${tagOpenStats.m}`;
-		if (tagOpenStats.tp > 0) tagsOpenStr += ` ${ICON_TP}${tagOpenStats.tp}`;
-		if (tagOpenStats.pm > 0) tagsOpenStr += ` ${ICON_PM}${tagOpenStats.pm}`;
-		if (tagOpenStats.mt > 0) tagsOpenStr += ` ${ICON_MT}${tagOpenStats.mt}`;
-		if (tagOpenStats.tpm > 0) tagsOpenStr += ` ${ICON_TPM}${tagOpenStats.tpm}`;
-
-		items.push({ label: `🏷️${taggedFileData.length}${ICON_TODO}${tagsTodo}${doneStatIcon}${tagsDoneStatusCount}${ICON_NA}${tagsNA}${ICON_DONE}${completedTagsCount}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `🏷️#`, description: "Tags", detail: (tagDeclaredDesc ? DETAIL_SPACER + tagDeclaredDesc : ""), isTags: true });
+		items.push({ label: `🏷️${taggedFileData.length}${ICON_TODO}${tagsTodo}${doneStatIcon}${tagsDoneStatusCount}${ICON_NA}${tagsNA}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `🏷️#`, description: "Tags", detail: (tagDetail ? DETAIL_SPACER + tagDetail : ""), isTags: true });
 
 		// Associates Item (Prefix A)
 		const associatesSpec = SPECS.find(s => s.prefix === 'A');
@@ -1880,8 +1883,8 @@ async function showMainMenu(context, initialFocus = null) {
 			const aTodo = aData.length - aDone - aNA;
 			const aDoneStatus = aData.filter(d => isDoneStatus(d.stats, doneStatIcon)).length;
 
-			items.push({ label: `${associatesSpec.icon}${aData.length}${ICON_TODO}${aTodo}${doneStatIcon}${aDoneStatus}${ICON_NA}${aNA}${ICON_DONE}${aDone}`, kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: `${associatesSpec.icon}A`, description: "Associates", detail: associatesSpec.desc ? DETAIL_SPACER + associatesSpec.desc : "", spec: associatesSpec });
+			items.push({ label: `😎${aData.length}${ICON_TODO}${aTodo}${doneStatIcon}${aDoneStatus}${ICON_NA}${aNA}${ICON_DONE}${aDone}`, kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: `😎A`, description: "Associates", detail: assocDetail ? DETAIL_SPACER + assocDetail : "", spec: associatesSpec });
 		}
 
 		// All Items item
@@ -1934,8 +1937,8 @@ async function showMainMenu(context, initialFocus = null) {
 
 		initialPrompt = SPECS.map(s => {
 			const count = typeCounts[s.prefix] || 0;
-			return `${s.prefix}${s.icon}${count} `;
-		}).join('');
+			return count > 0 ? `${s.prefix}${s.icon}${count} ` : "";
+		}).join('').trim();
 
 		quickPick.prompt = initialPrompt;
 
@@ -4097,27 +4100,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-	for (const item of fileItems) {
-		const stats = getFileStats(item.fullPath);
-		let currentNum = stats.prioritynum;
-		let nextPrio = null;
+		for (const item of fileItems) {
+			const stats = getFileStats(item.fullPath);
+			let currentNum = stats.prioritynum;
+			let nextPrio = null;
 
-		if (direction > 0) {
-			// Find next higher priority icon
-			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-		} else {
-			// Find next lower priority icon
-			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-		}
+			if (direction > 0) {
+				// Find next higher priority icon
+				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+			} else {
+				// Find next lower priority icon
+				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
+			}
 
-		if (nextPrio) {
-			await setPriority(item.fullPath, nextPrio);
+			if (nextPrio) {
+				await setPriority(item.fullPath, nextPrio);
+			}
 		}
+		reFocus(quickPick, refresh);
 	}
-	reFocus(quickPick, refresh);
-}
 
-// Activation for new commands
+	// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -4172,14 +4175,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4242,7 +4245,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) {}
+					} catch (e) { }
 				}
 			});
 

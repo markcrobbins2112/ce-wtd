@@ -25,7 +25,8 @@
 		"package": "vsce package",
 		"install-vsix": "code --install-extension *.vsix",
 		"build": "echo 'No build step required for this extension'",
-		"lint": "node --check extension.js"
+		"lint": "node --check extension.js",
+		"unzip:latest": "node unzip-latest.js write-that-down"
 	},
 	"repository": {
 		"type": "git",

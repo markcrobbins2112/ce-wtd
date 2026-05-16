@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "npm",
+			"script": "unzip:latest",
+			"problemMatcher": [],
+			"label": "npm: unzip:latest",
+			"detail": "node unzip-latest.js write-that-down"
+		}
+	]
+}

@@ -797,7 +797,7 @@ class ActionsMenu {
 		if (filteredTargets.length > 0) {
 			const label = filteredTargets.length === 1 ? filteredTargets[0].label : `${filteredTargets.length} items`;
 			items.push({ label: `Actions for: ${label}${this.useVisible ? ' (Visible Items)' : ''}`, kind: vscode.QuickPickItemKind.Separator });
-			filteredTargets.forEach(i => items.push({ label: i.label, description: i.description, detail: i.detail, alwaysShow: true }));
+			filteredTargets.forEach(i => items.push({ label: `🔸${i.label}`, description: i.description, detail: i.detail, alwaysShow: true }));
 		}
 
 		if (this.menuType === 'Types') {

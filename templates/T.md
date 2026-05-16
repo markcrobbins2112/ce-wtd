@@ -1,6 +1,0 @@
-## Task Checklist
-
-- [ ] 
-- [ ] 
-
-## Notes

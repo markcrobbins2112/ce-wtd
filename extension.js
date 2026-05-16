@@ -46,7 +46,7 @@ let lastUsedPicker = null;
 function itemTagsString(mdFile, availableTags = []) {
 	return mdFile.renderTags(availableTags);
 }
-function itemsChildGauge(mdFile, allFiles, appState) {
+function itemsChildGauge(mdFile, allFiles, appState){
 	return mdFile.renderGauge(allFiles, appState);
 }
 async function setupUserKeybindings(context) {
@@ -1270,7 +1270,7 @@ class ActionsMenu {
 										fs.writeFileSync(targetFile, content, 'utf8');
 									}
 								}
-							} catch (e) { }
+							} catch (e) {}
 						}
 					}
 					vscode.window.showInformationMessage(`WTD: Deleted ${targets.length} tags and removed them from all files.`);
@@ -1628,8 +1628,13 @@ async function showMainMenu(context, initialFocus = null) {
 	let multiSelect = false;
 	const quickPick = vscode.window.createQuickPick();
 	updateActivePicker(quickPick);
-	quickPick.title = "WTD: Types";
-	quickPick.placeholder = "Filter and select a type";
+	const initialTitle = "WTD: Types";
+	const initialPlaceholder = "Filter and select a type";
+	let initialPrompt = "";
+	let promptTimer = null;
+
+	quickPick.title = initialTitle;
+	quickPick.placeholder = initialPlaceholder;
 	quickPick.ignoreFocusOut = true;
 
 	// Actions for Main Menu (F3)
@@ -1637,6 +1642,46 @@ async function showMainMenu(context, initialFocus = null) {
 		refresh();
 		new ActionsMenu('Types', quickPick, context).show(useVisible);
 	};
+
+	let fileData = [];
+	let prioStats = [];
+	let statStats = [];
+	let taggedFileData = [];
+	let typeCounts = {};
+
+	quickPick.onDidChangeActive(items => {
+		if (items.length > 0) {
+			const focused = items[0];
+			if (promptTimer) clearTimeout(promptTimer);
+
+			quickPick.title = focused.spec ? focused.spec.name : (focused.description || initialTitle);
+			quickPick.placeholder = "Filter a Type";
+
+			let count = 0;
+			if (focused.spec) {
+				count = fileData.filter(d => d.info?.prefix === focused.spec.prefix).length;
+				quickPick.prompt = `Show ${count} ${focused.spec.name} items`;
+			} else if (focused.isPriority) {
+				count = prioStats.reduce((acc, p) => acc + p.count, 0);
+				quickPick.prompt = `Show ${count} ${focused.description} priorities`;
+			} else if (focused.isStatus) {
+				count = statStats.reduce((acc, s) => acc + s.count, 0);
+				quickPick.prompt = `Show ${count} ${focused.description} statuses`;
+			} else if (focused.isTags) {
+				count = taggedFileData.length;
+				quickPick.prompt = `Show ${count} ${focused.description} tags`;
+			} else if (focused.isAll) {
+				count = fileData.length;
+				quickPick.prompt = `Show ${count} ${focused.description}`;
+			}
+
+			promptTimer = setTimeout(() => {
+				quickPick.title = initialTitle;
+				quickPick.placeholder = initialPlaceholder;
+				quickPick.prompt = initialPrompt;
+			}, 6000);
+		}
+	});
 
 	// Help for Main Menu (F1)
 	quickPick.showHelp = () => inline.toggle(quickPick);
@@ -1682,7 +1727,7 @@ async function showMainMenu(context, initialFocus = null) {
 		const tags = getTags();
 
 		// One pass for stats
-		const fileData = allFiles.map(f => {
+		fileData = allFiles.map(f => {
 			const info = parseFile(path.basename(f));
 			const stats = getFileStats(f);
 			return {
@@ -1712,10 +1757,10 @@ async function showMainMenu(context, initialFocus = null) {
 		});
 
 		// Summary for All Items details
-		const typeCounts = {};
+		typeCounts = {};
 		// NEW STATS FOR PRIORITY & STATUS
-		const prioStats = PRIORITIES.map(p => ({ ...p, count: 0, byType: {} }));
-		const statStats = STATUSES.map(s => ({ ...s, count: 0, byType: {} }));
+		prioStats = PRIORITIES.map(p => ({ ...p, count: 0, byType: {} }));
+		statStats = STATUSES.map(s => ({ ...s, count: 0, byType: {} }));
 
 		fileData.forEach(d => {
 			if (d.info) {
@@ -1744,28 +1789,22 @@ async function showMainMenu(context, initialFocus = null) {
 		const doneStat = STATUSES.find(s => s.name.toLowerCase() === 'done');
 		const doneStatIcon = doneStat ? doneStat.icon : ICON_DONE;
 
-		const prioSep = prioStats.filter(p => p.count > 0).map(p => `${p.icon}${p.count}`).join(' ');
-		const prioDetail = prioStats.filter(p => p.count > 0).map(p => {
-			const typeIcons = Object.entries(p.byType).map(([pref, count]) => {
-				const s = SPECS.find(sp => sp.prefix === pref);
-				return s ? `${s.icon}${count}` : '';
-			}).join('');
-			return `${typeIcons}`;
+		const prioSep = prioStats.map(p => `${p.icon}${p.count}`).join(' ');
+		const prioDetail = SPECS.map(s => {
+			const count = prioStats.reduce((acc, p) => acc + (p.byType[s.prefix] || 0), 0);
+			return `${s.prefix}${s.icon}${count}`;
 		}).join(' ');
 
-		const statSep = statStats.filter(s => s.count > 0).map(s => `${s.icon}${s.count}`).join(' ');
-		const statDetail = statStats.filter(s => s.count > 0).map(s => {
-			const typeIcons = Object.entries(s.byType).map(([pref, count]) => {
-				const sp = SPECS.find(sp => sp.prefix === pref);
-				return sp ? `${sp.icon}${count}` : '';
-			}).join('');
-			return `${typeIcons}`;
+		const statSep = statStats.map(s => `${s.icon}${s.count}`).join(' ');
+		const statDetail = SPECS.map(s => {
+			const count = statStats.reduce((acc, s) => acc + (s.byType[s.prefix] || 0), 0);
+			return `${s.prefix}${s.icon}${count}`;
 		}).join(' ');
 
 		const allDetails = SPECS.map(s => {
-			const count = typeCounts[s.prefix];
-			return count ? `${s.icon}${count}` : '';
-		}).filter(x => x).join(' ');
+			const count = typeCounts[s.prefix] || 0;
+			return `${s.prefix}${s.icon}${count}`;
+		}).join(' ');
 
 		// Tag usage stats per type
 		const typeTagUsages = {};
@@ -1783,13 +1822,13 @@ async function showMainMenu(context, initialFocus = null) {
 			});
 		});
 		const tagDeclaredDesc = SPECS.map(s => {
-			const count = tagDeclaredCounts[s.prefix];
-			return count ? `${s.icon}${count}` : '';
-		}).filter(x => x).join('');
+			const count = tagDeclaredCounts[s.prefix] || 0;
+			return `${s.prefix}${s.icon}${count}`;
+		}).join(' ');
 
 		const allTagsCount = fileData.reduce((acc, d) => acc + d.stats.tags.length, 0);
 
-		const taggedFileData = fileData.filter(d => d.stats.tags.length > 0);
+		taggedFileData = fileData.filter(d => d.stats.tags.length > 0);
 		const tagsDone = taggedFileData.filter(d => d.stats.completed).length;
 		const tagsNA = taggedFileData.filter(d => d.stats.isNA).length;
 		const tagsTodo = taggedFileData.length - tagsDone - tagsNA;
@@ -1832,6 +1871,19 @@ async function showMainMenu(context, initialFocus = null) {
 		items.push({ label: `🏷️${taggedFileData.length}${ICON_TODO}${tagsTodo}${doneStatIcon}${tagsDoneStatusCount}${ICON_NA}${tagsNA}${ICON_DONE}${completedTagsCount}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🏷️#`, description: "Tags", detail: (tagDeclaredDesc ? DETAIL_SPACER + tagDeclaredDesc : ""), isTags: true });
 
+		// Associates Item (Prefix A)
+		const associatesSpec = SPECS.find(s => s.prefix === 'A');
+		if (associatesSpec) {
+			const aData = fileData.filter(d => d.info?.prefix === 'A');
+			const aDone = aData.filter(d => d.stats.completed).length;
+			const aNA = aData.filter(d => d.stats.isNA).length;
+			const aTodo = aData.length - aDone - aNA;
+			const aDoneStatus = aData.filter(d => isDoneStatus(d.stats, doneStatIcon)).length;
+
+			items.push({ label: `${associatesSpec.icon}${aData.length}${ICON_TODO}${aTodo}${doneStatIcon}${aDoneStatus}${ICON_NA}${aNA}${ICON_DONE}${aDone}`, kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: `${associatesSpec.icon}A`, description: "Associates", detail: associatesSpec.desc ? DETAIL_SPACER + associatesSpec.desc : "", spec: associatesSpec });
+		}
+
 		// All Items item
 		let allOpenStr = "";
 		if (allStats.t > 0) allOpenStr += ` ${ICON_T}${allStats.t}`;
@@ -1845,7 +1897,7 @@ async function showMainMenu(context, initialFocus = null) {
 		items.push({ label: `🌐${fileData.length} 🏷️${allTagsCount} ${ICON_TODO}${allTodo} ${ICON_DONE}${allDone} ${ICON_NA}${allNA}${allOpenStr}`, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `🌐 0`, description: "All Items", detail: allDetails ? DETAIL_SPACER + allDetails : "", isAll: true });
 
-		SPECS.forEach(s => {
+		SPECS.filter(s => s.prefix !== 'A').forEach(s => {
 			const tData = fileData.filter(d => d.info?.prefix === s.prefix);
 			const done = tData.filter(d => d.stats.completed).length;
 			const na = tData.filter(d => d.stats.isNA).length;
@@ -1880,10 +1932,12 @@ async function showMainMenu(context, initialFocus = null) {
 			items.push({ label: `${s.icon}${s.prefix}`, description: s.name, detail: s.desc ? DETAIL_SPACER + s.desc : "", spec: s });
 		});
 
-		quickPick.prompt = SPECS.map(s => {
-			const count = typeCounts[s.prefix];
-			return count ? `${s.prefix}${s.icon}${count} ` : '';
+		initialPrompt = SPECS.map(s => {
+			const count = typeCounts[s.prefix] || 0;
+			return `${s.prefix}${s.icon}${count} `;
 		}).join('');
+
+		quickPick.prompt = initialPrompt;
 
 		quickPick.canSelectMany = multiSelect;
 		quickPick.items = inline.apply(items);
@@ -4043,27 +4097,27 @@ function activate(context) {
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
-		for (const item of fileItems) {
-			const stats = getFileStats(item.fullPath);
-			let currentNum = stats.prioritynum;
-			let nextPrio = null;
+	for (const item of fileItems) {
+		const stats = getFileStats(item.fullPath);
+		let currentNum = stats.prioritynum;
+		let nextPrio = null;
 
-			if (direction > 0) {
-				// Find next higher priority icon
-				nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
-			} else {
-				// Find next lower priority icon
-				nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
-			}
-
-			if (nextPrio) {
-				await setPriority(item.fullPath, nextPrio);
-			}
+		if (direction > 0) {
+			// Find next higher priority icon
+			nextPrio = PRIORITIES.filter(p => p.num > currentNum).sort((a, b) => a.num - b.num)[0];
+		} else {
+			// Find next lower priority icon
+			nextPrio = PRIORITIES.filter(p => p.num < currentNum).sort((a, b) => b.num - a.num)[0];
 		}
-		reFocus(quickPick, refresh);
-	}
 
-	// Activation for new commands
+		if (nextPrio) {
+			await setPriority(item.fullPath, nextPrio);
+		}
+	}
+	reFocus(quickPick, refresh);
+}
+
+// Activation for new commands
 	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
 	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
@@ -4118,14 +4172,14 @@ function activate(context) {
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, 1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, 1);
 		}],
 		['wtd.priorityDown', () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;
 			const selected = p.canSelectMany ? p.selectedItems : p.activeItems;
 			const fileItems = selected.filter(i => i.isFile);
-			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => { }), p, -1);
+			if (fileItems.length > 0) shiftPriority(fileItems, p.refresh || (() => {}), p, -1);
 		}],
 		['wtd.copyAll', () => onAction('copyAll')],
 		['wtd.injectAll', () => onAction('injectAll')],
@@ -4188,7 +4242,7 @@ function activate(context) {
 					try {
 						const content = fs.readFileSync(f, 'utf8');
 						if (content.includes(zdash)) matched.push(f);
-					} catch (e) { }
+					} catch (e) {}
 				}
 			});
 

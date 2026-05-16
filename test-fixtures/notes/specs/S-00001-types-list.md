@@ -11,14 +11,11 @@ tags:
 - Initial
   - title: WTD: Types
   - placeholder: Filter and select a type
-  - prompt: {type prefix, icon, and icon count for each type}
-- quickPick.onDidChangeActive - change to this for 6 seconds, then rever to Initial
+  - prompt: {type prefix, icon, and icon count for each type excluding zeros}
+- quickPick.onDidChangeActive - change to this for 6 seconds, then revert to Initial
   - title: {focused type title}
   - placeholder: Filter a Type
-  - if file type === file
-    - prompt: Show {focussed.item count items of focussed} {focussed item.title} items
-  - else
-    - prompt: Show {focussed.item count items of focussed} {focussed item.title} {tags|priorities|statuses}
+  - prompt: Show {focussed.icon} {focussed.item count items of focussed} {focussed item.title}
 
 ### Type Items
 - ❗! Priorities [[S-00002-type-item-priorities]]

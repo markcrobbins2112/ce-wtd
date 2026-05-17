@@ -218,6 +218,11 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.toggleCheckbox",
+				"title": "Markdown: Toggle Checkbox",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.back",
 				"title": "Picker: Go Back",
 				"category": "WTD"
@@ -268,6 +273,16 @@
 			{
 				"command": "wtd.appendTaskToFeature",
 				"key": "alt+f10 a"
+			},
+			{
+				"command": "wtd.toggleCheckbox",
+				"key": "alt+f10 space",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.toggleCheckbox",
+				"key": "ctrl+alt+space",
+				"when": "editorTextFocus && !inQuickOpen"
 			},
 			{
 				"command": "wtd.help",

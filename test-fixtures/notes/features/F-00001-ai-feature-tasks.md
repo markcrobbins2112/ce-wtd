@@ -17,8 +17,8 @@ tags:
 
 
 ## AI Tasks
-- [[S-00035-checkboxer]]
-- [[S-00034-set-status]]
-- [[S-00033-set-priority]]
-- [ ] FAIL:[[S-00032-no-items-match]]
-- [ ] NEW:[[S-00031-non-picklist-keys]]
+- [X] [[S-00035-checkboxer]]
+- [X] [[S-00034-set-status]]
+- [X] [[S-00033-set-priority]]
+- [X] [[S-00032-no-items-match]]
+- [X] [[S-00031-non-picklist-keys]]

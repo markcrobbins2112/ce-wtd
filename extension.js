@@ -1668,9 +1668,9 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2036,9 +2036,9 @@ async function showMainMenu(context, initialFocus = null) {
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2289,9 +2289,9 @@ async function showPriorityListMode(context) {
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2501,9 +2501,9 @@ async function showStatusListMode(context) {
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2780,9 +2780,9 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 
 			if (!anyMatch) {
 				quickPick.items = [
-					...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+					...finalItems.filter(i => i.alwaysShow),
 					{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-					{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+					{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 				];
 			} else {
 				quickPick.items = finalItems;
@@ -3076,9 +3076,9 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -3359,9 +3359,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -3648,16 +3648,15 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 				if (s.total > 0) {
 					const spec = SPECS.find(sp => sp.prefix === pref);
 					const icon = spec ? spec.icon : pref;
-					let detailText = `${icon}${s.total}`;
+					let detailText = `${pref}${icon}${s.total}`;
 					if (s.done > 0) detailText += `${ICON_DONE}${s.done}`;
 					detailArr.push(detailText);
 				}
 			});
 		}
 
-		const firstLetter = p.name.charAt(0).toUpperCase();
 		items.push({
-			label: `${p.icon}${firstLetter}${prefix}`,
+			label: `${p.icon}${prefix}`,
 			description: p.name.charAt(0).toUpperCase() + p.name.slice(1),
 			detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "",
 			priority: p,
@@ -3722,16 +3721,15 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 				if (st.total > 0) {
 					const spec = SPECS.find(sp => sp.prefix === pref);
 					const icon = spec ? spec.icon : pref;
-					let detailText = `${icon}${st.total}`;
+					let detailText = `${pref}${icon}${st.total}`;
 					if (st.done > 0) detailText += `${ICON_DONE}${st.done}`;
 					detailArr.push(detailText);
 				}
 			});
 		}
 
-		const firstLetter = s.name.charAt(0).toUpperCase();
 		items.push({
-			label: `${s.icon}${firstLetter}${prefix}`,
+			label: `${s.icon}${prefix}`,
 			description: s.name.charAt(0).toUpperCase() + s.name.slice(1),
 			detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "",
 			status: s,
@@ -3975,9 +3973,9 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -4202,9 +4200,9 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 		if (!anyMatch) {
 			quickPick.items = [
-				...finalItems.filter(i => i.alwaysShow || i.kind === vscode.QuickPickItemKind.Separator),
+				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: " ", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -4651,6 +4649,46 @@ function activate(context) {
 		}
 	}
 
+	async function toggleCheckbox() {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) return;
+		const line = editor.document.lineAt(editor.selection.active.line);
+		const text = line.text;
+		const match = text.match(/^(\s*-\s*)(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|FAIL):\s*)?(.*)/);
+		if (!match) return;
+
+		const indent = match[1].match(/^(\s*)/)[1];
+		const rest = match[4];
+		const checkbox = match[2];
+		const label = match[3] ? match[3].trim().replace(':', '') : undefined;
+
+		let currentState = "plain";
+		if (checkbox === " ") {
+			if (label === "NEW") currentState = "new";
+			else if (label === "FAIL") currentState = "fail";
+			else currentState = "todo";
+		} else if (checkbox && checkbox.toLowerCase() === "x") {
+			if (label === "OK") currentState = "ok";
+			else if (label === "FIXED") currentState = "fixed";
+			else currentState = "done";
+		}
+
+		const sequence = ["plain", "todo", "done", "ok", "fixed", "new", "fail"];
+		const nextState = sequence[(sequence.indexOf(currentState) + 1) % sequence.length];
+
+		let newPrefix = "- ";
+		switch (nextState) {
+			case "todo": newPrefix = "- [ ] "; break;
+			case "done": newPrefix = "- [X] "; break;
+			case "ok": newPrefix = "- [X] OK: "; break;
+			case "fixed": newPrefix = "- [X] FIXED: "; break;
+			case "new": newPrefix = "- [ ] NEW: "; break;
+			case "fail": newPrefix = "- [ ] FAIL: "; break;
+		}
+
+		await editor.edit(e => e.replace(line.range, indent + newPrefix + rest));
+	}
+
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {
 	for (const item of fileItems) {
 		const stats = getFileStats(item.fullPath);
@@ -4793,7 +4831,7 @@ function activate(context) {
 			await vscode.env.clipboard.writeText(wikilink);
 			vscode.window.showInformationMessage(`WTD: Copied ${wikilink} to clipboard`);
 		}],
-		['wtd.appendTaskToFeature', () => {
+		['wtd.appendTaskToFeature', async () => {
 			const editor = vscode.window.activeTextEditor;
 			if (!editor) return;
 			const filename = path.basename(editor.document.fileName);
@@ -4808,6 +4846,19 @@ function activate(context) {
 			const targetFile = featureFiles.find(f => path.basename(f).toLowerCase().includes('ai-feature-tasks'));
 			if (targetFile) {
 				let content = fs.readFileSync(targetFile, 'utf8');
+				if (content.includes(wikilink)) {
+					const doc = await vscode.workspace.openTextDocument(targetFile);
+					const editor = await vscode.window.showTextDocument(doc);
+					const text = doc.getText();
+					const index = text.indexOf(wikilink);
+					if (index !== -1) {
+						const pos = doc.positionAt(index);
+						editor.selection = new vscode.Selection(pos, pos);
+						editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+					}
+					vscode.window.showInformationMessage(`WTD: Found existing ${wikilink} in ${path.basename(targetFile)}`);
+					return;
+				}
 				if (content.includes('## AI Tasks')) {
 					content = content.replace(/(## AI Tasks\r?\n)/, `$1- ${wikilink}\n`);
 				} else {
@@ -4819,6 +4870,7 @@ function activate(context) {
 				vscode.window.showWarningMessage("WTD: Could not find 'AI Feature Tasks' file in features directory.");
 			}
 		}],
+		['wtd.toggleCheckbox', toggleCheckbox],
 		['wtd.findReferences', async () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p) return;

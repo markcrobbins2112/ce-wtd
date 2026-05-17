@@ -4727,14 +4727,14 @@ function activate(context) {
 			"todo": { next: "new", prefix: "- [ ] NEW: " },
 			"new": { next: "done_X", prefix: "- [X] " },
 			"done_x": { next: "done_X", prefix: "- [X] " },
-			"done_X": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
-			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
-			"ok_X": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
+			"done_X": { next: "ok_X", prefix: "- [X] OK: " },
+			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: " },
+			"ok_X": { next: "fixed_X", prefix: "- [X] FIXED: " },
 			"fixed_x": { next: "plain", prefix: "- " },
-			"fixed_X": { next: "fail_todo", prefix: "- [ ] FAIL: ", zid: true },
-			"fail_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
-			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: ", zid: true },
-			"fix_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"fixed_X": { next: "fail_todo", prefix: "- [ ] FAIL: " },
+			"fail_x": { next: "ok_X", prefix: "- [X] OK: " },
+			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: " },
+			"fix_x": { next: "ok_X", prefix: "- [X] OK: " },
 			"fix_todo": { next: "plain", prefix: "- " }
 		};
 
@@ -4742,9 +4742,9 @@ function activate(context) {
 		if (!next) return;
 
 		let newPrefix = next.prefix;
-		let needsZid = next.zid;
 
-		let finalZid = needsZid ? (existingZid || " " + generateZdotValue().replace(/^z\./, 'z-')) : "";
+		// Preserve existing zid if present, but don't require or generate new ones
+		let finalZid = existingZid || "";
 
 		await editor.edit(e => e.replace(line.range, indent + newPrefix + contentText + finalZid));
 	}

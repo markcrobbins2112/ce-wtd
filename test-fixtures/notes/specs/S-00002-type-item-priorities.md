@@ -3,7 +3,9 @@ title: Type Item Priorities
 description:
 zdot: z.202605152232191735
 created: 2026-05-16 02:32
-updated: 2026-05-16 02:32
+updated: 2026-05-16 13:51
+prioritynum: 4
+priority: high 🧡
 completed: n/a
 tags:
 ---

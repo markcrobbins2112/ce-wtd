@@ -9,6 +9,8 @@
 
 ## Tasks
 - Current tasks are maintained in `/test-fixtures/notes/features/F-00001-ai-feature-tasks.md`.
-- When checking checkboxes in markdown, always use a small 'x' (e.g., [x]) instead of a capital 'X'.
-- Do not change checkbox statuses (e.g., FIX:, OK:) in task lists; only check or uncheck the boxes.
+- **Only process tasks labeled as: FIX:, NEW:, MORE:, FAIL:.**
+- Tasks labeled as **OK:** or **FIXED:** are already completed; do not touch or re-process them.
+- When checking checkboxes, always use a small **'x'** (e.g., [x]).
+- **Never change the label part** of the task (e.g., do not change FIX: to FIXED: or OK: when checking the box). Leave the original label as is.
 - **NEW:** and **MORE:** are basically the same and must be processed as tasks.

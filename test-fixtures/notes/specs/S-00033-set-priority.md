@@ -17,7 +17,7 @@ tags:
 - [X] OK: prompt: Set Item Priority to ...
 
 ### Priority Item Format
-- [X] OK: separator: {priority icon, file items count at this priority excluding 'none', and done, and todo}
+- [ ] FIX: separator: Priority {priority icon, file items count at this priority excluding 'none', and done, and todo}
 - [ ] FIX: label: {priority icon}{priority prefix - upper case first letter of priority title}
 - [X] OK: description: {priority title}
 - [X] OK: detail: {each types {type prefix}{type icon}{item count of type at this priority exluding 'none', and done if not zero} }

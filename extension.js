@@ -41,6 +41,7 @@ const DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 
 let activePicker = null;
 let lastUsedPicker = null;
+let recentFilePaths = [];
 
 // ==========================
 // PROGRAMMATIC BINDING SETUP
@@ -945,7 +946,7 @@ class ActionsMenu {
 		if (filteredTargets.length > 0) {
 			const label = filteredTargets.length === 1 ? filteredTargets[0].label : `${filteredTargets.length} items`;
 			items.push({ label: `Actions for: ${label}${this.useVisible ? ' (Visible Items)' : ''}`, kind: vscode.QuickPickItemKind.Separator });
-			filteredTargets.forEach(i => items.push({ label: `🔸${i.label}`, description: i.description, detail: i.detail, alwaysShow: true }));
+			filteredTargets.forEach(i => items.push({ label: " ", description: i.label, detail: i.detail, alwaysShow: true }));
 		}
 
 		if (this.menuType === 'Types') {
@@ -3571,6 +3572,18 @@ async function setStatus(fp, status) {
 	fs.writeFileSync(fp, content, 'utf8');
 }
 
+async function showRecentPicker(context) {
+	const noteDir = getNoteDir();
+	if (!noteDir) return;
+	const existingRecents = recentFilePaths.filter(f => fs.existsSync(f));
+	if (existingRecents.length === 0) {
+		vscode.window.showInformationMessage("WTD: No recent markdown files.");
+		return;
+	}
+	const spec = { name: "Recent Items", prefix: "REC", icon: "🕒" };
+	showTypePicker(spec, context, getOpenPaths(), true, null, existingRecents);
+}
+
 function getGlobalStats(allFiles) {
 	const stats = {
 		priorities: PRIORITIES.map(p => ({ ...p, total: 0, done: 0, byType: {} })),
@@ -3627,7 +3640,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			items.push({
 				label: " ",
 				description: i.label,
-				detail: mdFile.renderDetail(allFiles, appState),
+				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
 			});
 		});
@@ -3726,7 +3739,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			items.push({
 				label: " ",
 				description: i.label,
-				detail: mdFile.renderDetail(allFiles, appState),
+				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
 			});
 		});
@@ -4152,7 +4165,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 				menuItems.push({
 					label: " ",
 					description: i.label,
-					detail: mdFile.renderDetail(allFiles, appState),
+					detail: mdFile.renderDetail(allFiles, appState, getTags()),
 					alwaysShow: true
 				});
 			});
@@ -4654,8 +4667,8 @@ function activate(context) {
 	const typesData = loadJsonc(context, 'types.jsonc');
 	if (typesData) {
 		SPECS = typesData.SPECS.map(s => ({ ...s, folder: s.name.toLowerCase(), separator: '-' }));
-		STATUSES = typesData.STATUSES;
-		PRIORITIES = typesData.PRIORITIES;
+		STATUSES = typesData.STATUSES.map(s => ({ ...s, prefix: s.name.charAt(0).toUpperCase() }));
+		PRIORITIES = typesData.PRIORITIES.map(p => ({ ...p, prefix: p.name.charAt(0).toUpperCase() }));
 	}
 
 	const rawEmojis = loadJsonc(context, 'emoji.jsonc');
@@ -4676,6 +4689,13 @@ function activate(context) {
 	}
 
 	setupUserKeybindings(context);
+
+	context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(e => {
+		if (e && e.document.fileName.endsWith('.md')) {
+			const fp = e.document.fileName;
+			recentFilePaths = [fp, ...recentFilePaths.filter(f => f !== fp)].slice(0, 100);
+		}
+	}));
 
 	// Copy templates and tags if not present
 	const noteDir = getNoteDir();
@@ -4757,7 +4777,7 @@ function activate(context) {
 		const mapping = {
 			"plain": { next: "todo", prefix: "- [ ] " },
 			"todo": { next: "new", prefix: "- [ ] NEW: " },
-			"new": { next: "done_x", prefix: "- [x] " },
+			"new": { next: "done_X", prefix: "- [X] " },
 			"done_x": { next: "done_X", prefix: "- [X] " },
 			"done_X": { next: "ok_X", prefix: "- [X] OK: " },
 			"ok_x": { next: "ok_X", prefix: "- [X] OK: " },
@@ -4906,6 +4926,7 @@ function activate(context) {
 			const p = activePicker || lastUsedPicker;
 			if (p && p.cancelBack) p.cancelBack();
 		}],
+		['wtd.pickRecent', () => showRecentPicker(context)],
 		['wtd.open', () => onAction('open')],
 		['wtd.openMarkdownEditor', () => {
 			if (activePicker) onAction('openMarkdownEditor');

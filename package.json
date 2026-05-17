@@ -253,6 +253,11 @@
 				"category": "WTD"
 			},
 			{
+				"command": "wtd.pickRecent",
+				"title": "Picker: Recent Items",
+				"category": "WTD"
+			},
+			{
 				"command": "wtd.closeAllMarkdownGroup",
 				"title": "Markdown: Close all markdown files in group",
 				"category": "WTD"
@@ -467,6 +472,11 @@
 			{
 				"command": "wtd.closeMarkdownEditor",
 				"key": "alt+f10 alt+shift+f4",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.pickRecent",
+				"key": "alt+f10 `",
 				"when": "editorTextFocus && !inQuickOpen"
 			},
 			{

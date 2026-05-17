@@ -33,11 +33,10 @@ These keys are not written to keybindings.js:
    - Picker probably does not contain the current item - the file we were editing
 - [X] OK: alt+f10 shift+f2 - preview file
 - [X] OK: alt+f10 shift+f4 - close preview file
-- [ ] FAIL: alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
+- [X] OK: alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
+- [ ] FAILalt+f10 alt+shift+f4 - wtd.closeMarkdownEditor
    - Nothing happens
-- alt+f10 alt+shift+f4 - wtd.closeMarkdownEditor
-   - Picker probably does not contain the current item - the file we were editing
-- [ ] FAIL: alt+f10 f3 - Action menu for markdown document
+- [X] OK: alt+f10 f3 - Action menu for markdown document
    - Nothing happens
 
 These keys do not require a when of active document being markdown text:
@@ -45,7 +44,7 @@ These keys are not written to keybindings.js:
 - [ ] FAIL: alt+f10 backspace - close all markdown files in vscode editor group
    - Nothing happens
 - [X] OK: alt+f10 ctrl+backspace - close all markdown files in all vscode editor groups
-- [ ] FAIL: alt+f10 ` - picklist of recent 100 file items
+- [X] OK: alt+f10 ` - picklist of recent 100 file items
    - Nothing happens
 
 

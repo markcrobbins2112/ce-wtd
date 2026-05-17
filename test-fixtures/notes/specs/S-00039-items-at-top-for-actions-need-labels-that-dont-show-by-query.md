@@ -4,11 +4,11 @@ description:
 zdot: z.202605171025292312
 created: 2026-05-17 14:25
 updated: 2026-05-17 14:25
-completed:
+completed: 2026-05-17 16:09
 tags:
 ---
 ## Technical Specification
-- [ ] NEW: Items brought into a list with other action itsm need to have a label that does not have text in it, move item title to description
+- [X] OK: Items brought into a list with other action itsm need to have a label that does not have text in it, move item title to description
 We want to only match the action items by query
 
 

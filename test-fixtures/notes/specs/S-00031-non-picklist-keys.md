@@ -19,6 +19,27 @@ These keys are not written to keybindings.js:
 - [X] OK: Alt+F10 ctrl+insert - if is a markdown type file (X-00000) copy wikilink, popup notify
 - [X] OK: Alt+F10 a - if is a markdown type file (X-00000) append wikilink to Feature File with name of AI Feature Tasks, popup notify, link is appended or put in section AI Tasks if exists
 
+## More
+These keys do require a when of active document being markdown text:
+These keys are not written to keybindings.js:
+- alt+f10 ctrl+f8 - complete item
+- alt+f10 ctrl+f7 - uncomplete item
+- alt+f10 f5 - pick priority
+- alt+f10 f11 - pick status
+- alt+f10 f12 - pick tags
+- alt+f10 shift+f2 - preview file
+- alt+f10 shift+f4 - close preview file
+- alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
+- alt+f10 alt+shift+f4 - wtd.closeMarkdownEditor
+- alt+f10 f3 - Action menu for markdown document
+
+These keys do not require a when of active document being markdown text:
+These keys are not written to keybindings.js:
+- alt+f10 backspace - close all markdown files in vscode editor group
+- alt+f10 ctrl+backspace - close all markdown files in all vscode editor groups
+- alt+f10 ` - picklist of recent 100 file items
+
+
 ## Infrastructure
 
 ## Performance Requirements

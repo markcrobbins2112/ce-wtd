@@ -8,6 +8,7 @@ tags:
 ---
 ## Technical Specification
 - [X] OK: Bug [[B-00001,S-00035-prefix-keeps-accumulating-for-checkboxer]]
+- [ ] FAIL: Bug [[B-00001,S-00035-have-unwanted-zdots-in-the-cycle]]
 
 Toggles through Labels of a bulleted item in markdown file:
 If the line the cursor is on is bulleted, toggle cycles through:
@@ -45,7 +46,7 @@ In markdown file:
 ### Tests for To do tree AI Ignore
 ### Test 1
 start
-- [ ] ok
+- ok
 end
 
 

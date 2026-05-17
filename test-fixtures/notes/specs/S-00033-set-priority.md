@@ -11,7 +11,9 @@ tags:
 ---
 ## Technical Specification
 - [ ] FAIL: selected items should appear at the top of list
+  - The selected item(s) at the top comes from the focused item(s) when the command was invoked
 - [X] OK: prompt: Set Item Priority to ...
+
 ### Priority Item Format
 - [X] OK: separator: {priority icon, file items count at this priority excluding 'none', and done, and todo}
 - [X] OK: label: {priority icon}{priority prefix}

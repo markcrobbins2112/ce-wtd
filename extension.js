@@ -36,7 +36,7 @@ const ICON_PM = "🟠"; // Preview and markdown editor
 const ICON_M = "🔴"; // Markdown editor
 const ICON_MT = "🟣"; // Markdown editor and text editor
 const ICON_TPM = "🟤"; // All three
-const ICON_PRIO = "❗", ICON_STAT = "🕒", ICON_TAG = "🏷️", ICON_ALL = "🌐", ICON_ASSOC = "😎";
+const ICON_PRIO = "❗", ICON_STAT = "🕒", ICON_TAG = "🏷️", ICON_ALL = "🌐", ICON_ASSOC = "😎", ICON_INFO = "❔";
 const DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 
 let activePicker = null;
@@ -1110,7 +1110,7 @@ class ActionsMenu {
 		});
 
 		if (tagPicks.length === 0) {
-			tagPicks.push({ label: "❔Info", kind: vscode.QuickPickItemKind.Separator });
+			tagPicks.push({ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator });
 			tagPicks.push({ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true });
 		}
 
@@ -1673,7 +1673,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
@@ -2041,7 +2041,7 @@ async function showMainMenu(context, initialFocus = null) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2294,7 +2294,7 @@ async function showPriorityListMode(context) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2506,7 +2506,7 @@ async function showStatusListMode(context) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2782,7 +2782,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			if (!anyMatch) {
 				quickPick.items = [
 					...finalItems.filter(i => i.alwaysShow),
-					{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+					{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 					{ label: "", description: "No Items were found", detail: !isAllMode ? "Try Again or Enter a New Item" : "Try Again", alwaysShow: true }
 				];
 			} else {
@@ -3078,7 +3078,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -3358,7 +3358,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
@@ -3976,7 +3976,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -4203,7 +4203,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {

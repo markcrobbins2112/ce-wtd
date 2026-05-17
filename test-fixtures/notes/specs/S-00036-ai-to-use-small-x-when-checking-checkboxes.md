@@ -8,7 +8,7 @@ completed:
 tags:
 ---
 ## Technical Specification
-When AI is doing a checkbox item it is to use a small x not a large X in the checkbox
+- [X] OK: When AI is doing a checkbox item it is to use a small x not a large X in the checkbox
 
 ## Infrastructure
 

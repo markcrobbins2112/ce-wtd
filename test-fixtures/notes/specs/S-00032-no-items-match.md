@@ -8,12 +8,17 @@ completed:
 tags:
 ---
 ## Technical Specification
-If any list has no items found then an item is inserted saying 'No Items were found'
+### Picker
+- [ ] FAIL: if any list has no items found then an item is inserted saying 'No Items were found'
+  - fails for tags
+  - fails for all items type
+  - fails for all other file items
+### Format
 - separator: Info
 - label: ""
 - description: "No Items were found"
-- detail: "Try Again"
-- [ ] FAIL: does not show in File Items list
+- detail: {if can make items "Try Again or Enter a New Item" else "Try Again"}
+
 ## Infrastructure
 
 ## Performance Requirements

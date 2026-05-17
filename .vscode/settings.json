@@ -1,6 +1,14 @@
 {
 	"workbench.editorAssociations": {
-		"*.mdx": "vscode.markdown.preview.editor"
+		"*.mdx": "vscode.markdown.preview.editor",
+		"*.copilotmd": "vscode.markdown.preview.editor",
+		"*.md": "default",
+		"*.markdown": "markdown-preview-enhanced",
+		"*.mdown": "markdown-preview-enhanced",
+		"*.mkdn": "markdown-preview-enhanced",
+		"*.mkd": "markdown-preview-enhanced",
+		"*.rmd": "markdown-preview-enhanced",
+		"*.qmd": "markdown-preview-enhanced"
 	},
 	"workbench.colorCustomizations": {
 		"actionBar.toggledBackground": "#383a49",

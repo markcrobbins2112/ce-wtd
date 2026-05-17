@@ -4,14 +4,14 @@ description:
 zdot: z.202605162013328241
 created: 2026-05-17 00:13
 updated: 2026-05-17 00:13
-completed:
+completed: 2026-05-17 08:22
 tags:
 ---
 ## Defect Details
 When completed yaml is altered by
-- Mark as done Ctrl+F8
-- Mark as todo Ctrl+F7
-The completed yaml gets duplicated
+- [X] OK: Mark as done Ctrl+F8
+- [X] OK: Mark as todo Ctrl+F7
+- [X] OK: The completed yaml gets duplicated, unwanted
 
 ## Reproduction Steps
 

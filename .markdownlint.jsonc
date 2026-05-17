@@ -1,0 +1,21 @@
+{
+	"MD007": false, // Unordered list indentation (controls how many spaces nested lists use)
+	"MD010": false, // Hard tabs (disallows tab characters; prefers spaces)
+	"MD012": false, // Multiple consecutive blank lines (limits extra empty lines)
+	"MD013": false, // Line length (enforces max characters per line)
+	"MD022": false, // Headings should be surrounded by blank lines
+	"MD023": false, // Headings must start at the beginning of the line
+	"MD024": false, // Multiple headings with the same content (duplicate headings)
+	"MD025": false, // Multiple top-level headings (more than one H1)
+	"MD026": false, // No-trailing-punctuation: Trailing punctuation in heading
+	"MD030": false, // Spaces after list markers (e.g., "-  item" vs "- item")
+ 	"MD031": false, // Fenced code blocks should be surrounded by blank lines
+	"MD032": false, // Lists should be surrounded by blank lines
+	"MD033": false, // No-inline-html
+	"MD036": false, // Emphasis used instead of a heading (e.g., **bold** used as a header)
+	"MD038": false, // No-space-in-code: Spaces inside code span elements
+	"MD041": false, // First line should be a top-level heading (H1 at top of file)
+	"MD047": false, // Files should end with a single newline
+	"MD051": false, // wikilinks as generic placeholders
+	"MD050": false // Strong style (consistent use of ** vs __ for bold)
+}

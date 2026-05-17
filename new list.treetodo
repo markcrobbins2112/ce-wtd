@@ -1,0 +1,15 @@
+{
+  "tasks": [
+    {
+      "id": "root-1",
+      "title": "new list",
+      "items": [
+        {
+          "id": "item-1",
+          "title": "Task 1",
+          "completed": false
+        }
+      ]
+    }
+  ]
+}

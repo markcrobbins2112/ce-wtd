@@ -7,15 +7,16 @@ updated: 2026-05-16 11:01
 completed:
 tags:
 ---
+# Set Status
 ## Technical Specification
-## Technical Specification
-- selected items should appear at the top of list
-- prompt: Set Item Status
+### Picker
+- [ ] FAIL: selected items should appear at the top of list
+- [ ] FAIL: prompt: Set Item Status
 ### Status Item Format
-- separator: {status icon, file items count at this status excluding 'none', and done}
-- label: {status icon}{status prefix}
-- description: {status title}
-- detail: {each types {type prefix}{type icon}{item count of type at this status exluding 'none', and done if not zero} }
+- [ ] FAIL: separator: {status icon, file items count at this status excluding 'none', and done and todo}
+- [X] OK: label: {status icon}{status prefix}
+- [X] OK: description: {status title}
+- [X] OK: detail: {each types {type prefix}{type icon}{item count of type at this status exluding 'none', and done if not zero} }
 
 ## Infrastructure
 

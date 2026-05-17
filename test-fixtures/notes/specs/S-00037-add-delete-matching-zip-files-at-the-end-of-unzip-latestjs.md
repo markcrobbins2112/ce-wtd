@@ -8,7 +8,7 @@ completed:
 tags:
 ---
 ## Technical Specification
-Delete the file that was unzipped
+- [X] OK: Delete the file that was unzipped
 
 ## Infrastructure
 

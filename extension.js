@@ -220,10 +220,13 @@ class Yaml {
 			}
 		} else {
 			if (value !== null && value !== undefined && value !== '') {
+				// Ensure we don't add it again if it somehow exists but escaped the regex (e.g. at EOF)
+				if (text.includes(`\n${field}:`)) return text; 
+
 				if (text.match(/^updated: .*/m)) {
 					return text.replace(/(updated: .*)/, `$1\n${field}: ${value}`);
 				} else {
-					return text.replace(/^---/m, `---\n${field}: ${value}`);
+					return text.replace(/^---\r?\n/, `---\n${field}: ${value}\n`);
 				}
 			}
 		}
@@ -3616,8 +3619,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 
 	const items = [];
 	if (fileItems.length > 0) {
-		const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
-		items.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `Editing Files`, kind: vscode.QuickPickItemKind.Separator });
 		fileItems.forEach(i => items.push({
 			label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
 			description: i.description || "",
@@ -3702,8 +3704,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 
 	const items = [];
 	if (fileItems.length > 0) {
-		const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
-		items.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `Editing Files`, kind: vscode.QuickPickItemKind.Separator });
 		fileItems.forEach(i => items.push({
 			label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
 			description: i.description || "",
@@ -4725,7 +4726,7 @@ function activate(context) {
 		const mapping = {
 			"plain": { next: "todo", prefix: "- [ ] " },
 			"todo": { next: "new", prefix: "- [ ] NEW: " },
-			"new": { next: "done_X", prefix: "- [X] " },
+			"new": { next: "done_x", prefix: "- [x] " },
 			"done_x": { next: "done_X", prefix: "- [X] " },
 			"done_X": { next: "ok_X", prefix: "- [X] OK: " },
 			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: " },
@@ -4771,10 +4772,10 @@ function activate(context) {
 }
 
 // Activation for new commands
-	const help = () => (activePicker || lastUsedPicker)?.showHelp?.();
-	const showActions = (useVisible = false) => (activePicker || lastUsedPicker)?.showActions?.(useVisible);
-	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
-	const goBack = () => (activePicker || lastUsedPicker)?.goBack?.();
+	const help = () => activePicker?.showHelp?.();
+	const showActions = (useVisible = false) => activePicker?.showActions?.(useVisible);
+	const onAction = (a) => activePicker?.onAction?.(a);
+	const goBack = () => activePicker?.goBack?.();
 
 	const onEditorAction = async (action) => {
 		const editor = vscode.window.activeTextEditor;

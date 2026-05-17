@@ -1,6 +1,6 @@
 {
-  "name": "WTD Note Taker",
-  "description": "A powerful VS Code extension for managed markdown notes with built-in pickers, priority tracking, and status management.",
+  "name": "Write That Down! (VS Code Extension)",
+  "description": "A VS Code extension for structured markdown note-taking with types, hierarchy, and status tracking.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

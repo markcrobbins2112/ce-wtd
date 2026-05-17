@@ -9,7 +9,7 @@ tags:
 ## Technical Specification
 - [X] OK: Bug [[B-00001,S-00035-prefix-keeps-accumulating-for-checkboxer]]
 - [X] OK: Bug [[B-00001,S-00035-have-unwanted-zdots-in-the-cycle]]
-- BUG [[B-00001,S-00035-cycling-cannot-go-to-small-x-items]]
+- [ ] NEW: BUG [[B-00001,S-00035-cycling-cannot-go-to-small-x-items]]
 
 
 Toggles through Labels of a bulleted item in markdown file:

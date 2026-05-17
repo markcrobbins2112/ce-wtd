@@ -1,40 +1,40 @@
+#!/usr/bin/env node
 const fs = require('fs');
-const path = require('path');
-const AdmZip = require('adm-zip');
+const { execSync } = require('child_process');
 
-const prefix = process.argv[2];
+async function main() {
+	const prefix = process.argv[2];
+	if (!prefix) {
+		console.error("Usage: node unzip-latest.js <prefix>");
+		process.exit(1);
+	}
 
-if (!prefix) {
-    console.error('Usage: node unzip-latest.js <prefix>');
-    process.exit(1);
+	const files = fs.readdirSync('.')
+		.filter(f => f.startsWith(prefix) && f.endsWith('.zip'))
+		.map(f => ({ name: f, mtime: fs.statSync(f).mtime }))
+		.sort((a, b) => b.mtime - a.mtime);
+
+	if (files.length === 0) {
+		// console.error(`No zip files starting with "${prefix}" found.`);
+		return;
+	}
+
+	const latest = files[0].name;
+	console.log(`Unzipping ${latest}...`);
+
+	try {
+		execSync(`npx -y decompress-cli "${latest}" .`, { stdio: 'inherit' });
+		console.log("Unzip complete.");
+	} catch (err) {
+		console.error("Failed to unzip:", err.message);
+		process.exit(1);
+	}
+
+	// Delete matching zip files (S-00037)
+	files.forEach(f => {
+		fs.unlinkSync(f.name);
+		console.log(`Deleted ${f.name}`);
+	});
 }
 
-const files = fs.readdirSync('.')
-    .filter(file => file.startsWith(prefix) && file.endsWith('.zip'))
-    .map(file => ({
-        name: file,
-        time: fs.statSync(file).mtime.getTime()
-    }))
-    .sort((a, b) => b.time - a.time);
-
-if (files.length === 0) {
-    console.error(`No zip files found starting with "${prefix}"`);
-    process.exit(1);
-}
-
-const latestFile = files[0].name;
-const fullPath = path.resolve(latestFile);
-
-console.log(`Most recent file: ${latestFile}`);
-console.log(`Unzipping to current directory: ${process.cwd()}`);
-
-try {
-    const zip = new AdmZip(fullPath);
-    zip.extractAllTo('.', true);
-    console.log('Successfully unzipped and overwrote files.');
-    fs.unlinkSync(fullPath);
-    console.log(`Deleted zip file: ${latestFile}`);
-} catch (error) {
-    console.error('Error unzipping file:', error.message);
-    process.exit(1);
-}
+main();

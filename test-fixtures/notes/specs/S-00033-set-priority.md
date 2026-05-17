@@ -12,13 +12,16 @@ tags:
 - [X] OK: selected items should appear at the top of list
   - [X] OK: The selected item(s) at the top comes from the focused item(s) when the command was invoked
 - [ ] FAIL: Make the picker title show fancy detail about item(s) selected
-- [ ] FIX: Make items render the same detail as they do in normal listing
-  - Items should have " " as label and the normal value for label put in description
+  - title: {if single item {item type icon}{done|todo|notatask icon}{open icon}{item title} else {item count} Items}
+- [X] OK: Make items render the same detail as they do in normal listing
+  - [X] OK: Items should have " " as label and the normal value for label put in description
+- [ ] NEW: Items should have a separator of Chosen {the usual separator}
+- [ ] NEW: Items should have a {selected icon = 🔸} prefix on the normal label of item
 - [X] OK: prompt: Set Item Priority to ...
 
 ### Priority Item Format
-- [ ] FIX: separator: Priority {priority icon, file items count at this priority excluding 'none', and done, and todo}
-- [ ] FIX: label: {priority icon}{priority prefix - upper case first letter of priority title}
+- [X] OK: separator: Priority {priority icon, file items count at this priority excluding 'none', and done, and todo}
+- [X] OK: label: {priority icon}{priority prefix - upper case first letter of priority title}
 - [X] OK: description: {priority title}
 - [X] OK: detail: {each types {type prefix}{type icon}{item count of type at this priority exluding 'none', and done if not zero} }
 

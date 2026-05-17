@@ -34,10 +34,8 @@ These keys are not written to keybindings.js:
 - [X] OK: alt+f10 shift+f2 - preview file
 - [X] OK: alt+f10 shift+f4 - close preview file
 - [X] OK: alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
-- [ ] FAILalt+f10 alt+shift+f4 - wtd.closeMarkdownEditor
-   - Nothing happens
+- [X] OK: alt+f10 alt+shift+f4 - wtd.closeMarkdownEditor
 - [X] OK: alt+f10 f3 - Action menu for markdown document
-   - Nothing happens
 
 These keys do not require a when of active document being markdown text:
 These keys are not written to keybindings.js:

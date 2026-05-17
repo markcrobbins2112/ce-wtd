@@ -1987,6 +1987,17 @@ async function showMainMenu(context, initialFocus = null) {
 		const allDetail = Formatter.getTypeDetail(fileData);
 
 		const items = [];
+		// Completed Item
+		const complPercentage = (globalStats.done + globalStats.todo) > 0 ? Math.round((globalStats.done / (globalStats.done + globalStats.todo)) * 100) : 0;
+		items.push({ label: `${ICON_DONE}${globalStats.done}${ICON_TODO}${globalStats.todo}${ICON_NA}${globalStats.na}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		items.push({
+			label: `${ICON_DONE}-{}`,
+			description: "Completed",
+			detail: `Summary of Completion States ${ICON_DONE}${complPercentage}%`,
+			isCompletedType: true,
+			alwaysShow: true
+		});
+
 		// Priority List item
 		items.push({ label: prioSep, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `${ICON_PRIO}!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
@@ -2129,7 +2140,8 @@ async function showMainMenu(context, initialFocus = null) {
 	quickPick.onDidAccept(() => {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
-			if (pick.isTags) { showTagsListMode(context); }
+			if (pick.isCompletedType) { showCompletedPicker(context, quickPick); }
+			else if (pick.isTags) { showTagsListMode(context); }
 			else if (pick.isPriority) { showPriorityListMode(context); }
 			else if (pick.isStatus) { showStatusListMode(context); }
 			else if (pick.isAll) {
@@ -3587,7 +3599,11 @@ async function showRecentPicker(context) {
 function getGlobalStats(allFiles) {
 	const stats = {
 		priorities: PRIORITIES.map(p => ({ ...p, total: 0, done: 0, byType: {} })),
-		statuses: STATUSES.map(s => ({ ...s, total: 0, done: 0, byType: {} }))
+		statuses: STATUSES.map(s => ({ ...s, total: 0, done: 0, byType: {} })),
+		total: 0,
+		done: 0,
+		todo: 0,
+		na: 0
 	};
 
 	allFiles.forEach(f => {
@@ -3595,6 +3611,11 @@ function getGlobalStats(allFiles) {
 		if (!info) return;
 
 		const fStats = getFileStats(f);
+		stats.total++;
+		if (fStats.isNA) stats.na++;
+		else if (fStats.completed) stats.done++;
+		else stats.todo++;
+
 		const isDone = fStats.completed && !fStats.isNA;
 
 		const prio = PRIORITIES.find(p => fStats.priority && fStats.priority.includes(p.icon)) || PRIORITIES.find(p => p.name === 'none');
@@ -3623,6 +3644,56 @@ function getGlobalStats(allFiles) {
 	});
 
 	return stats;
+}
+
+async function showCompletedPicker(context, parentPicker) {
+	const noteDir = getNoteDir();
+	if (!noteDir) return;
+	const allFiles = getSpecFiles(noteDir);
+	const stats = getGlobalStats(allFiles);
+
+	const complPercentage = (stats.done + stats.todo) > 0 ? Math.round((stats.done / (stats.done + stats.todo)) * 100) : 0;
+
+	const items = [
+		{ label: `Completed ${ICON_DONE} ${complPercentage}%`, kind: vscode.QuickPickItemKind.Separator },
+		{
+			label: `${ICON_DONE}D`,
+			description: "Done",
+			detail: `${ICON_DONE}${stats.done}`,
+			complType: 'done',
+			alwaysShow: true
+		},
+		{
+			label: `${ICON_TODO}T`,
+			description: "Todo",
+			detail: `${ICON_TODO}${stats.todo}`,
+			complType: 'todo',
+			alwaysShow: true
+		},
+		{
+			label: `${ICON_NA}N`,
+			description: "Not a Task",
+			detail: `${ICON_NA}${stats.na}`,
+			complType: 'na',
+			alwaysShow: true
+		}
+	];
+
+	const pick = await vscode.window.showQuickPick(items, { title: "Completed Summary", placeHolder: "Select a completion state to view items", ignoreFocusOut: true });
+	if (!pick) {
+		if (parentPicker) reFocus(parentPicker, parentPicker.refresh);
+		return;
+	}
+
+	const filteredFiles = allFiles.filter(f => {
+		const s = getFileStats(f);
+		if (pick.complType === 'done') return s.completed && !s.isNA;
+		if (pick.complType === 'todo') return !s.completed && !s.isNA;
+		if (pick.complType === 'na') return s.isNA;
+		return false;
+	});
+
+	showTypePicker({ name: `Completed: ${pick.description}`, prefix: "COM", icon: ICON_DONE }, context, getOpenPaths(), true, null, filteredFiles);
 }
 
 function showPriorityMenu(fileItems, refresh, quickPick) {
@@ -3669,7 +3740,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 
 		const isNone = p.name.toLowerCase() === 'none';
 		const todo = total - done;
-		const separatorLabel = isNone ? `${p.icon}` : `${p.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
+		const separatorLabel = isNone ? `Priority ${p.icon}` : `Priority ${p.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
 		items.push({ label: separatorLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		const detailArr = [];
@@ -3699,9 +3770,19 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const i = fileItems[0];
 		const mdFile = new MdFile(i.fullPath);
 		const gauge = mdFile.renderGauge(allFiles, getAppState());
-		menuTitle = `WTD: Set Priority for: ${i.label} ${gauge}`;
+		const stats = getFileStats(i.fullPath);
+		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		menuTitle = `WTD: Set Priority for: ${complIcon} ${i.label} ${gauge}`;
 	} else {
-		menuTitle = `WTD: Set Priority for ${fileItems.length} items`;
+		const total = fileItems.length;
+		let done = 0, todo = 0, na = 0;
+		fileItems.forEach(fi => {
+			const s = getFileStats(fi.fullPath);
+			if (s.isNA) na++;
+			else if (s.completed) done++;
+			else todo++;
+		});
+		menuTitle = `WTD: Set Priority for ${total} items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
 	}
 
 	const menu = vscode.window.createQuickPick();
@@ -3768,7 +3849,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 
 		const isNone = s.name.toLowerCase() === 'none';
 		const todo = total - done;
-		const separatorLabel = isNone ? `${s.icon}` : `${s.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
+		const separatorLabel = isNone ? `Status ${s.icon}` : `Status ${s.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
 		items.push({ label: separatorLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		const detailArr = [];
@@ -3793,14 +3874,23 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		});
 	});
 
-	let menuTitle = "";
 	if (fileItems.length === 1) {
 		const i = fileItems[0];
 		const mdFile = new MdFile(i.fullPath);
 		const gauge = mdFile.renderGauge(allFiles, getAppState());
-		menuTitle = `WTD: Set Status for: ${i.label} ${gauge}`;
+		const stats = getFileStats(i.fullPath);
+		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		menuTitle = `WTD: Set Status for: ${complIcon} ${i.label} ${gauge}`;
 	} else {
-		menuTitle = `WTD: Set Status for ${fileItems.length} items`;
+		const total = fileItems.length;
+		let done = 0, todo = 0, na = 0;
+		fileItems.forEach(fi => {
+			const s = getFileStats(fi.fullPath);
+			if (s.isNA) na++;
+			else if (s.completed) done++;
+			else todo++;
+		});
+		menuTitle = `WTD: Set Status for ${total} items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
 	}
 
 	const menu = vscode.window.createQuickPick();
@@ -4777,7 +4867,7 @@ function activate(context) {
 		const mapping = {
 			"plain": { next: "todo", prefix: "- [ ] " },
 			"todo": { next: "new", prefix: "- [ ] NEW: " },
-			"new": { next: "done_X", prefix: "- [X] " },
+			"new": { next: "done_x", prefix: "- [x] " },
 			"done_x": { next: "done_X", prefix: "- [X] " },
 			"done_X": { next: "ok_X", prefix: "- [X] OK: " },
 			"ok_x": { next: "ok_X", prefix: "- [X] OK: " },
@@ -4885,6 +4975,19 @@ function activate(context) {
 				await menu.show();
 				break;
 			case 'preview': await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(fp)); break;
+			case 'closeMarkdownEditor':
+				const cmAllFiles = getSpecFiles(getNoteDir() || "");
+				const cmPromises = [];
+				vscode.window.tabGroups.all.forEach(g => {
+					g.tabs.forEach(t => {
+						const tPath = getTabPath(t, cmAllFiles);
+						if (tPath === fp && isMdEditor(t)) {
+							cmPromises.push(vscode.window.tabGroups.close(t));
+						}
+					});
+				});
+				await Promise.all(cmPromises);
+				break;
 			case 'closePreview':
 				const cpAllFiles = getSpecFiles(getNoteDir() || "");
 				vscode.window.tabGroups.all.forEach(g => {
@@ -4902,7 +5005,7 @@ function activate(context) {
 	async function closeMarkdownInGroup(allGroups = false) {
 		const noteDir = getNoteDir();
 		const allFiles = noteDir ? getAllMdFiles(noteDir) : [];
-		const tabGroups = allGroups ? vscode.window.tabGroups.all : [vscode.window.tabGroups.activeGroup];
+		const tabGroups = allGroups ? vscode.window.tabGroups.all : (vscode.window.tabGroups.activeGroup ? [vscode.window.tabGroups.activeGroup] : []);
 		const promises = [];
 		for (const g of tabGroups) {
 			if (!g) continue;

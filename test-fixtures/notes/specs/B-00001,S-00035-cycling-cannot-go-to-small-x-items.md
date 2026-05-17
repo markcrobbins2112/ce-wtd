@@ -28,8 +28,9 @@ next
 	- then
 	- some text
 
+
 ## AI Tasks
-- [ ] FIX: the next above that is [x] some text
+- [ ] FAIL: read the next above that is '[x] some text' see the fail below it
 
 
 Note the other cycles with a small x loop back into cycle 1

@@ -8,12 +8,12 @@ completed:
 tags:
 ---
 ## Technical Specification
-- [ ] NEW: At the top of the Types List add a Completed Item:
+- [x] NEW: At the top of the Types List add a Completed Item:
   - seperator: {done icon}{done count}{todo icon}{todo count}{not a task icon}{not a task count}
   - label: {completed icon = ✔️}-{}
   - description: Completed
 
-- [ ] NEW: Completed Item Format
+- [x] NEW: Completed Item Format
   - separator: Completed ✔️ {completed percentage = completed/ done+todo}
   - label: {done or todo or not a task icon}{D|T|N}
   - description: {Done|Todo|Not a Task}

@@ -26,8 +26,8 @@ tags:
 - [X] OK: [[S-00032-no-items-match]]
 - [ ] FAIL: [[S-00033-set-priority]]
 - [ ] FAIL: [[S-00034-set-status]]
-- [ ] FAIL: [[S-00035-checkboxer]]
+- [x] FAIL: [[S-00035-checkboxer]]
   - [ ] FAIL: [[B-00001,S-00035-cycling-cannot-go-to-small-x-items]]
 - [ ] FAIL: [[S-00031-non-picklist-keys]]
-- [ ] NEW: [[S-00040-completed-type]]
+- [x] NEW: [[S-00040-completed-type]]
 - [X] OK: update README

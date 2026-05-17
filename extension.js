@@ -1110,8 +1110,8 @@ class ActionsMenu {
 		});
 
 		if (tagPicks.length === 0) {
-			vscode.window.showInformationMessage("WTD: No tags found in potential items.");
-			return;
+			tagPicks.push({ label: "Info", kind: vscode.QuickPickItemKind.Separator });
+			tagPicks.push({ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true });
 		}
 
 		const picks = await vscode.window.showQuickPick(tagPicks, { canPickMany: true, placeHolder: "Select Tags" });
@@ -1674,7 +1674,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -2786,7 +2786,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				quickPick.items = [
 					...finalItems.filter(i => i.alwaysShow),
 					{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-					{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+					{ label: "", description: "No Items were found", detail: !isAllMode ? "Try Again or Enter a New Item" : "Try Again", alwaysShow: true }
 				];
 			} else {
 				quickPick.items = finalItems;
@@ -4658,18 +4658,24 @@ function activate(context) {
 		if (!editor) return;
 		const line = editor.document.lineAt(editor.selection.active.line);
 		const text = line.text;
-		const match = text.match(/^(\s*-\s*)(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|FAIL):\s*)?(.*)/);
+		const match = text.match(/^(\s*-\s*)(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|FAIL|FIX):\s*)?(.*)/);
 		if (!match) return;
 
-		const indent = match[1].match(/^(\s*)/)[1];
-		const rest = match[4];
-		const checkbox = match[2];
-		const label = match[3] ? match[3].trim().replace(':', '') : undefined;
+		const indent = match[1];
+		let checkbox = match[2];
+		let label = match[3] ? match[3].trim().replace(':', '') : undefined;
+		let rest = match[4];
+
+		// Separate text from z-ID in rest
+		const zMatch = rest.match(/^(.*?)(\s*z-[0-9]{14,22})?$/);
+		let contentText = zMatch ? zMatch[1].trim() : rest.trim();
+		let existingZid = zMatch ? zMatch[2] : undefined;
 
 		let currentState = "plain";
 		if (checkbox === " ") {
 			if (label === "NEW") currentState = "new";
 			else if (label === "FAIL") currentState = "fail";
+			else if (label === "FIX") currentState = "fix";
 			else currentState = "todo";
 		} else if (checkbox && checkbox.toLowerCase() === "x") {
 			if (label === "OK") currentState = "ok";
@@ -4677,20 +4683,27 @@ function activate(context) {
 			else currentState = "done";
 		}
 
-		const sequence = ["plain", "todo", "done", "ok", "fixed", "new", "fail"];
+		const sequence = ["plain", "todo", "new", "done", "ok", "fixed", "fail", "fix"];
 		const nextState = sequence[(sequence.indexOf(currentState) + 1) % sequence.length];
 
 		let newPrefix = "- ";
+		let needsZid = false;
 		switch (nextState) {
 			case "todo": newPrefix = "- [ ] "; break;
+			case "new": newPrefix = "- [ ] NEW: "; needsZid = true; break;
 			case "done": newPrefix = "- [X] "; break;
-			case "ok": newPrefix = "- [X] OK: "; break;
-			case "fixed": newPrefix = "- [X] FIXED: "; break;
-			case "new": newPrefix = "- [ ] NEW: "; break;
-			case "fail": newPrefix = "- [ ] FAIL: "; break;
+			case "ok": newPrefix = "- [X] OK: "; needsZid = true; break;
+			case "fixed": newPrefix = "- [X] FIXED: "; needsZid = true; break;
+			case "fail": newPrefix = "- [ ] FAIL: "; needsZid = true; break;
+			case "fix": newPrefix = "- [ ] FIX: "; break;
 		}
 
-		await editor.edit(e => e.replace(line.range, indent + newPrefix + rest));
+		let finalZid = existingZid || "";
+		if (needsZid && !finalZid) {
+			finalZid = " " + generateZdotValue().replace(/^z\./, 'z-');
+		}
+
+		await editor.edit(e => e.replace(line.range, indent + newPrefix + contentText + finalZid));
 	}
 
 	async function shiftPriority(fileItems, refresh, quickPick, direction) {

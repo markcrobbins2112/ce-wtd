@@ -9,6 +9,7 @@ tags:
 ## Technical Specification
 Toggles through Labels of a bulleted item in markdown file:
 If the line the cursor is on is bulleted, toggle cycles through:
+### Start cycle 1
 - some text
 - [ ] some text
 - [ ] NEW: some text z-202605162107009963
@@ -17,17 +18,24 @@ If the line the cursor is on is bulleted, toggle cycles through:
 - [X] FIXED: some text z-202605162106512813
 - [ ] FAIL: some text z-202605162107187903
 - [ ] FIX: some text
-- Also:
+End cycle 1 - return to start
+### Start cycle 2
 - [x] some text
 - [X] some text
-- Also:
+End Cycle 2 join cycle 1 at [X] OK:
+
+### Start cycle 3
 - [x] FAIL: some text
-- [X] FIXED: some text
 - [X] OK: some text
-- Also:
+End Cycle 3 join cycle 1 at [X] FIXED:
+
+### Start cycle 4
 - [x] FIX: some text
-- [X] FIXED: some text
 - [X] OK: some text
+End Cycle 4 join cycle 1 at [X] FIXED:
+
+
+
 
 In markdown file:
 - [X] OK: Bind to Alt+F10 Space

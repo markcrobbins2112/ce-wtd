@@ -3678,7 +3678,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	menu.items = items;
 	menu.placeholder = "Set Item Priority";
 	menu.prompt = "Set Item Priority to ...";
-	menu.title = fileItems.length === 1 ? `Set Priority for: ${fileItems[0].label}` : `Set Priority for ${fileItems.length} items`;
+	menu.title = fileItems.length === 1 ? `WTD: Set Priority for: ${fileItems[0].label}` : `WTD: Set Priority for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
 		menu.onDidAccept(async () => {
@@ -3764,7 +3764,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	menu.items = items;
 	menu.placeholder = "Set Item Status";
 	menu.prompt = "Set Item Status to ...";
-	menu.title = fileItems.length === 1 ? `Set Status for: ${fileItems[0].label}` : `Set Status for ${fileItems.length} items`;
+	menu.title = fileItems.length === 1 ? `WTD: Set Status for: ${fileItems[0].label}` : `WTD: Set Status for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
 		menu.onDidAccept(async () => {
@@ -4725,16 +4725,16 @@ function activate(context) {
 		const mapping = {
 			"plain": { next: "todo", prefix: "- [ ] " },
 			"todo": { next: "new", prefix: "- [ ] NEW: " },
-			"new": { next: "done_x", prefix: "- [x] " },
-			"done_x": { next: "done_X", prefix: "- [x] " },
-			"done_X": { next: "ok_x", prefix: "- [x] OK: ", zid: true },
-			"ok_x": { next: "fixed_x", prefix: "- [x] FIXED: ", zid: true },
-			"ok_X": { next: "fixed_x", prefix: "- [x] FIXED: ", zid: true },
+			"new": { next: "done_X", prefix: "- [X] " },
+			"done_x": { next: "done_X", prefix: "- [X] " },
+			"done_X": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
+			"ok_X": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
 			"fixed_x": { next: "plain", prefix: "- " },
 			"fixed_X": { next: "fail_todo", prefix: "- [ ] FAIL: ", zid: true },
-			"fail_x": { next: "ok_x", prefix: "- [x] OK: ", zid: true },
-			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: " },
-			"fix_x": { next: "ok_x", prefix: "- [x] OK: ", zid: true },
+			"fail_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: ", zid: true },
+			"fix_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
 			"fix_todo": { next: "plain", prefix: "- " }
 		};
 
@@ -4744,10 +4744,7 @@ function activate(context) {
 		let newPrefix = next.prefix;
 		let needsZid = next.zid;
 
-		let finalZid = existingZid || "";
-		if (needsZid && !finalZid) {
-			finalZid = " " + generateZdotValue().replace(/^z\./, 'z-');
-		}
+		let finalZid = needsZid ? (existingZid || " " + generateZdotValue().replace(/^z\./, 'z-')) : "";
 
 		await editor.edit(e => e.replace(line.range, indent + newPrefix + contentText + finalZid));
 	}
@@ -4787,7 +4784,26 @@ function activate(context) {
 		const info = parseFile(path.basename(fp));
 		if (!info) return;
 
-		const fileItem = { fullPath: fp, label: path.basename(fp), info };
+		const noteDir = getNoteDir() || "";
+		const allFiles = getSpecFiles(noteDir);
+		const appState = getAppState();
+		const availableTags = getTags();
+		const stats = getFileStats(fp);
+		const mdFile = new MdFile(fp);
+
+		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		const openIcon = getFileOpenIcon(fp, appState);
+
+		const fileItem = {
+			fullPath: fp,
+			label: `${complIcon}${openIcon} ${mdFile.title}`,
+			description: mdFile.description,
+			detail: mdFile.renderDetail(allFiles, appState, availableTags),
+			info,
+			isFile: true,
+			isCompleted: stats.completed,
+			mdFile
+		};
 
 		switch (action) {
 			case 'markDone': await toggleStatus(fp, true); break;
@@ -4839,13 +4855,13 @@ function activate(context) {
 		['wtd.open', () => onAction('open')],
 		['wtd.openMarkdownEditor', () => onAction('openMarkdownEditor')],
 		['wtd.preview', () => {
-			if (activePicker || lastUsedPicker) onAction('preview');
+			if (activePicker) onAction('preview');
 			else onEditorAction('preview');
 		}],
 		['wtd.close', () => onAction('close')],
 		['wtd.closeMarkdownEditor', () => onAction('closeMarkdownEditor')],
 		['wtd.closePreview', () => {
-			if (activePicker || lastUsedPicker) onAction('closePreview');
+			if (activePicker) onAction('closePreview');
 			else onEditorAction('closePreview');
 		}],
 		['wtd.openAlt', () => onAction('openAlt')],
@@ -4853,15 +4869,15 @@ function activate(context) {
 		['wtd.closeAlt', () => onAction('listClosedTop')],
 		['wtd.closeAltShift', () => onAction('listClosedAll')],
 		['wtd.setPriority', () => {
-			if (activePicker || lastUsedPicker) onAction('setPriority');
+			if (activePicker) onAction('setPriority');
 			else onEditorAction('setPriority');
 		}],
 		['wtd.setStatus', () => {
-			if (activePicker || lastUsedPicker) onAction('setStatus');
+			if (activePicker) onAction('setStatus');
 			else onEditorAction('setStatus');
 		}],
 		['wtd.manageTags', () => {
-			if (activePicker || lastUsedPicker) onAction('manageTags');
+			if (activePicker) onAction('manageTags');
 			else onEditorAction('manageTags');
 		}],
 		['wtd.removeTag', async () => {
@@ -4905,11 +4921,11 @@ function activate(context) {
 		['wtd.listTodo', () => onAction('listTodo')],
 		['wtd.listUndone', () => onAction('listUndone')],
 		['wtd.markDone', () => {
-			if (activePicker || lastUsedPicker) onAction('markDone');
+			if (activePicker) onAction('markDone');
 			else onEditorAction('markDone');
 		}],
 		['wtd.markTodo', () => {
-			if (activePicker || lastUsedPicker) onAction('markTodo');
+			if (activePicker) onAction('markTodo');
 			else onEditorAction('markTodo');
 		}],
 		['wtd.closeAllMarkdownGroup', () => closeMarkdownInGroup(false)],

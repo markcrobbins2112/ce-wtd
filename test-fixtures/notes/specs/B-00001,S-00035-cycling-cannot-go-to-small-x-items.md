@@ -15,7 +15,7 @@ next
 - [ ] NEW: some text
 next
 - [x] some text
-  - fail this should be
+  - [ ] FAIL: this should be:
 	- [X] some text
 	- then
     - [X] OK: some text

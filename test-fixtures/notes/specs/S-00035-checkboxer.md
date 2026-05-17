@@ -48,7 +48,7 @@ In markdown file:
 ### Tests for To do tree AI Ignore
 ### Test 1
 start
-- [x] ok
+- ok
 end
 
 

@@ -4,8 +4,8 @@ description:
 zdot: z.202605171030234062
 created: 2026-05-17 14:30
 updated: 2026-05-17 14:30
-completed:
-tags:
+completed: 2026-05-17 15:00
+tags: new-tag-2
 ---
 ## Defect Details
 ## YAML Results - Unwanted

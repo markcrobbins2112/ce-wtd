@@ -450,6 +450,26 @@
 				"when": "editorTextFocus && !inQuickOpen"
 			},
 			{
+				"command": "wtd.actions",
+				"key": "alt+f10 f3",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.actionsAlt",
+				"key": "alt+f10 alt+f3",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.openMarkdownEditor",
+				"key": "alt+f10 alt+shift+f2",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.closeMarkdownEditor",
+				"key": "alt+f10 alt+shift+f4",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
 				"command": "wtd.closeAllMarkdownGroup",
 				"key": "alt+f10 backspace",
 				"when": "editorTextFocus && !inQuickOpen"

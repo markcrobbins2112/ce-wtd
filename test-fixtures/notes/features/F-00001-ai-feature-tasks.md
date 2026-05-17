@@ -17,7 +17,7 @@ tags:
 
 
 ## AI Tasks
-- [ ] NEW: [[B-00004-tags-yaml-duplicates-on-write]]
+- [X] OK: [[B-00004-tags-yaml-duplicates-on-write]]
 - [ ] NEW: [[S-00039-items-at-top-for-actions-need-labels-that-dont-show-by-query]]
 - [X] OK: [[S-00038-read-zdotdir-from-zdotter-and-use-that-as-location-for-zdots]]
 - [X] OK: [[S-00037-add-delete-matching-zip-files-at-the-end-of-unzip-latestjs]]

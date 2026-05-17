@@ -43,7 +43,7 @@ These keys are not written to keybindings.js:
 These keys do not require a when of active document being markdown text:
 These keys are not written to keybindings.js:
 - [ ] FAIL: alt+f10 backspace - close all markdown files in vscode editor group
-  - Cannot read properties of undefined (reading 'tabs'))
+   - Nothing happens
 - [X] OK: alt+f10 ctrl+backspace - close all markdown files in all vscode editor groups
 - [ ] FAIL: alt+f10 ` - picklist of recent 100 file items
    - Nothing happens

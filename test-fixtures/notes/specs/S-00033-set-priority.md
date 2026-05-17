@@ -6,7 +6,6 @@ created: 2026-05-16 10:50
 updated: 2026-05-17 14:02
 prioritynum: 5
 priority: top ❤️
-completed: 2026-05-17 12:08
 tags:
 ---
 ## Technical Specification
@@ -19,7 +18,7 @@ tags:
 
 ### Priority Item Format
 - [X] OK: separator: {priority icon, file items count at this priority excluding 'none', and done, and todo}
-- [ ] FIX: label: {priority icon}{priority prefix}
+- [ ] FIX: label: {priority icon}{priority prefix - upper case first letter of priority title}
 - [X] OK: description: {priority title}
 - [X] OK: detail: {each types {type prefix}{type icon}{item count of type at this priority exluding 'none', and done if not zero} }
 

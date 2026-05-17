@@ -8,7 +8,7 @@ completed:
 tags:
 ---
 ## Technical Specification
-Items brought into a list with other action itsm need to have a label that does not have text in it, move item title to description
+- [ ] NEW: Items brought into a list with other action itsm need to have a label that does not have text in it, move item title to description
 We want to only match the action items by query
 
 

@@ -221,12 +221,13 @@ class Yaml {
 		} else {
 			if (value !== null && value !== undefined && value !== '') {
 				// Ensure we don't add it again if it somehow exists but escaped the regex (e.g. at EOF)
-				if (text.includes(`\n${field}:`)) return text; 
+				if (text.includes(`\n${field}:`)) return text;
 
+				const line = `${field}: ${value}`;
 				if (text.match(/^updated: .*/m)) {
-					return text.replace(/(updated: .*)/, `$1\n${field}: ${value}`);
+					return text.replace(/(updated: .*)/, `$1\n${line}`);
 				} else {
-					return text.replace(/^---\r?\n/, `---\n${field}: ${value}\n`);
+					return text.replace(/^---\r?\n/, `---\n${line}\n`);
 				}
 			}
 		}
@@ -3624,8 +3625,8 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		fileItems.forEach(i => {
 			const mdFile = new MdFile(i.fullPath);
 			items.push({
-				label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
-				description: i.description || "",
+				label: " ",
+				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState),
 				alwaysShow: true
 			});
@@ -3672,7 +3673,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		}
 
 		items.push({
-			label: `${p.icon}${prefix}`,
+			label: p.icon + p.prefix,
 			description: p.name.charAt(0).toUpperCase() + p.name.slice(1),
 			detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "",
 			priority: p,
@@ -3723,8 +3724,8 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		fileItems.forEach(i => {
 			const mdFile = new MdFile(i.fullPath);
 			items.push({
-				label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
-				description: i.description || "",
+				label: " ",
+				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState),
 				alwaysShow: true
 			});
@@ -3771,7 +3772,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		}
 
 		items.push({
-			label: `${s.icon}${prefix}`,
+			label: s.icon + s.prefix,
 			description: s.name.charAt(0).toUpperCase() + s.name.slice(1),
 			detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "",
 			status: s,
@@ -4112,6 +4113,8 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 
 async function showItemTagPicker(fileItems, refreshParent, parentPicker, context, preSelectedTagId = null) {
 	const noteDir = getNoteDir();
+	if (!noteDir) return;
+	const allFiles = getSpecFiles(noteDir);
 	const tags = getTags();
 	const openPaths = getOpenPaths();
 	setWtdContext(true);
@@ -4142,13 +4145,17 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		const menuItems = [];
 		if (fileItems.length > 0) {
 			const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
+			const appState = getAppState();
 			menuItems.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
-			fileItems.forEach(i => menuItems.push({
-				label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
-				description: i.description || "",
-				detail: i.detail || "",
-				alwaysShow: true
-			}));
+			fileItems.forEach(i => {
+				const mdFile = new MdFile(i.fullPath);
+				menuItems.push({
+					label: " ",
+					description: i.label,
+					detail: mdFile.renderDetail(allFiles, appState),
+					alwaysShow: true
+				});
+			});
 		}
 
 		const appState = getAppState();
@@ -4375,11 +4382,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 			}
 
 			const mergedTags = finalTags.join(', ');
-			if (content.match(/^tags: .*/m)) {
-				content = content.replace(/^tags: .*/m, `tags: ${mergedTags}`);
-			} else {
-				content = content.replace(/^---/m, `---\ntags: ${mergedTags}`);
-			}
+			content = Yaml.updateField(content, 'tags', mergedTags);
 			fs.writeFileSync(item.fullPath, content);
 		}
 		quickPick.hide();
@@ -4801,7 +4804,13 @@ function activate(context) {
 
 // Activation for new commands
 	const help = () => activePicker?.showHelp?.();
-	const showActions = (useVisible = false) => activePicker?.showActions?.(useVisible);
+	const showActions = (useVisible = false) => {
+		if (activePicker) {
+			activePicker.showActions?.(useVisible);
+		} else {
+			onEditorAction('actionMenu');
+		}
+	};
 	const onAction = (a) => activePicker?.onAction?.(a);
 	const goBack = () => activePicker?.goBack?.();
 
@@ -4840,6 +4849,21 @@ function activate(context) {
 			case 'setPriority': showPriorityMenu([fileItem], null, null); break;
 			case 'setStatus': showStatusMenu([fileItem], null, null); break;
 			case 'manageTags': showItemTagPicker([fileItem], null, null, context); break;
+			case 'openMarkdownEditor':
+				await vscode.commands.executeCommand('markdown-editor.openEditor', vscode.Uri.file(fp));
+				break;
+			case 'actionMenu':
+				const mockPicker = {
+					activeItems: [fileItem],
+					selectedItems: [],
+					canSelectMany: false,
+					refresh: () => {},
+					hide: () => {},
+					items: [fileItem]
+				};
+				const menu = new ActionsMenu('Items', mockPicker, context);
+				await menu.show();
+				break;
 			case 'preview': await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(fp)); break;
 			case 'closePreview':
 				const cpAllFiles = getSpecFiles(getNoteDir() || "");
@@ -4861,6 +4885,7 @@ function activate(context) {
 		const tabGroups = allGroups ? vscode.window.tabGroups.all : [vscode.window.tabGroups.activeGroup];
 		const promises = [];
 		for (const g of tabGroups) {
+			if (!g) continue;
 			for (const t of g.tabs) {
 				const fsPath = getTabPath(t, allFiles);
 				if ((fsPath && fsPath.endsWith('.md')) || isMdEditor(t) || isMdPreview(t)) {
@@ -4882,13 +4907,19 @@ function activate(context) {
 			if (p && p.cancelBack) p.cancelBack();
 		}],
 		['wtd.open', () => onAction('open')],
-		['wtd.openMarkdownEditor', () => onAction('openMarkdownEditor')],
+		['wtd.openMarkdownEditor', () => {
+			if (activePicker) onAction('openMarkdownEditor');
+			else onEditorAction('openMarkdownEditor');
+		}],
 		['wtd.preview', () => {
 			if (activePicker) onAction('preview');
 			else onEditorAction('preview');
 		}],
 		['wtd.close', () => onAction('close')],
-		['wtd.closeMarkdownEditor', () => onAction('closeMarkdownEditor')],
+		['wtd.closeMarkdownEditor', () => {
+			if (activePicker) onAction('closeMarkdownEditor');
+			else onEditorAction('closeMarkdownEditor');
+		}],
 		['wtd.closePreview', () => {
 			if (activePicker) onAction('closePreview');
 			else onEditorAction('closePreview');
@@ -4920,11 +4951,7 @@ function activate(context) {
 				let content = fs.readFileSync(item.fullPath, 'utf8');
 				const stats = getFileStats(item.fullPath);
 				const newTagList = stats.tags.filter(t => t !== p.activeTagId).join(', ');
-				if (content.match(/^tags: .*/m)) {
-					content = content.replace(/^tags: .*/m, `tags: ${newTagList}`);
-				} else {
-					content = content.replace(/^---/m, `---\ntags: ${newTagList}`);
-				}
+				content = Yaml.updateField(content, 'tags', newTagList);
 				fs.writeFileSync(item.fullPath, content);
 			}
 			reFocus(p, p.refresh);

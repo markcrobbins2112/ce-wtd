@@ -7,18 +7,18 @@ updated: 2026-05-16 23:42
 tags:
 ---
 ## Technical Specification
-- [ ] FAIL: Bug [[B-00001,S-00035-prefix-keeps-accumulating-for-checkboxer]]
+- [X] OK: Bug [[B-00001,S-00035-prefix-keeps-accumulating-for-checkboxer]]
 
 Toggles through Labels of a bulleted item in markdown file:
 If the line the cursor is on is bulleted, toggle cycles through:
 ### Start cycle 1
 - some text
 - [ ] some text
-- [ ] NEW: some text z-202605162107009963
+- [ ] NEW: some text
 - [X] some text
-- [X] OK: some text z-202605162103365445
-- [X] FIXED: some text z-202605162106512813
-- [ ] FAIL: some text z-202605162107187903
+- [X] OK: some text
+- [X] FIXED: some text
+- [ ] FAIL: some text
 - [ ] FIX: some text
 End cycle 1 - return to start
 ### Start cycle 2
@@ -37,13 +37,16 @@ End Cycle 3 join cycle 1 at [X] FIXED:
 End Cycle 4 join cycle 1 at [X] FIXED:
 
 
-
-
-
-
 In markdown file:
 - [X] OK: Bind to Alt+F10 Space
 - [X] OK: Bind to Ctrl+Alt+Space
+
+
+### Tests for To do tree AI Ignore
+### Test 1
+start
+- [ ] ok
+end
 
 
 ### Paint Tests for To do tree AI Ignore

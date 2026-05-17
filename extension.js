@@ -1110,7 +1110,7 @@ class ActionsMenu {
 		});
 
 		if (tagPicks.length === 0) {
-			tagPicks.push({ label: "Info", kind: vscode.QuickPickItemKind.Separator });
+			tagPicks.push({ label: "❔Info", kind: vscode.QuickPickItemKind.Separator });
 			tagPicks.push({ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true });
 		}
 
@@ -1673,7 +1673,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
@@ -2041,7 +2041,7 @@ async function showMainMenu(context, initialFocus = null) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2294,7 +2294,7 @@ async function showPriorityListMode(context) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2506,7 +2506,7 @@ async function showStatusListMode(context) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2782,7 +2782,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			if (!anyMatch) {
 				quickPick.items = [
 					...finalItems.filter(i => i.alwaysShow),
-					{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+					{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 					{ label: "", description: "No Items were found", detail: !isAllMode ? "Try Again or Enter a New Item" : "Try Again", alwaysShow: true }
 				];
 			} else {
@@ -3078,7 +3078,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -3358,7 +3358,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
@@ -3666,7 +3666,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	const menu = vscode.window.createQuickPick();
 	menu.items = items;
 	menu.placeholder = "Set Item Priority";
-	menu.prompt = "Set Item Priority";
+	menu.prompt = "Set Item Priority to ...";
 	menu.title = fileItems.length === 1 ? `Set Priority for: ${fileItems[0].label}` : `Set Priority for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
@@ -3741,7 +3741,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	const menu = vscode.window.createQuickPick();
 	menu.items = items;
 	menu.placeholder = "Set Item Status";
-	menu.prompt = "Set Item Status";
+	menu.prompt = "Set Item Status to ...";
 	menu.title = fileItems.length === 1 ? `Set Status for: ${fileItems[0].label}` : `Set Status for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
@@ -3976,7 +3976,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -4203,7 +4203,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "❔Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -4656,7 +4656,7 @@ function activate(context) {
 		if (!editor) return;
 		const line = editor.document.lineAt(editor.selection.active.line);
 		const text = line.text;
-		const match = text.match(/^(\s*-\s*)(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|FAIL|FIX):\s*)?(.*)/);
+		const match = text.match(/^(\s*)-\s*(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|FAIL|FIX):\s*)?(.*)/);
 		if (!match) return;
 
 		const indent = match[1];

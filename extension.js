@@ -3365,7 +3365,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
 				{ label: "Info", kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
-				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
 			quickPick.items = finalItems;
@@ -3643,7 +3643,8 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const prefix = '!';
 
 		const isNone = p.name.toLowerCase() === 'none';
-		const separatorLabel = isNone ? `${p.icon}` : `${p.icon} ${total}${ICON_DONE}${done}`;
+		const todo = total - done;
+		const separatorLabel = isNone ? `${p.icon}` : `${p.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
 		items.push({ label: separatorLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		const detailArr = [];
@@ -3671,6 +3672,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	const menu = vscode.window.createQuickPick();
 	menu.items = items;
 	menu.placeholder = "Set Item Priority";
+	menu.prompt = "Set Item Priority";
 	menu.title = fileItems.length === 1 ? `Set Priority for: ${fileItems[0].label}` : `Set Priority for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
@@ -3716,7 +3718,8 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		const prefix = '@';
 
 		const isNone = s.name.toLowerCase() === 'none';
-		const separatorLabel = isNone ? `${s.icon}` : `${s.icon} ${total}${ICON_DONE}${done}`;
+		const todo = total - done;
+		const separatorLabel = isNone ? `${s.icon}` : `${s.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
 		items.push({ label: separatorLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		const detailArr = [];
@@ -3744,6 +3747,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	const menu = vscode.window.createQuickPick();
 	menu.items = items;
 	menu.placeholder = "Set Item Status";
+	menu.prompt = "Set Item Status";
 	menu.title = fileItems.length === 1 ? `Set Status for: ${fileItems[0].label}` : `Set Status for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
@@ -4672,31 +4676,46 @@ function activate(context) {
 		let existingZid = zMatch ? zMatch[2] : undefined;
 
 		let currentState = "plain";
-		if (checkbox === " ") {
+		if (!checkbox) {
+			currentState = "plain";
+		} else if (checkbox === " ") {
 			if (label === "NEW") currentState = "new";
-			else if (label === "FAIL") currentState = "fail";
-			else if (label === "FIX") currentState = "fix";
+			else if (label === "FAIL") currentState = "fail_todo";
+			else if (label === "FIX") currentState = "fix_todo";
 			else currentState = "todo";
-		} else if (checkbox && checkbox.toLowerCase() === "x") {
-			if (label === "OK") currentState = "ok";
-			else if (label === "FIXED") currentState = "fixed";
-			else currentState = "done";
+		} else if (checkbox === "x") {
+			if (label === "FAIL") currentState = "fail_x";
+			else if (label === "FIX") currentState = "fix_x";
+			else if (label === "OK") currentState = "ok_x";
+			else if (label === "FIXED") currentState = "fixed_x";
+			else currentState = "done_x";
+		} else if (checkbox === "X") {
+			if (label === "OK") currentState = "ok_X";
+			else if (label === "FIXED") currentState = "fixed_X";
+			else currentState = "done_X";
 		}
 
-		const sequence = ["plain", "todo", "new", "done", "ok", "fixed", "fail", "fix"];
-		const nextState = sequence[(sequence.indexOf(currentState) + 1) % sequence.length];
+		const mapping = {
+			"plain": { next: "todo", prefix: "- [ ] " },
+			"todo": { next: "new", prefix: "- [ ] NEW: ", zid: true },
+			"new": { next: "done_X", prefix: "- [X] " },
+			"done_x": { next: "done_X", prefix: "- [X] " },
+			"done_X": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
+			"ok_X": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
+			"fixed_x": { next: "plain", prefix: "- " },
+			"fixed_X": { next: "fail_todo", prefix: "- [ ] FAIL: ", zid: true },
+			"fail_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: " },
+			"fix_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"fix_todo": { next: "plain", prefix: "- " }
+		};
 
-		let newPrefix = "- ";
-		let needsZid = false;
-		switch (nextState) {
-			case "todo": newPrefix = "- [ ] "; break;
-			case "new": newPrefix = "- [ ] NEW: "; needsZid = true; break;
-			case "done": newPrefix = "- [X] "; break;
-			case "ok": newPrefix = "- [X] OK: "; needsZid = true; break;
-			case "fixed": newPrefix = "- [X] FIXED: "; needsZid = true; break;
-			case "fail": newPrefix = "- [ ] FAIL: "; needsZid = true; break;
-			case "fix": newPrefix = "- [ ] FIX: "; break;
-		}
+		const next = mapping[currentState];
+		if (!next) return;
+
+		let newPrefix = next.prefix;
+		let needsZid = next.zid;
 
 		let finalZid = existingZid || "";
 		if (needsZid && !finalZid) {

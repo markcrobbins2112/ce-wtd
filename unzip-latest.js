@@ -32,6 +32,8 @@ try {
     const zip = new AdmZip(fullPath);
     zip.extractAllTo('.', true);
     console.log('Successfully unzipped and overwrote files.');
+    fs.unlinkSync(fullPath);
+    console.log(`Deleted zip file: ${latestFile}`);
 } catch (error) {
     console.error('Error unzipping file:', error.message);
     process.exit(1);

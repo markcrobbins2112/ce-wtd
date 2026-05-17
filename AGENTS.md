@@ -9,3 +9,4 @@
 
 ## Tasks
 - Current tasks are maintained in `/test-fixtures/notes/features/F-00001-ai-feature-tasks.md`.
+- When checking checkboxes in markdown, always use a small 'x' (e.g., [x]) instead of a capital 'X'.

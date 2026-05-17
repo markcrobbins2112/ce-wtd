@@ -210,7 +210,7 @@ class Yaml {
 
 	/** @param {string} text @param {string} field @param {string} value @returns {string} */
 	static updateField(text, field, value) {
-		const regex = new RegExp(`^${field}: .*(\\r?\\n)?`, 'm');
+		const regex = new RegExp(`^${field}\\s*:.*(\\r?\\n)?`, 'm');
 		const hasField = text.match(regex);
 		if (hasField) {
 			if (value !== null && value !== undefined && value !== '') {
@@ -361,8 +361,12 @@ function generateZdotValue() {
 function resolveZdotDir() {
 	const wtdCfg = vscode.workspace.getConfiguration('wtd');
 	const userPath = wtdCfg.get('zdotdir');
-
 	if (userPath && userPath.trim()) return path.resolve(userPath.trim());
+
+	const zdotterCfg = vscode.workspace.getConfiguration('zdotter');
+	const zdotterPath = zdotterCfg.get('zdotdir');
+	if (zdotterPath && zdotterPath.trim()) return path.resolve(zdotterPath.trim());
+
 	const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 	if (workspace) return path.join(workspace, '.zdot');
 	return path.join(os.homedir(), '.zdot');

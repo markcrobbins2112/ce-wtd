@@ -17,12 +17,12 @@ tags:
 
 
 ## AI Tasks
-- [[S-00038-read-zdotdir-from-zdotter-and-use-that-as-location-for-zdots]]
-- [[S-00037-add-delete-matching-zip-files-at-the-end-of-unzip-latestjs]]
-- [[S-00036-ai-to-use-small-x-when-checking-checkboxes]]
-- [[B-00003-mark-as-done-duplicates-yaml-completed]]
-- [X] [[S-00035-checkboxer]]
-- [X] [[S-00034-set-status]]
-- [X] [[S-00033-set-priority]]
-- [X] [[S-00032-no-items-match]]
-- [X] [[S-00031-non-picklist-keys]]
+- [x] [[S-00038-read-zdotdir-from-zdotter-and-use-that-as-location-for-zdots]]
+- [x] [[S-00037-add-delete-matching-zip-files-at-the-end-of-unzip-latestjs]]
+- [x] [[S-00036-ai-to-use-small-x-when-checking-checkboxes]]
+- [x] [[B-00003-mark-as-done-duplicates-yaml-completed]]
+- [x] [[S-00035-checkboxer]]
+- [x] [[S-00034-set-status]]
+- [x] [[S-00033-set-priority]]
+- [x] [[S-00032-no-items-match]]
+- [x] [[S-00031-non-picklist-keys]]

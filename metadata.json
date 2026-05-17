@@ -1,0 +1,6 @@
+{
+  "name": "WTD Note Taker",
+  "description": "A powerful VS Code extension for managed markdown notes with built-in pickers, priority tracking, and status management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -4,7 +4,6 @@ description:
 zdot: z.202605170541285858
 created: 2026-05-17 09:41
 updated: 2026-05-17 09:41
-completed: 2026-05-17 10:47
 tags:
 ---
 ## Defect Details

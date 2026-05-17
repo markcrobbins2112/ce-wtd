@@ -251,6 +251,16 @@
 				"command": "wtd.findReferences",
 				"title": "Zdot: Find References (zdashes)",
 				"category": "WTD"
+			},
+			{
+				"command": "wtd.closeAllMarkdownGroup",
+				"title": "Markdown: Close all markdown files in group",
+				"category": "WTD"
+			},
+			{
+				"command": "wtd.closeAllMarkdownAllGroups",
+				"title": "Markdown: Close all markdown files in all groups",
+				"category": "WTD"
 			}
 		],
 		"keybindings": [
@@ -403,6 +413,51 @@
 				"command": "wtd.findReferences",
 				"key": "alt+shift+z",
 				"when": "inQuickOpen && wtdPickerVisible"
+			},
+			{
+				"command": "wtd.markDone",
+				"key": "alt+f10 ctrl+f8",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.markTodo",
+				"key": "alt+f10 ctrl+f7",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.setPriority",
+				"key": "alt+f10 f5",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.setStatus",
+				"key": "alt+f10 f11",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.manageTags",
+				"key": "alt+f10 f12",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.preview",
+				"key": "alt+f10 shift+f2",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.closePreview",
+				"key": "alt+f10 shift+f4",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.closeAllMarkdownGroup",
+				"key": "alt+f10 backspace",
+				"when": "editorTextFocus && !inQuickOpen"
+			},
+			{
+				"command": "wtd.closeAllMarkdownAllGroups",
+				"key": "alt+f10 ctrl+backspace",
+				"when": "editorTextFocus && !inQuickOpen"
 			}
 		]
 	},

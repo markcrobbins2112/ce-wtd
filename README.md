@@ -39,8 +39,7 @@ Select a category (like `🍿 Features`) to view its files.
 
 ## ⌨️ Context-Aware Keybindings
 
-When the WTD Picker is open, use these `Alt` shortcuts to fly through your workflow:
-
+### When the WTD Picker is open:
 | Key | Action | Mode |
 |:--- |:--- |:--- |
 | `Alt` + `→` / `←` | Cycle Mode Forward/Backward | All |
@@ -53,6 +52,29 @@ When the WTD Picker is open, use these `Alt` shortcuts to fly through your workf
 | `Alt` + `U` | **Undone** Mode | ☑️ |
 | `Alt` + `R` | **Retitle** Mode | 🖋️ |
 | `Alt` + `1` | **Toggle Single/Multi-Select** | Multi-select enabled modes |
+| `F1` | Show Help | All |
+| `F2` | Open Item | All |
+| `F3` | Show Actions Menu | All |
+| `F5` | Set Priority | All |
+| `F11` | Set Status | All |
+| `F12` | Manage Tags | All |
+
+### When Focus is in a Markdown Editor:
+Prefix everything with `Alt+F10`.
+
+| Second Key | Action |
+|:--- |:--- |
+| `Alt+F10` | Open WTD Types Menu |
+| `Space` | **Toggle Checkbox** (Cycle states: NEW, DONE, OK, FIXED, etc.) |
+| `Ctrl+F8` | **Mark File as Done** (Sets YAML completed) |
+| `Ctrl+F7` | **Mark File as Todo** (Clears YAML completed) |
+| `F5` | Set Priority |
+| `F11` | Set Status |
+| `F12` | Manage Tags |
+| `Shift+F2` | Open Markdown Preview |
+| `Shift+F4` | Close Markdown Preview |
+| `Backspace` | Close all Markdown files in active group |
+| `Ctrl+Backspace` | Close all Markdown files in all groups |
 
 ---
 

@@ -22,8 +22,8 @@ tags:
 - [X] OK: [[S-00036-ai-to-use-small-x-when-checking-checkboxes]]
 - [X] OK: [[B-00003-mark-as-done-duplicates-yaml-completed]]
 - [X] OK: [[S-00032-no-items-match]]
-- [ ] FAIL: [[S-00034-set-status]]
+- [ ] MORE: [[S-00034-set-status]]
 - [ ] FAIL: [[S-00035-checkboxer]]
-- [ ] FAIL: [[S-00033-set-priority]]
-- [ ] MORE: [[S-00031-non-picklist-keys]]
+- [ ] MORE: [[S-00033-set-priority]]
+- [ ] FAIL: [[S-00031-non-picklist-keys]]
 - [ ] MORE: update README

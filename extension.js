@@ -3615,6 +3615,17 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	const globalStats = getGlobalStats(allFiles);
 
 	const items = [];
+	if (fileItems.length > 0) {
+		const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
+		items.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+		fileItems.forEach(i => items.push({
+			label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
+			description: i.description || "",
+			detail: i.detail || "",
+			alwaysShow: true
+		}));
+	}
+
 	const currentPriorities = new Set();
 	for (const item of fileItems) {
 		const stats = getFileStats(item.fullPath);
@@ -3670,14 +3681,14 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	menu.title = fileItems.length === 1 ? `Set Priority for: ${fileItems[0].label}` : `Set Priority for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
-	menu.onDidAccept(async () => {
-		const pick = menu.selectedItems[0];
-		if (pick && pick.priority) {
-			for (const item of fileItems) await setPriority(item.fullPath, pick.priority);
-			menu.hide();
-			reFocus(quickPick, refresh);
-		}
-	});
+		menu.onDidAccept(async () => {
+			const pick = menu.selectedItems[0];
+			if (pick && pick.priority) {
+				for (const item of fileItems) await setPriority(item.fullPath, pick.priority);
+				menu.hide();
+				if (quickPick) reFocus(quickPick, refresh);
+			}
+		});
 
 	menu.onDidHide(() => menu.dispose());
 	menu.show();
@@ -3690,6 +3701,17 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	const globalStats = getGlobalStats(allFiles);
 
 	const items = [];
+	if (fileItems.length > 0) {
+		const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
+		items.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+		fileItems.forEach(i => items.push({
+			label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
+			description: i.description || "",
+			detail: i.detail || "",
+			alwaysShow: true
+		}));
+	}
+
 	const currentStatuses = new Set();
 	for (const item of fileItems) {
 		const stats = getFileStats(item.fullPath);
@@ -3745,14 +3767,14 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	menu.title = fileItems.length === 1 ? `Set Status for: ${fileItems[0].label}` : `Set Status for ${fileItems.length} items`;
 	menu.ignoreFocusOut = true;
 
-	menu.onDidAccept(async () => {
-		const pick = menu.selectedItems[0];
-		if (pick && pick.status) {
-			for (const item of fileItems) await setStatus(item.fullPath, pick.status);
-			menu.hide();
-			reFocus(quickPick, refresh);
-		}
-	});
+		menu.onDidAccept(async () => {
+			const pick = menu.selectedItems[0];
+			if (pick && pick.status) {
+				for (const item of fileItems) await setStatus(item.fullPath, pick.status);
+				menu.hide();
+				if (quickPick) reFocus(quickPick, refresh);
+			}
+		});
 
 	menu.onDidHide(() => menu.dispose());
 	menu.show();
@@ -4089,6 +4111,17 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 
 	const updateItems = () => {
 		const menuItems = [];
+		if (fileItems.length > 0) {
+			const label = fileItems.length === 1 ? fileItems[0].label : `${fileItems.length} items`;
+			menuItems.push({ label: `Actions for: ${label}`, kind: vscode.QuickPickItemKind.Separator });
+			fileItems.forEach(i => menuItems.push({
+				label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
+				description: i.description || "",
+				detail: i.detail || "",
+				alwaysShow: true
+			}));
+		}
+
 		const appState = getAppState();
 
 		const query = quickPick.value.trim();
@@ -4691,17 +4724,17 @@ function activate(context) {
 
 		const mapping = {
 			"plain": { next: "todo", prefix: "- [ ] " },
-			"todo": { next: "new", prefix: "- [ ] NEW: ", zid: true },
-			"new": { next: "done_X", prefix: "- [X] " },
-			"done_x": { next: "done_X", prefix: "- [X] " },
-			"done_X": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
-			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
-			"ok_X": { next: "fixed_X", prefix: "- [X] FIXED: ", zid: true },
+			"todo": { next: "new", prefix: "- [ ] NEW: " },
+			"new": { next: "done_x", prefix: "- [x] " },
+			"done_x": { next: "done_X", prefix: "- [x] " },
+			"done_X": { next: "ok_x", prefix: "- [x] OK: ", zid: true },
+			"ok_x": { next: "fixed_x", prefix: "- [x] FIXED: ", zid: true },
+			"ok_X": { next: "fixed_x", prefix: "- [x] FIXED: ", zid: true },
 			"fixed_x": { next: "plain", prefix: "- " },
 			"fixed_X": { next: "fail_todo", prefix: "- [ ] FAIL: ", zid: true },
-			"fail_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"fail_x": { next: "ok_x", prefix: "- [x] OK: ", zid: true },
 			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: " },
-			"fix_x": { next: "ok_X", prefix: "- [X] OK: ", zid: true },
+			"fix_x": { next: "ok_x", prefix: "- [x] OK: ", zid: true },
 			"fix_todo": { next: "plain", prefix: "- " }
 		};
 
@@ -4746,6 +4779,53 @@ function activate(context) {
 	const onAction = (a) => (activePicker || lastUsedPicker)?.onAction?.(a);
 	const goBack = () => (activePicker || lastUsedPicker)?.goBack?.();
 
+	const onEditorAction = async (action) => {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) return;
+		const fp = editor.document.fileName;
+		if (!fp.endsWith('.md')) return;
+		const info = parseFile(path.basename(fp));
+		if (!info) return;
+
+		const fileItem = { fullPath: fp, label: path.basename(fp), info };
+
+		switch (action) {
+			case 'markDone': await toggleStatus(fp, true); break;
+			case 'markTodo': await toggleStatus(fp, false); break;
+			case 'setPriority': showPriorityMenu([fileItem], null, null); break;
+			case 'setStatus': showStatusMenu([fileItem], null, null); break;
+			case 'manageTags': showItemTagPicker([fileItem], null, null, context); break;
+			case 'preview': await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(fp)); break;
+			case 'closePreview':
+				const cpAllFiles = getSpecFiles(getNoteDir() || "");
+				vscode.window.tabGroups.all.forEach(g => {
+					g.tabs.forEach(t => {
+						const tPath = getTabPath(t, cpAllFiles);
+						if (tPath === fp && isMdPreview(t)) {
+							vscode.window.tabGroups.close(t);
+						}
+					});
+				});
+				break;
+		}
+	};
+
+	async function closeMarkdownInGroup(allGroups = false) {
+		const noteDir = getNoteDir();
+		const allFiles = noteDir ? getAllMdFiles(noteDir) : [];
+		const tabGroups = allGroups ? vscode.window.tabGroups.all : [vscode.window.tabGroups.activeGroup];
+		const promises = [];
+		for (const g of tabGroups) {
+			for (const t of g.tabs) {
+				const fsPath = getTabPath(t, allFiles);
+				if ((fsPath && fsPath.endsWith('.md')) || isMdEditor(t) || isMdPreview(t)) {
+					promises.push(vscode.window.tabGroups.close(t));
+				}
+			}
+		}
+		await Promise.all(promises);
+	}
+
 	const cmds = [
 		['wtd.types', () => { showMainMenu(context); }],
 		['wtd.help', help],
@@ -4758,17 +4838,32 @@ function activate(context) {
 		}],
 		['wtd.open', () => onAction('open')],
 		['wtd.openMarkdownEditor', () => onAction('openMarkdownEditor')],
-		['wtd.preview', () => onAction('preview')],
+		['wtd.preview', () => {
+			if (activePicker || lastUsedPicker) onAction('preview');
+			else onEditorAction('preview');
+		}],
 		['wtd.close', () => onAction('close')],
 		['wtd.closeMarkdownEditor', () => onAction('closeMarkdownEditor')],
-		['wtd.closePreview', () => onAction('closePreview')],
+		['wtd.closePreview', () => {
+			if (activePicker || lastUsedPicker) onAction('closePreview');
+			else onEditorAction('closePreview');
+		}],
 		['wtd.openAlt', () => onAction('openAlt')],
 		['wtd.openAltShift', () => onAction('listOpenAll')],
 		['wtd.closeAlt', () => onAction('listClosedTop')],
 		['wtd.closeAltShift', () => onAction('listClosedAll')],
-		['wtd.setPriority', () => onAction('setPriority')],
-		['wtd.setStatus', () => onAction('setStatus')],
-		['wtd.manageTags', () => onAction('manageTags')],
+		['wtd.setPriority', () => {
+			if (activePicker || lastUsedPicker) onAction('setPriority');
+			else onEditorAction('setPriority');
+		}],
+		['wtd.setStatus', () => {
+			if (activePicker || lastUsedPicker) onAction('setStatus');
+			else onEditorAction('setStatus');
+		}],
+		['wtd.manageTags', () => {
+			if (activePicker || lastUsedPicker) onAction('manageTags');
+			else onEditorAction('manageTags');
+		}],
 		['wtd.removeTag', async () => {
 			const p = activePicker || lastUsedPicker;
 			if (!p || !p.activeTagId) return;
@@ -4809,8 +4904,16 @@ function activate(context) {
 		['wtd.listDone', () => onAction('listDone')],
 		['wtd.listTodo', () => onAction('listTodo')],
 		['wtd.listUndone', () => onAction('listUndone')],
-		['wtd.markDone', () => onAction('markDone')],
-		['wtd.markTodo', () => onAction('markTodo')],
+		['wtd.markDone', () => {
+			if (activePicker || lastUsedPicker) onAction('markDone');
+			else onEditorAction('markDone');
+		}],
+		['wtd.markTodo', () => {
+			if (activePicker || lastUsedPicker) onAction('markTodo');
+			else onEditorAction('markTodo');
+		}],
+		['wtd.closeAllMarkdownGroup', () => closeMarkdownInGroup(false)],
+		['wtd.closeAllMarkdownAllGroups', () => closeMarkdownInGroup(true)],
 		['wtd.retitleSelected', () => onAction('retitleSelected')],
 		['wtd.toggleMultiSelect', () => {
 			const p = activePicker || lastUsedPicker;

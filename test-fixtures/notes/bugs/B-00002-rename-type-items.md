@@ -3,7 +3,8 @@ title: rename type items
 description:
 zdot: z.202605160230304061
 created: 2026-05-16 06:30
-updated: 2026-05-16 06:30
+updated: 2026-05-17 09:56
+status: work 🏗️
 completed:
 tags:
 ---

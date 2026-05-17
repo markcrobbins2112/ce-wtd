@@ -11,9 +11,9 @@ tags:
 ## Technical Specification
 ### Picker
 - [ ] FAIL: selected items should appear at the top of list
-- [ ] FAIL: prompt: Set Item Status
+- [X] OK: prompt: Set Item Status to ...
 ### Status Item Format
-- [ ] FAIL: separator: {status icon, file items count at this status excluding 'none', and done and todo}
+- [X] OK: separator: {status icon, file items count at this status excluding 'none', and done and todo}
 - [X] OK: label: {status icon}{status prefix}
 - [X] OK: description: {status title}
 - [X] OK: detail: {each types {type prefix}{type icon}{item count of type at this status exluding 'none', and done if not zero} }

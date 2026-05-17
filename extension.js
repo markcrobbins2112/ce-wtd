@@ -750,9 +750,9 @@ function getFileItemDetail(info, stats, allFiles, appState = null) {
 		return {
 			stats: getFileStats(cf),
 			prefix: cInfo.prefix,
-			isOpen: appState ? appState.openPaths.has(cf) : false,
-			isPreview: appState ? appState.previewPaths.has(cf) : false,
-			isEditor: appState ? appState.editorPaths.has(cf) : false
+			isOpen: (appState && appState.openPaths) ? appState.openPaths.has(cf) : (appState && typeof appState.has === 'function' ? appState.has(cf) : false),
+			isPreview: (appState && appState.previewPaths) ? appState.previewPaths.has(cf) : false,
+			isEditor: (appState && appState.editorPaths) ? appState.editorPaths.has(cf) : false
 		};
 	});
 	const cTotal = childData.length;
@@ -2670,9 +2670,6 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 		isRefreshing = true;
 		try {
 			const appState = getAppState();
-			const currentOpenPaths = appState.openPaths;
-			const currentPreviewPaths = appState.previewPaths;
-			const combinedOpenPaths = new Set([...currentOpenPaths, ...currentPreviewPaths]);
 
 			if (!quickPick.readyToGoBack && quickPick.selectedItems.length > 0) {
 				formerSelectedPaths = new Set(quickPick.selectedItems.map(i => i.fullPath || i.val));
@@ -2702,7 +2699,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					path: f,
 					info: mdFile.info,
 					stats: mdFile.stats,
-					detail: mdFile.renderGauge(allFiles, combinedOpenPaths),
+					detail: mdFile.renderGauge(allFiles, appState),
 					childCount: mdFile.getChildren(allFiles).length,
 					mdFile
 				};
@@ -2755,7 +2752,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 				items.push({
 					label: `${complIcon}${openIcon} ${f.stats.yaml.title || f.info.slug || f.info.idPath}`,
 					description: f.stats.yaml.description || "",
-					detail: f.mdFile.renderDetail(allFiles, combinedOpenPaths, availableTags),
+					detail: f.mdFile.renderDetail(allFiles, appState, availableTags),
 					fullPath: f.path,
 					info: f.info,
 					isFile: true,
@@ -3167,9 +3164,6 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		const availableTags = getTags();
 		const items = [];
 		const appState = getAppState();
-		const currentOpenPaths = appState.openPaths;
-		const currentPreviewPaths = appState.previewPaths;
-		const combinedOpenPaths = new Set([...currentOpenPaths, ...currentPreviewPaths]);
 
 		let formerActive = itemToPreserve || quickPick.activeItems[0];
 		const userInput = quickPick.value.trim();
@@ -3259,7 +3253,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 			}
 		}
 
-		const parentDetail = parentMdFile ? parentMdFile.renderDetail(allFiles, combinedOpenPaths, availableTags) : "";
+		const parentDetail = parentMdFile ? parentMdFile.renderDetail(allFiles, appState, availableTags) : "";
 		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
@@ -3268,7 +3262,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				path: f,
 				info: mdFile.info,
 				stats: mdFile.stats,
-				detail: mdFile.renderDetail(allFiles, combinedOpenPaths, availableTags),
+				detail: mdFile.renderDetail(allFiles, appState, availableTags),
 				childCount: mdFile.getChildren(allFiles).length,
 				mdFile
 			};

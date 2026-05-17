@@ -9,15 +9,15 @@ tags:
 ---
 ## Technical Specification
 ### Picker
-- [ ] FAIL: if any list has no items found then an item is inserted saying 'No Items were found'
-  - fails for tags
-  - fails for all items type
-  - fails for all other file items
+- [X] OK: if any list has no items found then an item is inserted saying 'No Items were found'
+  - [X] OK: fails for tags
+  - [X] OK: fails for all items type
+  - [X] OK: fails for all other file items
 ### Format
-- separator: Info
-- label: ""
-- description: "No Items were found"
-- detail: {if can make items "Try Again or Enter a New Item" else "Try Again"}
+- [ ] FAIL: separator: "❔Info"
+- [X] OK: label: ""
+- [X] OK: description: "No Items were found"
+- [X] OK: detail: {if can make items "Try Again or Enter a New Item" else "Try Again"}
 
 ## Infrastructure
 

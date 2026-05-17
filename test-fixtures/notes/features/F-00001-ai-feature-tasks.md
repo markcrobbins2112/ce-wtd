@@ -24,5 +24,6 @@ tags:
 - [ ] FAIL: [[S-00035-checkboxer]]
 - [ ] FAIL: [[S-00034-set-status]]
 - [ ] FAIL: [[S-00033-set-priority]]
-- [x] FAIL: [[S-00032-no-items-match]]
+- [ ] FAIL: [[S-00032-no-items-match]]
 - [X] OK: [[S-00031-non-picklist-keys]]
+`

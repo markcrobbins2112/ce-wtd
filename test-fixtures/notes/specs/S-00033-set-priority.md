@@ -9,9 +9,9 @@ tags:
 ---
 ## Technical Specification
 - [ ] FAIL: selected items should appear at the top of list
-- [ ] FAIL: prompt: Set Item Priority
+- [ ] FAIL: prompt: Set Item Priority to ...
 ### Priority Item Format
-- [ ] FAIL: separator: {priority icon, file items count at this priority excluding 'none', and done, and todo}
+- [X] OK: separator: {priority icon, file items count at this priority excluding 'none', and done, and todo}
 - [X] OK: label: {priority icon}{priority prefix}
 - [X] OK: description: {priority title}
 - [X] OK: detail: {each types {type prefix}{type icon}{item count of type at this priority exluding 'none', and done if not zero} }

@@ -17,13 +17,16 @@ tags:
 
 
 ## AI Tasks
+- [ ] NEW: [[B-00004-tags-yaml-duplicates-on-write]]
+- [ ] NEW: [[S-00039-items-at-top-for-actions-need-labels-that-dont-show-by-query]]
 - [X] OK: [[S-00038-read-zdotdir-from-zdotter-and-use-that-as-location-for-zdots]]
 - [X] OK: [[S-00037-add-delete-matching-zip-files-at-the-end-of-unzip-latestjs]]
 - [X] OK: [[S-00036-ai-to-use-small-x-when-checking-checkboxes]]
 - [X] OK: [[B-00003-mark-as-done-duplicates-yaml-completed]]
 - [X] OK: [[S-00032-no-items-match]]
-- [x] OK: [[S-00033-set-priority]]
-- [x] OK: [[S-00034-set-status]]
-- [x] OK: [[S-00035-checkboxer]]
-- [x] OK: [[S-00031-non-picklist-keys]]
-- [x] OK: update README
+- [ ] FIX: [[S-00033-set-priority]]
+- [ ] FIX: [[S-00034-set-status]]
+- [ ] FIX: [[S-00035-checkboxer]]
+  - [ ] FIX: [[B-00001,S-00035-cycling-cannot-go-to-small-x-items]]
+- [ ] FAIL: [[S-00031-non-picklist-keys]]
+- [X] OK: update README

@@ -11,7 +11,7 @@ tags:
 - separator: ❗{item count}{count items that have a priority, exlude 'none'}{priority icon, item count of priority for each priority excluding zero}
 - label {priority icon}!
 - description: Priorities
-- detail: {type prefix, type icon, type status use count for each type even if zero}
+- detail: {type prefix, type icon, type priority use count for each type even if zero}
 
 ## Infrastructure
 

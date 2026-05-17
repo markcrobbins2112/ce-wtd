@@ -4,7 +4,6 @@ description:
 zdot: z.202605170810458772
 created: 2026-05-17 12:10
 updated: 2026-05-17 12:10
-completed:
 tags:
 ---
 ## Defect Details
@@ -29,12 +28,11 @@ next
 	- then
 	- some text
 
+## AI Tasks
+- [ ] FIX: the next above that is [x] some text
+
+
 Note the other cycles with a small x loop back into cycle 1
-
-
-- Severity:
-- Priority:
-- Status:
 
 ## Reproduction Steps
 

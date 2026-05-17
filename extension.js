@@ -3619,13 +3619,17 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 
 	const items = [];
 	if (fileItems.length > 0) {
+		const appState = getAppState();
 		items.push({ label: `Editing Files`, kind: vscode.QuickPickItemKind.Separator });
-		fileItems.forEach(i => items.push({
-			label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
-			description: i.description || "",
-			detail: i.detail || "",
-			alwaysShow: true
-		}));
+		fileItems.forEach(i => {
+			const mdFile = new MdFile(i.fullPath);
+			items.push({
+				label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
+				description: i.description || "",
+				detail: mdFile.renderDetail(allFiles, appState),
+				alwaysShow: true
+			});
+		});
 	}
 
 	const currentPriorities = new Set();
@@ -3676,11 +3680,21 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		});
 	});
 
+	let menuTitle = "";
+	if (fileItems.length === 1) {
+		const i = fileItems[0];
+		const mdFile = new MdFile(i.fullPath);
+		const gauge = mdFile.renderGauge(allFiles, getAppState());
+		menuTitle = `WTD: Set Priority for: ${i.label} ${gauge}`;
+	} else {
+		menuTitle = `WTD: Set Priority for ${fileItems.length} items`;
+	}
+
 	const menu = vscode.window.createQuickPick();
 	menu.items = items;
 	menu.placeholder = "Set Item Priority";
 	menu.prompt = "Set Item Priority to ...";
-	menu.title = fileItems.length === 1 ? `WTD: Set Priority for: ${fileItems[0].label}` : `WTD: Set Priority for ${fileItems.length} items`;
+	menu.title = menuTitle;
 	menu.ignoreFocusOut = true;
 
 		menu.onDidAccept(async () => {
@@ -3704,13 +3718,17 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 
 	const items = [];
 	if (fileItems.length > 0) {
+		const appState = getAppState();
 		items.push({ label: `Editing Files`, kind: vscode.QuickPickItemKind.Separator });
-		fileItems.forEach(i => items.push({
-			label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
-			description: i.description || "",
-			detail: i.detail || "",
-			alwaysShow: true
-		}));
+		fileItems.forEach(i => {
+			const mdFile = new MdFile(i.fullPath);
+			items.push({
+				label: i.label.startsWith('🔸') ? i.label : `🔸${i.label}`,
+				description: i.description || "",
+				detail: mdFile.renderDetail(allFiles, appState),
+				alwaysShow: true
+			});
+		});
 	}
 
 	const currentStatuses = new Set();
@@ -3761,11 +3779,21 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		});
 	});
 
+	let menuTitle = "";
+	if (fileItems.length === 1) {
+		const i = fileItems[0];
+		const mdFile = new MdFile(i.fullPath);
+		const gauge = mdFile.renderGauge(allFiles, getAppState());
+		menuTitle = `WTD: Set Status for: ${i.label} ${gauge}`;
+	} else {
+		menuTitle = `WTD: Set Status for ${fileItems.length} items`;
+	}
+
 	const menu = vscode.window.createQuickPick();
 	menu.items = items;
 	menu.placeholder = "Set Item Status";
 	menu.prompt = "Set Item Status to ...";
-	menu.title = fileItems.length === 1 ? `WTD: Set Status for: ${fileItems[0].label}` : `WTD: Set Status for ${fileItems.length} items`;
+	menu.title = menuTitle;
 	menu.ignoreFocusOut = true;
 
 		menu.onDidAccept(async () => {
@@ -4690,7 +4718,7 @@ function activate(context) {
 		if (!editor) return;
 		const line = editor.document.lineAt(editor.selection.active.line);
 		const text = line.text;
-		const match = text.match(/^(\s*)-\s*(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|FAIL|FIX):\s*)?(.*)/);
+		const match = text.match(/^(\s*)-\s*(?:\[([ xX])\]\s*)?((?:OK|FIXED|NEW|MORE|FAIL|FIX):\s*)?(.*)/);
 		if (!match) return;
 
 		const indent = match[1];
@@ -4707,7 +4735,7 @@ function activate(context) {
 		if (!checkbox) {
 			currentState = "plain";
 		} else if (checkbox === " ") {
-			if (label === "NEW") currentState = "new";
+			if (label === "NEW" || label === "MORE") currentState = "new";
 			else if (label === "FAIL") currentState = "fail_todo";
 			else if (label === "FIX") currentState = "fix_todo";
 			else currentState = "todo";
@@ -4729,9 +4757,9 @@ function activate(context) {
 			"new": { next: "done_x", prefix: "- [x] " },
 			"done_x": { next: "done_X", prefix: "- [X] " },
 			"done_X": { next: "ok_X", prefix: "- [X] OK: " },
-			"ok_x": { next: "fixed_X", prefix: "- [X] FIXED: " },
+			"ok_x": { next: "ok_X", prefix: "- [X] OK: " },
 			"ok_X": { next: "fixed_X", prefix: "- [X] FIXED: " },
-			"fixed_x": { next: "plain", prefix: "- " },
+			"fixed_x": { next: "fixed_X", prefix: "- [X] FIXED: " },
 			"fixed_X": { next: "fail_todo", prefix: "- [ ] FAIL: " },
 			"fail_x": { next: "ok_X", prefix: "- [X] OK: " },
 			"fail_todo": { next: "fix_todo", prefix: "- [ ] FIX: " },

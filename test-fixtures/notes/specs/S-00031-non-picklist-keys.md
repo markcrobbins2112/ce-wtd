@@ -1,10 +1,10 @@
 ---
+tags: new-tag-2
 title: Non Picklist Keys
 description:
 zdot: z.202605160433372720
 created: 2026-05-16 08:33
 updated: 2026-05-16 08:33
-tags:
 ---
 ## Current Keys
 These keys do not require a when:
@@ -21,32 +21,32 @@ These keys are not written to keybindings.js:
 ## More
 These keys do require a when of active document being markdown text:
 These keys are not written to keybindings.js:
-- [ ] FAIL: alt+f10 ctrl+f8 - complete item
+- [X] OK: alt+f10 ctrl+f8 - complete item
   - No items match the criteria
-- [ ] FAIL: alt+f10 ctrl+f7 - uncomplete item
+- [X] OK: alt+f10 ctrl+f7 - uncomplete item
   - No items match the criteria
-- [ ] FAIL: alt+f10 f5 - pick priority
+- [X] OK: alt+f10 f5 - pick priority
    - Priority picker does not contain the current item - the file we were editing
-- [ ] FAIL: alt+f10 f11 - pick status
+- [X] OK: alt+f10 f11 - pick status
    - Status picker does not contain the current item - the file we were editing
 - alt+f10 f12 - pick tags
    - Picker probably does not contain the current item - the file we were editing
-- alt+f10 shift+f2 - preview file
-   - Picker probably does not contain the current item - the file we were editing
-- alt+f10 shift+f4 - close preview file
-   - Picker probably does not contain the current item - the file we were editing
-- alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
-   - Picker probably does not contain the current item - the file we were editing
+- [X] OK: alt+f10 shift+f2 - preview file
+- [X] OK: alt+f10 shift+f4 - close preview file
+- [ ] FAIL: alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
+   - Nothing happens
 - alt+f10 alt+shift+f4 - wtd.closeMarkdownEditor
    - Picker probably does not contain the current item - the file we were editing
-- alt+f10 f3 - Action menu for markdown document
-   - Picker probably does not contain the current item - the file we were editing
+- [ ] FAIL: alt+f10 f3 - Action menu for markdown document
+   - Nothing happens
 
 These keys do not require a when of active document being markdown text:
 These keys are not written to keybindings.js:
-- alt+f10 backspace - close all markdown files in vscode editor group
-- alt+f10 ctrl+backspace - close all markdown files in all vscode editor groups
-- alt+f10 ` - picklist of recent 100 file items
+- [ ] FAIL: alt+f10 backspace - close all markdown files in vscode editor group
+  - Cannot read properties of undefined (reading 'tabs'))
+- [X] OK: alt+f10 ctrl+backspace - close all markdown files in all vscode editor groups
+- [ ] FAIL: alt+f10 ` - picklist of recent 100 file items
+   - Nothing happens
 
 
 ## Infrastructure

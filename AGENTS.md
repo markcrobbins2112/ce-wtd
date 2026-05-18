@@ -20,6 +20,7 @@
 - Parent bullets must be verified and checked independently; never auto-check a parent item only because its sub-bullets were checked.
 
 ## Implementation Guidelines
+- Keep emoji out of extension.js and to put them in emoji.jsonc and use them that way
 - **extension.js**: This is the primary entry point and is very large. Favor multiple small `edit_file` calls over single large replacements to avoid "target content not found" errors.
 - **Encoding Safety**: Preserve UTF-8 encoding and avoid bulk read/write rewrites of `extension.js` (or other icon-heavy files) that can corrupt emoji/icon literals (mojibake). Prefer small targeted patches, and after icon-related edits run lint and quickly verify shared icon constants still render correctly.
 - **Metadata**: Application metadata (Zdots) are stored in `.zdot` directories. Paths should always be resolved using the `resolveZdotDir()` function.

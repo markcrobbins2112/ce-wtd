@@ -57,8 +57,8 @@ function applyEmojiIcons(icons) {
 	ICON_M = EMOJI_ICONS.m || "??";
 	ICON_MT = EMOJI_ICONS.mt || "??";
 	ICON_TPM = EMOJI_ICONS.tpm || "??";
-	ICON_PRIO = EMOJI_ICONS.prio || "?";
-	ICON_STAT = EMOJI_ICONS.stat || "??";
+	ICON_PRIO = EMOJI_ICONS.priority || "?";
+	ICON_STAT = EMOJI_ICONS.status || "??";
 	ICON_TAG = EMOJI_ICONS.tag || "???";
 	ICON_ALL = EMOJI_ICONS.all || "??";
 	ICON_ASSOC = EMOJI_ICONS.assoc || "??";
@@ -218,6 +218,114 @@ async function showEmojiPicker(context, initialEmoji = ICON_TAG) {
 }
 function pad2(n) {
 	return n.toString().padStart(2, '0');
+}
+
+function getLogDirs() {
+	const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || '';
+	const noteDir = getNoteDir();
+	return {
+		fixtureLogsDir: path.join(root, 'test-fixtures', '_logs'),
+		runtimeLogsDir: noteDir ? path.join(noteDir, '_logs') : ''
+	};
+}
+
+function ensureDir(dir) {
+	if (dir && !fs.existsSync(dir)) { fs.mkdirSync(dir, { recursive: true }); }
+}
+
+function nowStampSeconds() {
+	const d = new Date();
+	return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}.${pad2(d.getHours())}.${pad2(d.getMinutes())}.${pad2(d.getSeconds())}`;
+}
+
+function nowDateParts() {
+	const d = new Date();
+	return { y: d.getFullYear(), m: pad2(d.getMonth() + 1), day: pad2(d.getDate()), h: pad2(d.getHours()), d };
+}
+
+function isoWeekNumber(date) {
+	const dt = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+	const dayNum = dt.getUTCDay() || 7;
+	dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+	const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+	return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+}
+
+function getRuntimeLogFile(type) {
+	const { runtimeLogsDir } = getLogDirs();
+	ensureDir(runtimeLogsDir);
+	const { y, m, day, d } = nowDateParts();
+	if (type === 'buglog') return path.join(runtimeLogsDir, `buglog-${y}.${m}.${day}.md`);
+	if (type === 'dailylog') return path.join(runtimeLogsDir, `dailylog-${y}.${m}.${day}.md`);
+	if (type === 'weeklylog') return path.join(runtimeLogsDir, `weeklylog-${y}-${pad2(isoWeekNumber(d))}-${m}.${day}.md`);
+	if (type === 'monthlylog') return path.join(runtimeLogsDir, `monthlylog-${y}.${m}.md`);
+	if (type === 'quarterlylog') return path.join(runtimeLogsDir, `quarterlylog-${y}-${pad2(Math.floor(d.getMonth() / 3) + 1)}.md`);
+	if (type === 'yearlylog') return path.join(runtimeLogsDir, `yearlylog-${y}.md`);
+	return null;
+}
+
+function prependLogEntry(filePath, heading, lines) {
+	const prior = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
+	const block = [`## ${heading}`, ...lines, ''].join('\n');
+	fs.writeFileSync(filePath, block + (prior ? '\n' + prior : ''), 'utf8');
+}
+
+function writeAiLogEntry(lines) {
+	const { fixtureLogsDir } = getLogDirs();
+	ensureDir(fixtureLogsDir);
+	const fp = path.join(fixtureLogsDir, 'ailog.md');
+	prependLogEntry(fp, nowStampSeconds(), lines);
+}
+
+function writeRuntimeLogEntry(type, lines) {
+	const fp = getRuntimeLogFile(type);
+	if (!fp) return;
+	const { y, m, day, h } = nowDateParts();
+	prependLogEntry(fp, `${y}.${m}.${day}.${h}`, lines);
+}
+
+function getLogInfo() {
+	const { fixtureLogsDir, runtimeLogsDir } = getLogDirs();
+	const defs = [
+		{ name: 'AI Log', key: 'ailog', icon: '🤖', prefix: 'A', files: ['ailog.md'] },
+		{ name: 'Bug Log', key: 'buglog', icon: '🐞', prefix: 'B', pattern: /^buglog-\d{4}\.\d{2}\.\d{2}\.md$/i },
+		{ name: 'Daily Log', key: 'dailylog', icon: '☀️', prefix: 'D', pattern: /^dailylog-\d{4}\.\d{2}\.\d{2}\.md$/i },
+		{ name: 'Weekly Log', key: 'weeklylog', icon: '📆', prefix: 'W', pattern: /^weeklylog-\d{4}-\d{2}-\d{2}\.\d{2}\.md$/i },
+		{ name: 'Monthly Log', key: 'monthlylog', icon: '📆', prefix: 'M', pattern: /^monthlylog-\d{4}\.\d{2}\.md$/i },
+		{ name: 'Quarterly Log', key: 'quarterlylog', icon: '🗓️', prefix: 'Q', pattern: /^quarterlylog-\d{4}-\d{2}\.md$/i },
+		{ name: 'Yearly Log', key: 'yearlylog', icon: '📓', prefix: 'Y', pattern: /^yearlylog-\d{4}\.md$/i }
+	];
+	const dirs = [fixtureLogsDir, runtimeLogsDir].filter(d => d && fs.existsSync(d));
+	const files = [];
+	for (const d of dirs) {
+		for (const f of fs.readdirSync(d)) {
+			if (f.endsWith('.md')) files.push(path.join(d, f));
+		}
+	}
+	const types = defs.map(def => {
+		const matched = files.filter(fp => {
+			const bn = path.basename(fp).toLowerCase();
+			if (def.files) return def.files.includes(bn);
+			return def.pattern ? def.pattern.test(bn) : false;
+		});
+		return { ...def, count: matched.length, files: matched };
+	});
+	return { total: files.length, types };
+}
+
+async function showLogTypePicker(context, parentPicker) {
+	const info = getLogInfo();
+	const items = [];
+	info.types.forEach(t => {
+		items.push({ label: `${t.name} ${t.icon}${t.count}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `${t.icon} ${t.prefix}`, description: t.name, files: t.files, logType: t, alwaysShow: true });
+	});
+	const pick = await vscode.window.showQuickPick(items, { title: "Log Types", placeHolder: "Select log type", ignoreFocusOut: true });
+	if (!pick) {
+		if (parentPicker) reFocus(parentPicker, parentPicker.refresh);
+		return;
+	}
+	showTypePicker({ name: pick.logType.name, prefix: pick.logType.prefix, icon: pick.logType.icon }, context, getOpenPaths(), true, null, pick.files);
 }
 
 /**
@@ -1660,7 +1768,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 
 		sortedGroupKeys.forEach(groupKey => {
 			const groupTags = groupedTags[groupKey];
-			
+
 			let sepLabel = "";
 			if (groupKey === "All") {
 				const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
@@ -2020,10 +2128,21 @@ async function showMainMenu(context, initialFocus = null) {
 		const complPercentage = (globalStats.done + globalStats.todo) > 0 ? Math.round((globalStats.done / (globalStats.done + globalStats.todo)) * 100) : 0;
 		items.push({ label: `${ICON_DONE}${globalStats.done}${ICON_TODO}${globalStats.todo}${ICON_NA}${globalStats.na}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		items.push({
-			label: `${ICON_DONE}-{}`,
+			label: `${EMOJI_ICONS.completed}-`,
 			description: "Completed",
-			detail: `Summary of Completion States ${ICON_DONE}${complPercentage}%`,
+			detail: `Completed ${complPercentage}%`,
 			isCompletedType: true,
+			alwaysShow: true
+		});
+		items.push({
+			label: `${EMOJI_ICONS.status}\``,
+			description: "Log",
+			detail: (() => {
+				const li = getLogInfo();
+				const typeBits = li.types.filter(t => t.count > 0).map(t => `${t.icon}${t.count}`).join(' ');
+				return `🕒${li.total}${typeBits ? ` ${typeBits}` : ''}`;
+			})(),
+			isLogType: true,
 			alwaysShow: true
 		});
 
@@ -2039,18 +2158,18 @@ async function showMainMenu(context, initialFocus = null) {
 		items.push({ label: tagSep, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `${ICON_TAG}#`, description: "Tags", detail: tagDetail ? DETAIL_SPACER + tagDetail : "", isTags: true });
 
-		// Associates Item (Prefix A)
-		const associatesSpec = SPECS.find(s => s.prefix === 'A');
-		if (associatesSpec) {
-			items.push({ label: assocSep, kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: `${ICON_ASSOC}A`, description: "Associates", detail: assocDetail ? DETAIL_SPACER + assocDetail : "", spec: associatesSpec });
-		}
 
 		// All Items item
 		items.push({ label: allSep, kind: vscode.QuickPickItemKind.Separator });
 		items.push({ label: `${ICON_ALL} 0`, description: "All Items", detail: allDetail ? DETAIL_SPACER + allDetail : "", isAll: true });
 
-		SPECS.filter(s => s.prefix !== 'A').forEach(s => {
+		// Associates Item (Prefix A)
+		// const associatesSpec = SPECS.find(s => s.prefix === 'A');
+		// if (associatesSpec) {
+		// 	items.push({ label: assocSep, kind: vscode.QuickPickItemKind.Separator });
+		// 	items.push({ label: `${ICON_ASSOC}A`, description: "Associates", detail: assocDetail ? DETAIL_SPACER + assocDetail : "", spec: associatesSpec });
+		// }
+		SPECS.forEach(s => {
 			const tData = fileData.filter(d => d.info?.prefix === s.prefix);
 			const tSep = Formatter.getTypeSep(s, tData, appState, doneStatIcon);
 			const tDetail = s.desc;
@@ -2170,6 +2289,7 @@ async function showMainMenu(context, initialFocus = null) {
 		const pick = quickPick.activeItems[0];
 		if (pick) {
 			if (pick.isCompletedType) { showCompletedPicker(context, quickPick); }
+			else if (pick.isLogType) { showLogTypePicker(context, quickPick); }
 			else if (pick.isTags) { showTagsListMode(context); }
 			else if (pick.isPriority) { showPriorityListMode(context); }
 			else if (pick.isStatus) { showStatusListMode(context); }
@@ -2616,7 +2736,7 @@ async function showStatusListMode(context) {
 	quickPick.show();
 }
 
-async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null, activeTagId = null, customInline = null) {
+async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusInfo = null, overrideFiles = null, customTitle = null, activeTagId = null, customInline = null, customBackHandler = null) {
 	const noteDir = getNoteDir();
 	if (!noteDir) { return; }
 	const availableTags = getTags();
@@ -2943,6 +3063,11 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	});
 
 	initBackHandler(quickPick, () => {
+		if (customBackHandler) {
+			quickPick.hide();
+			customBackHandler();
+			return;
+		}
 		quickPick.hide();
 		showMainMenu(context, spec);
 	});
@@ -3585,6 +3710,12 @@ function toggleStatus(fp, status) {
 	content = Yaml.updateField(content, 'completed', newVal);
 	fs.writeFileSync(fp, content, 'utf8');
 	const label = newVal === 'n/a' ? 'N/A' : (newVal ? 'Done' : 'Todo');
+	writeRuntimeLogEntry('dailylog', [`- toggleStatus: ${path.basename(fp)} => ${label}`]);
+	writeRuntimeLogEntry('weeklylog', [`- toggleStatus: ${path.basename(fp)} => ${label}`]);
+	writeRuntimeLogEntry('monthlylog', [`- toggleStatus: ${path.basename(fp)} => ${label}`]);
+	writeRuntimeLogEntry('quarterlylog', [`- toggleStatus: ${path.basename(fp)} => ${label}`]);
+	writeRuntimeLogEntry('yearlylog', [`- toggleStatus: ${path.basename(fp)} => ${label}`]);
+	writeRuntimeLogEntry('buglog', [`- action: toggleStatus`, `- file: ${path.basename(fp)}`, `- completed: ${label}`]);
 	vscode.window.showInformationMessage(`WTD: ${label} ${info ? info.idPath : path.basename(fp)}`);
 }
 
@@ -3599,6 +3730,7 @@ async function setPriority(fp, priority) {
 		'updated': now
 	});
 	fs.writeFileSync(fp, content, 'utf8');
+	writeRuntimeLogEntry('buglog', [`- action: setPriority`, `- file: ${path.basename(fp)}`, `- value: ${priorityValue}`]);
 }
 
 async function setStatus(fp, status) {
@@ -3611,6 +3743,7 @@ async function setStatus(fp, status) {
 		'updated': now
 	});
 	fs.writeFileSync(fp, content, 'utf8');
+	writeRuntimeLogEntry('buglog', [`- action: setStatus`, `- file: ${path.basename(fp)}`, `- value: ${statusValue}`]);
 }
 
 async function showRecentPicker(context) {
@@ -3708,21 +3841,48 @@ async function showCompletedPicker(context, parentPicker) {
 		}
 	];
 
-	const pick = await vscode.window.showQuickPick(items, { title: "Completed Summary", placeHolder: "Select a completion state to view items", ignoreFocusOut: true });
-	if (!pick) {
-		if (parentPicker) reFocus(parentPicker, parentPicker.refresh);
-		return;
-	}
+	const quickPick = vscode.window.createQuickPick();
+	quickPick.items = items;
+	quickPick.title = "Completed Summary";
+	quickPick.placeholder = "Select a completion state to view items";
+	quickPick.ignoreFocusOut = true;
+	updateActivePicker(quickPick);
 
-	const filteredFiles = allFiles.filter(f => {
-		const s = getFileStats(f);
-		if (pick.complType === 'done') return s.completed && !s.isNA;
-		if (pick.complType === 'todo') return !s.completed && !s.isNA;
-		if (pick.complType === 'na') return s.isNA;
-		return false;
+	initBackHandler(quickPick, () => {
+		quickPick.hide();
+		if (parentPicker) reFocus(parentPicker, parentPicker.refresh);
 	});
 
-	showTypePicker({ name: `Completed: ${pick.description}`, prefix: "COM", icon: ICON_DONE }, context, getOpenPaths(), true, null, filteredFiles);
+	quickPick.onDidAccept(() => {
+		const pick = quickPick.activeItems[0];
+		if (!pick || !pick.complType) return;
+		const filteredFiles = allFiles.filter(f => {
+			const s = getFileStats(f);
+			if (pick.complType === 'done') return s.completed && !s.isNA;
+			if (pick.complType === 'todo') return !s.completed && !s.isNA;
+			if (pick.complType === 'na') return s.isNA;
+			return false;
+		});
+		quickPick.hide();
+		showTypePicker(
+			{ name: `Completed: ${pick.description}`, prefix: "COM", icon: ICON_DONE },
+			context,
+			getOpenPaths(),
+			true,
+			null,
+			filteredFiles,
+			null,
+			null,
+			null,
+			() => showCompletedPicker(context, parentPicker)
+		);
+	});
+
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) updateActivePicker(null);
+		quickPick.dispose();
+	});
+	quickPick.show();
 }
 
 function showPriorityMenu(fileItems, refresh, quickPick) {
@@ -3734,11 +3894,17 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	const items = [];
 	if (fileItems.length > 0) {
 		const appState = getAppState();
-		items.push({ label: `Editing Files`, kind: vscode.QuickPickItemKind.Separator });
 		fileItems.forEach(i => {
 			const mdFile = new MdFile(i.fullPath);
+			const first = i;
+			const firstStats = getFileStats(first.fullPath);
+			const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
+			const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+			const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
+			const sepLabel = `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}`;
+			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			items.push({
-				label: " ",
+				label: EMOJI_ICONS.chosen,
 				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
@@ -3803,7 +3969,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const spec = SPECS.find(s => s.prefix === i.info?.prefix);
 		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
 		const openIcon = getFileOpenIcon(i.fullPath, getAppState());
-		menuTitle = `WTD: Set Priority for: ${spec ? spec.icon : ""}${complIcon}${openIcon}${i.label} ${gauge}`;
+		menuTitle = `Set Priority for: ${spec ? spec.icon : ""}${i.label} ${gauge}`;
 	} else {
 		const total = fileItems.length;
 		let done = 0, todo = 0, na = 0;
@@ -3813,7 +3979,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			else if (s.completed) done++;
 			else todo++;
 		});
-		menuTitle = `WTD: Set Priority for ${total} items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
+		menuTitle = `Set Priority for ${total} Items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
 	}
 
 	const menu = vscode.window.createQuickPick();
@@ -3831,8 +3997,8 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
 		const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
 		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
-		
-		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} items`;
+
+		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} Items`;
 		items.unshift({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		fileItems.forEach(i => {
@@ -3841,9 +4007,9 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
 			const iComplIcon = iStats.isNA ? ICON_NA : (iStats.completed ? ICON_DONE : ICON_TODO);
 			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
-			
+
 			items.splice(1, 0, {
-				label: "🔸 " + i.label,
+				label: "?? " + i.label,
 				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
@@ -3861,6 +4027,35 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		});
 
 	menu.onDidHide(() => menu.dispose());
+	const baseItems = [...items];
+	menu.onDidChangeValue(v => {
+		const q = (v || "").toLowerCase().trim().replace(/\s/g, '');
+		if (!q) {
+			menu.items = baseItems;
+			return;
+		}
+		const matches = baseItems.filter(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let idx = -1;
+			for (const c of q) {
+				idx = s.indexOf(c, idx + 1);
+				if (idx === -1) return false;
+			}
+			return true;
+		});
+		const priorityMatches = matches.filter(i => i.priority);
+		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith('🔸 ')));
+		if (priorityMatches.length === 0) {
+			menu.items = [
+				...chosenRows,
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+			];
+			return;
+		}
+		menu.items = baseItems;
+	});
 	menu.show();
 }
 
@@ -3933,6 +4128,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		});
 	});
 
+	let menuTitle = "";
 	if (fileItems.length === 1) {
 		const i = fileItems[0];
 		const mdFile = new MdFile(i.fullPath);
@@ -3941,7 +4137,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		const spec = SPECS.find(s => s.prefix === i.info?.prefix);
 		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
 		const openIcon = getFileOpenIcon(i.fullPath, getAppState());
-		menuTitle = `WTD: Set Status for: ${spec ? spec.icon : ""}${complIcon}${openIcon}${i.label} ${gauge}`;
+		menuTitle = `Set Status for: ${spec ? spec.icon : ""}${i.label} ${gauge}`;
 	} else {
 		const total = fileItems.length;
 		let done = 0, todo = 0, na = 0;
@@ -3951,7 +4147,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			else if (s.completed) done++;
 			else todo++;
 		});
-		menuTitle = `WTD: Set Status for ${total} items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
+		menuTitle = `Set Status for ${total} Items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
 	}
 
 	const menu = vscode.window.createQuickPick();
@@ -3963,25 +4159,23 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 
 	if (fileItems.length > 0) {
 		const appState = getAppState();
-		const itemsCount = fileItems.length;
-		const first = fileItems[0];
-		const firstStats = getFileStats(first.fullPath);
-		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-		const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
-		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
-		
-		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} items`;
-		items.unshift({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
-
 		fileItems.forEach(i => {
+
 			const mdFile = new MdFile(i.fullPath);
+			const first = i
+			const firstStats = getFileStats(first.fullPath);
+			const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
+			const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+			const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
+
+			const sepLabel = `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}`;
 			const iStats = getFileStats(i.fullPath);
 			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
 			const iComplIcon = iStats.isNA ? ICON_NA : (iStats.completed ? ICON_DONE : ICON_TODO);
 			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
-			
+			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			items.splice(1, 0, {
-				label: "🔸 " + i.label,
+				label: EMOJI_ICONS.chosen,
 				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
@@ -3999,6 +4193,35 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		});
 
 	menu.onDidHide(() => menu.dispose());
+	const baseItems = [...items];
+	menu.onDidChangeValue(v => {
+		const q = (v || "").toLowerCase().trim().replace(/\s/g, '');
+		if (!q) {
+			menu.items = baseItems;
+			return;
+		}
+		const matches = baseItems.filter(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			const s = (i.label + (i.description || '') + (i.detail || '')).toLowerCase().replace(/\s/g, '');
+			let idx = -1;
+			for (const c of q) {
+				idx = s.indexOf(c, idx + 1);
+				if (idx === -1) return false;
+			}
+			return true;
+		});
+		const statusMatches = matches.filter(i => i.status);
+		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith('🔸 ')));
+		if (statusMatches.length === 0) {
+			menu.items = [
+				...chosenRows,
+				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+			];
+			return;
+		}
+		menu.items = baseItems;
+	});
 	menu.show();
 }
 
@@ -4425,7 +4648,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		menuItems.push({ label: "Available Tags", kind: vscode.QuickPickItemKind.Separator });
 		sortedAvailGroupKeys.forEach(groupKey => {
 			const groupTags = availGrouped[groupKey];
-			
+
 			let sepLabel = "";
 			if (groupKey === "All") {
 				const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
@@ -4832,6 +5055,11 @@ async function createNewFile(spec, name, parent = null, completed = 'n/a', tags 
 
 	fs.writeFileSync(fp, content);
 	writeZdoti(zdot, fp);
+	writeAiLogEntry([
+		`- Created: [[${fn}]]`,
+		`- Path: ${fp}`,
+		`- Reasoning: Created via WTD item flow with selected completed/tags state.`
+	]);
 	vscode.window.showInformationMessage(`WTD: Created ${fn}.md`);
 	vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(fp)), { preserveFocus: true });
 	return { fullPath: fp, info: parseFile(fn + ".md") };

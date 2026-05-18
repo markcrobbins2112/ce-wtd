@@ -32,6 +32,7 @@
 		"cursor": "🔹",
 		"children": "🔻",
 		"closed": "⚫",
+		"clipboard": "📋",
 		"t": "🔵",
 		"tp": "🟢",
 		"p": "🟡",
@@ -41,6 +42,10 @@
 		"tpm": "🟤",
 		"info": "❔",
 		"search": "🔍",
+		"recent": "🕒",
+		"sparkle": "✨",
+		"status_undetermined": "⬜",
+		"priority_undetermined": "🤍",
 		"completed_gauge_full": "🔲",
 		"completed_gauge_empty": "◼️"
 	}

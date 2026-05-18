@@ -12,6 +12,7 @@ let SPECS = [];
 let STATUSES = [];
 let PRIORITIES = [];
 let EMOJI_DATA = [];
+let EMOJI_ICONS = {};
 let INTERNAL_TEMPLATES = {};
 
 function loadJsonc(context, fileName) {
@@ -28,16 +29,42 @@ function loadJsonc(context, fileName) {
 	}
 }
 
-const ICON_DONE = "✅", ICON_TODO = "☑️", ICON_NA = "💠", ICON_CLOSED = "⚫", ICON_CURSOR = "🔹", CLEAR_SPACER = "⠀", DEAD_CURSOR = "⠀⠀", ICON_CHILDREN = "🔻";
-const ICON_T = "🔵"; // Text editor
-const ICON_TP = "🟢"; // Text editor and preview
-const ICON_P = "🟡"; // Preview
-const ICON_PM = "🟠"; // Preview and markdown editor
-const ICON_M = "🔴"; // Markdown editor
-const ICON_MT = "🟣"; // Markdown editor and text editor
-const ICON_TPM = "🟤"; // All three
-const ICON_PRIO = "❗", ICON_STAT = "🕒", ICON_TAG = "🏷️", ICON_ALL = "🌐", ICON_ASSOC = "😎", ICON_INFO = "❔";
-const DETAIL_SPACER = CLEAR_SPACER.repeat(4);
+let ICON_DONE = "", ICON_TODO = "", ICON_NA = "", ICON_CLOSED = "", ICON_CURSOR = "", CLEAR_SPACER = " ", DEAD_CURSOR = "  ", ICON_CHILDREN = "";
+let ICON_T = ""; // Text editor
+let ICON_TP = ""; // Text editor and preview
+let ICON_P = ""; // Preview
+let ICON_PM = ""; // Preview and markdown editor
+let ICON_M = ""; // Markdown editor
+let ICON_MT = ""; // Markdown editor and text editor
+let ICON_TPM = ""; // All three
+let ICON_PRIO = "", ICON_STAT = "", ICON_TAG = "", ICON_ALL = "", ICON_ASSOC = "", ICON_INFO = "";
+let DETAIL_SPACER = "    ";
+
+function applyEmojiIcons(icons) {
+	EMOJI_ICONS = icons || {};
+	ICON_DONE = EMOJI_ICONS.done || "?";
+	ICON_TODO = EMOJI_ICONS.todo || "??";
+	ICON_NA = EMOJI_ICONS.na || "??";
+	ICON_CLOSED = EMOJI_ICONS.closed || "?";
+	ICON_CURSOR = EMOJI_ICONS.cursor || "??";
+	CLEAR_SPACER = EMOJI_ICONS.spacer || "?";
+	DEAD_CURSOR = EMOJI_ICONS.dead_cursor || `${CLEAR_SPACER}${CLEAR_SPACER}`;
+	ICON_CHILDREN = EMOJI_ICONS.children || "??";
+	ICON_T = EMOJI_ICONS.t || "??";
+	ICON_TP = EMOJI_ICONS.tp || "??";
+	ICON_P = EMOJI_ICONS.p || "??";
+	ICON_PM = EMOJI_ICONS.pm || "??";
+	ICON_M = EMOJI_ICONS.m || "??";
+	ICON_MT = EMOJI_ICONS.mt || "??";
+	ICON_TPM = EMOJI_ICONS.tpm || "??";
+	ICON_PRIO = EMOJI_ICONS.prio || "?";
+	ICON_STAT = EMOJI_ICONS.stat || "??";
+	ICON_TAG = EMOJI_ICONS.tag || "???";
+	ICON_ALL = EMOJI_ICONS.all || "??";
+	ICON_ASSOC = EMOJI_ICONS.assoc || "??";
+	ICON_INFO = EMOJI_ICONS.info || "?";
+	DETAIL_SPACER = CLEAR_SPACER.repeat(4);
+}
 
 let activePicker = null;
 let lastUsedPicker = null;
@@ -4826,7 +4853,9 @@ function activate(context) {
 	const rawEmojis = loadJsonc(context, 'emoji.jsonc');
 	INTERNAL_TEMPLATES = loadJsonc(context, 'templates.jsonc') || {};
 	if (rawEmojis) {
-		EMOJI_DATA = rawEmojis
+		applyEmojiIcons(rawEmojis.icons || {});
+		const pickerData = Array.isArray(rawEmojis) ? rawEmojis : (rawEmojis.picker || []);
+		EMOJI_DATA = pickerData
 			.filter(e => {
 				if (!e.label) return false;
 				if (e.kind === 'Separator') return true;

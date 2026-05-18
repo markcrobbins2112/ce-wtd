@@ -1,9 +1,37 @@
-[
-	{ "label": "📁 Files", "kind": "Separator" },
-	{ "label": "📄 File", "icon": "📄" },
-	{ "label": "📂 Folder", "icon": "📂" },
-	{ "label": "📝 Note", "icon": "📝" },
-	{ "label": "🏷️ Tags", "kind": "Separator" },
-	{ "label": "🏷️ Tag", "icon": "🏷️" },
-	{ "label": "🔖 Bookmark", "icon": "🔖" }
-]
+{
+	"icons": {
+		"done": "✅",
+		"todo": "☑️",
+		"na": "💠",
+		"closed": "⚫",
+		"cursor": "🔹",
+		"spacer": "⠀",
+		"dead_cursor": "⠀⠀",
+		"children": "🔻",
+		"t": "🔵",
+		"tp": "🟢",
+		"p": "🟡",
+		"pm": "🟠",
+		"m": "🔴",
+		"mt": "🟣",
+		"tpm": "🟤",
+		"prio": "❗",
+		"stat": "🕒",
+		"tag": "🏷️",
+		"all": "🌐",
+		"assoc": "😎",
+		"info": "❔",
+		"search": "🔍",
+		"completed_gauge_full": "🔲",
+		"completed_gauge_empty": "◼️"
+	},
+	"picker": [
+		{ "label": "📁 Files", "kind": "Separator" },
+		{ "label": "📄 File", "icon": "📄" },
+		{ "label": "📂 Folder", "icon": "📂" },
+		{ "label": "📝 Note", "icon": "📝" },
+		{ "label": "🏷️ Tags", "kind": "Separator" },
+		{ "label": "🏷️ Tag", "icon": "🏷️" },
+		{ "label": "🔖 Bookmark", "icon": "🔖" }
+	]
+}

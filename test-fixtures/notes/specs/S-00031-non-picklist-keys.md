@@ -5,6 +5,7 @@ description:
 zdot: z.202605160433372720
 created: 2026-05-16 08:33
 updated: 2026-05-16 08:33
+completed: 2026-05-18 00:48
 ---
 ## Current Keys
 These keys do not require a when:
@@ -22,15 +23,10 @@ These keys are not written to keybindings.js:
 These keys do require a when of active document being markdown text:
 These keys are not written to keybindings.js:
 - [X] OK: alt+f10 ctrl+f8 - complete item
-  - No items match the criteria
 - [X] OK: alt+f10 ctrl+f7 - uncomplete item
-  - No items match the criteria
 - [X] OK: alt+f10 f5 - pick priority
-   - Priority picker does not contain the current item - the file we were editing
 - [X] OK: alt+f10 f11 - pick status
-   - Status picker does not contain the current item - the file we were editing
-- alt+f10 f12 - pick tags
-   - Picker probably does not contain the current item - the file we were editing
+- [X] OK: alt+f10 f12 - pick tags
 - [X] OK: alt+f10 shift+f2 - preview file
 - [X] OK: alt+f10 shift+f4 - close preview file
 - [X] OK: alt+f10 alt+shift+f2 - wtd.openMarkdownEditor
@@ -39,7 +35,7 @@ These keys are not written to keybindings.js:
 
 These keys do not require a when of active document being markdown text:
 These keys are not written to keybindings.js:
-- [ ] FAIL: alt+f10 backspace - close all markdown files in vscode editor group
+- [X] OK: alt+f10 backspace - close all markdown files in vscode editor group
    - Nothing happens
 - [X] OK: alt+f10 ctrl+backspace - close all markdown files in all vscode editor groups
 - [X] OK: alt+f10 ` - picklist of recent 100 file items

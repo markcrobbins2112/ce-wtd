@@ -8,16 +8,30 @@ completed:
 tags:
 ---
 ## Technical Specification
-- [x] NEW: At the top of the Types List add a Completed Item:
-  - seperator: {done icon}{done count}{todo icon}{todo count}{not a task icon}{not a task count}
-  - label: {completed icon = ✔️}-{}
-  - description: Completed
 
-- [x] NEW: Completed Item Format
-  - separator: Completed ✔️ {completed percentage = completed/ done+todo}
-  - label: {done or todo or not a task icon}{D|T|N}
-  - description: {Done|Todo|Not a Task}
-  - details: {done or todo or not a task icon}{count of done or todo or not a task}
+
+### Completed Type Item
+- [ ] FAIL: At the top of the Types List add a Completed Item:
+  - [X] OK: seperator: {done icon}{done count}{todo icon}{todo count}{not a task icon}{not a task count}
+  - [ ] FAIL: label: ✔️-
+  - [X] OK: description: Completed
+  - [ ] FAIL: detail: Completed {completed percentage = completed/ done+todo}
+
+### Completed Items
+- [ ] FAIL: Back Action does not work
+  - gets into a activation loop that cannot be existed
+- [ ] FAIL: Escape Action does not work
+- [ ] FAIL: Completed Item Format
+  - [ ] FAIL: separator: Completed ✔️ {completed percentage = completed/ done+todo}
+  - [X] OK: label: {done or todo or not a task icon}{D|T|N}
+  - [X] OK: description: {Done|Todo|Not a Task}
+  - [X] OK: detail: {done or todo or not a task icon}{count of done or todo or not a task}
+
+### Completed Items Listing
+- [ ] FAIL: Back Action does not work
+  - Back returns to Types List, should return to Completed Items
+
+
 
 ## Infrastructure
 

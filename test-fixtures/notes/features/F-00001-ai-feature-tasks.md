@@ -26,8 +26,10 @@ tags:
 - [X] OK: [[S-00032-no-items-match]]
 - [ ] FAIL: [[S-00033-set-priority]]
 - [ ] FAIL: [[S-00034-set-status]]
-- [x] FAIL: [[S-00035-checkboxer]]
-  - [ ] FAIL: [[B-00001,S-00035-cycling-cannot-go-to-small-x-items]]
-- [ ] FAIL: [[S-00031-non-picklist-keys]]
-- [x] NEW: [[S-00040-completed-type]]
+- [X] OK: [[S-00035-checkboxer]]
+  - [X] OK: [[B-00001,S-00035-cycling-cannot-go-to-small-x-items]]
+- [X] OK: [[S-00031-non-picklist-keys]]
+- [ ] FAIL: [[S-00040-completed-type]]
+- [ ] NEW: [[S-00041-log-type]]
+- [ ] NEW: Note in AGENTS that when processing an item, read and take into account all subitem bullets even if they do not have a checkbox, when you process a bullet subitem that does not have a checkbox, then add a checkbox with a lowercase x and NEW: tag
 - [X] OK: update README

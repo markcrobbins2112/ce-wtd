@@ -4,6 +4,7 @@ description:
 zdot: z.202605170810458772
 created: 2026-05-17 12:10
 updated: 2026-05-17 12:10
+completed: 2026-05-18 00:51
 tags:
 ---
 ## Defect Details
@@ -30,7 +31,10 @@ next
 
 
 ## AI Tasks
-- [ ] FAIL: read the next above that is '[x] some text' see the fail below it
+- [X] OK: read the next above that is '[x] some text' see the fail below it
+
+
+
 
 
 Note the other cycles with a small x loop back into cycle 1

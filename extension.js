@@ -1922,6 +1922,8 @@ async function showMainMenu(context, initialFocus = null) {
 
 		const tags = getTags();
 
+		const globalStats = getGlobalStats(allFiles);
+
 		// One pass for stats
 		fileData = allFiles.map(f => {
 			const info = parseFile(path.basename(f));
@@ -3771,8 +3773,10 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const mdFile = new MdFile(i.fullPath);
 		const gauge = mdFile.renderGauge(allFiles, getAppState());
 		const stats = getFileStats(i.fullPath);
+		const spec = SPECS.find(s => s.prefix === i.info?.prefix);
 		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
-		menuTitle = `WTD: Set Priority for: ${complIcon} ${i.label} ${gauge}`;
+		const openIcon = getFileOpenIcon(i.fullPath, getAppState());
+		menuTitle = `WTD: Set Priority for: ${spec ? spec.icon : ""}${complIcon}${openIcon}${i.label} ${gauge}`;
 	} else {
 		const total = fileItems.length;
 		let done = 0, todo = 0, na = 0;
@@ -3791,6 +3795,34 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	menu.prompt = "Set Item Priority to ...";
 	menu.title = menuTitle;
 	menu.ignoreFocusOut = true;
+
+	if (fileItems.length > 0) {
+		const appState = getAppState();
+		const itemsCount = fileItems.length;
+		const first = fileItems[0];
+		const firstStats = getFileStats(first.fullPath);
+		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
+		const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
+		
+		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} items`;
+		items.unshift({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+
+		fileItems.forEach(i => {
+			const mdFile = new MdFile(i.fullPath);
+			const iStats = getFileStats(i.fullPath);
+			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
+			const iComplIcon = iStats.isNA ? ICON_NA : (iStats.completed ? ICON_DONE : ICON_TODO);
+			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
+			
+			items.splice(1, 0, {
+				label: "🔸 " + i.label,
+				description: i.label,
+				detail: mdFile.renderDetail(allFiles, appState, getTags()),
+				alwaysShow: true
+			});
+		});
+	}
 
 		menu.onDidAccept(async () => {
 			const pick = menu.selectedItems[0];
@@ -3879,8 +3911,10 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		const mdFile = new MdFile(i.fullPath);
 		const gauge = mdFile.renderGauge(allFiles, getAppState());
 		const stats = getFileStats(i.fullPath);
+		const spec = SPECS.find(s => s.prefix === i.info?.prefix);
 		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
-		menuTitle = `WTD: Set Status for: ${complIcon} ${i.label} ${gauge}`;
+		const openIcon = getFileOpenIcon(i.fullPath, getAppState());
+		menuTitle = `WTD: Set Status for: ${spec ? spec.icon : ""}${complIcon}${openIcon}${i.label} ${gauge}`;
 	} else {
 		const total = fileItems.length;
 		let done = 0, todo = 0, na = 0;
@@ -3899,6 +3933,34 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	menu.prompt = "Set Item Status to ...";
 	menu.title = menuTitle;
 	menu.ignoreFocusOut = true;
+
+	if (fileItems.length > 0) {
+		const appState = getAppState();
+		const itemsCount = fileItems.length;
+		const first = fileItems[0];
+		const firstStats = getFileStats(first.fullPath);
+		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
+		const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
+		
+		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} items`;
+		items.unshift({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+
+		fileItems.forEach(i => {
+			const mdFile = new MdFile(i.fullPath);
+			const iStats = getFileStats(i.fullPath);
+			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
+			const iComplIcon = iStats.isNA ? ICON_NA : (iStats.completed ? ICON_DONE : ICON_TODO);
+			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
+			
+			items.splice(1, 0, {
+				label: "🔸 " + i.label,
+				description: i.label,
+				detail: mdFile.renderDetail(allFiles, appState, getTags()),
+				alwaysShow: true
+			});
+		});
+	}
 
 		menu.onDidAccept(async () => {
 			const pick = menu.selectedItems[0];
@@ -4867,7 +4929,7 @@ function activate(context) {
 		const mapping = {
 			"plain": { next: "todo", prefix: "- [ ] " },
 			"todo": { next: "new", prefix: "- [ ] NEW: " },
-			"new": { next: "done_x", prefix: "- [x] " },
+			"new": { next: "done_X", prefix: "- [X] " },
 			"done_x": { next: "done_X", prefix: "- [X] " },
 			"done_X": { next: "ok_X", prefix: "- [X] OK: " },
 			"ok_x": { next: "ok_X", prefix: "- [X] OK: " },
@@ -5005,7 +5067,24 @@ function activate(context) {
 	async function closeMarkdownInGroup(allGroups = false) {
 		const noteDir = getNoteDir();
 		const allFiles = noteDir ? getAllMdFiles(noteDir) : [];
-		const tabGroups = allGroups ? vscode.window.tabGroups.all : (vscode.window.tabGroups.activeGroup ? [vscode.window.tabGroups.activeGroup] : []);
+		let tabGroups = [];
+		if (allGroups) {
+			tabGroups = vscode.window.tabGroups.all;
+		} else {
+			const activeTab = vscode.window.tabGroups.activeGroup ? vscode.window.tabGroups.activeGroup.activeTab : null;
+			if (activeTab) {
+				tabGroups = [vscode.window.tabGroups.activeGroup];
+			} else {
+				// Fallback: try to find a group that has an active tab
+				const group = vscode.window.tabGroups.all.find(g => g.activeTab);
+				if (group) tabGroups = [group];
+			}
+		}
+
+		if (tabGroups.length === 0 && !allGroups) {
+			tabGroups = vscode.window.tabGroups.all; // Final fallback if only one group
+		}
+
 		const promises = [];
 		for (const g of tabGroups) {
 			if (!g) continue;

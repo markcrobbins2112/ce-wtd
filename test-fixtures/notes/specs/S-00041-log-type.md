@@ -10,7 +10,7 @@ tags:
 ## Technical Specification
 ### Log Type Item
 - [x] NEW: At the top of the Types List add a Completed Item:
-	- seperator: {log icon}{log count}{for each logtype, if log items {logtype icon}{logtype item count}}
+	- [x] NEW: seperator: {log icon}{log count}{for each logtype, if log items {logtype icon}{logtype item count}}
 - [X] OK: Log Location
 	- all logs (ailog and runtime) are found in test-fixtures/notes/_logs/
 - [X] OK: Log Types

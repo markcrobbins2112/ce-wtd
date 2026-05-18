@@ -183,6 +183,7 @@ async function showEmojiPicker(context, initialEmoji = EMO.tag) {
 		});
 
 		quickPick.onDidHide(() => {
+			quickPick.wtdClosed = true;
 			if (!resolved) resolve(initialEmoji);
 			quickPick.dispose();
 		});
@@ -370,6 +371,7 @@ async function showLogTypePicker(context, parentPicker) {
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) updateActivePicker(null);
 		quickPick.dispose();
 	});
@@ -683,6 +685,7 @@ function reFocus(picker, refreshCb = null, forceKeys = false) {
 	// Frequent polls early on to fight tab-switch focus theft or delayed tab updates
 	[10, 30, 50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 4000].forEach(ms => {
 		setTimeout(() => {
+			if (picker.wtdClosed) return;
 			if (!activePicker || activePicker === picker || (picker === lastUsedPicker && !activePicker)) {
 				if (!activePicker) updateActivePicker(picker);
 				poke();
@@ -1598,7 +1601,7 @@ class ActionsMenu {
 						return info && (this.options.isAllMode || info.prefix === this.options.spec.prefix) && getFileStats(f).completed;
 					});
 					this.picker.hide();
-					showTypePicker(this.options.spec, this.context, getOpenPaths(), this.options.isAllMode, null, done);
+					showTypePicker(this.options.spec, this.context, getOpenPaths(), this.options.isAllMode, null, done, null, null, null, () => reFocus(this.picker, this.picker.refresh));
 				}
 				return true;
 			case 'listTodo':
@@ -1613,7 +1616,7 @@ class ActionsMenu {
 						return info && (this.options.isAllMode || info.prefix === this.options.spec.prefix) && !getFileStats(f).completed;
 					});
 					this.picker.hide();
-					showTypePicker(this.options.spec, this.context, getOpenPaths(), this.options.isAllMode, null, todo);
+					showTypePicker(this.options.spec, this.context, getOpenPaths(), this.options.isAllMode, null, todo, null, null, null, () => reFocus(this.picker, this.picker.refresh));
 				}
 				return true;
 			case 'manageTags':
@@ -1692,7 +1695,7 @@ class ActionsMenu {
 			return;
 		}
 		this.picker.hide();
-				showTypePicker({ name: title, prefix: "LIST", icon: EMO.search }, this.context, getOpenPaths(), true, null, files);
+		showTypePicker({ name: title, prefix: "LIST", icon: EMO.search }, this.context, getOpenPaths(), true, null, files, null, null, null, () => reFocus(this.picker, this.picker.refresh));
 	}
 }
 
@@ -1924,6 +1927,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -1954,7 +1958,7 @@ async function showTagItemsPicker(tag, context) {
 		{ label: "ctrl+backspace", description: "Go back to tags list" }
 	]);
 
-	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || EMO.tag }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
+	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || EMO.tag }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline, () => showTagsListMode(context));
 }
 
 async function showMainMenu(context, initialFocus = null) {
@@ -2301,6 +2305,7 @@ async function showMainMenu(context, initialFocus = null) {
 	quickPick.onCancelBack = () => refresh();
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -2508,7 +2513,7 @@ async function showPriorityListMode(context) {
 		const pick = quickPick.activeItems[0];
 		if (pick && pick.files) {
 			quickPick.hide();
-			showTypePicker({ name: pick.description, prefix: "PRIO", icon: pick.priority.icon }, context, getOpenPaths(), true, null, pick.files);
+			showTypePicker({ name: pick.description, prefix: "PRIO", icon: pick.priority.icon }, context, getOpenPaths(), true, null, pick.files, null, null, null, () => showPriorityListMode(context));
 		}
 	});
 
@@ -2537,6 +2542,7 @@ async function showPriorityListMode(context) {
 	refresh();
 	quickPick.refresh = refresh;
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -2720,7 +2726,7 @@ async function showStatusListMode(context) {
 		const pick = quickPick.activeItems[0];
 		if (pick && pick.files) {
 			quickPick.hide();
-			showTypePicker({ name: pick.description, prefix: "STAT", icon: pick.status.icon }, context, getOpenPaths(), true, null, pick.files);
+			showTypePicker({ name: pick.description, prefix: "STAT", icon: pick.status.icon }, context, getOpenPaths(), true, null, pick.files, null, null, null, () => showStatusListMode(context));
 		}
 	});
 
@@ -2749,6 +2755,7 @@ async function showStatusListMode(context) {
 	refresh();
 	quickPick.refresh = refresh;
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -3093,6 +3100,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -3313,6 +3321,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -3633,6 +3642,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 	};
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -3919,6 +3929,7 @@ async function showCompletedPicker(context, parentPicker) {
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) updateActivePicker(null);
 		quickPick.dispose();
 	});
@@ -4038,7 +4049,10 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			}
 		});
 
-	menu.onDidHide(() => menu.dispose());
+	menu.onDidHide(() => {
+		menu.wtdClosed = true;
+		menu.dispose();
+	});
 	const baseItems = [...items];
 	menu.onDidChangeValue(v => {
 		const q = (v || "").toLowerCase().trim().replace(/\s/g, '');
@@ -4184,7 +4198,10 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			}
 		});
 
-	menu.onDidHide(() => menu.dispose());
+	menu.onDidHide(() => {
+		menu.wtdClosed = true;
+		menu.dispose();
+	});
 	const baseItems = [...items];
 	menu.onDidChangeValue(v => {
 		const q = (v || "").toLowerCase().trim().replace(/\s/g, '');
@@ -4299,6 +4316,7 @@ async function createNewTagFlow(initialName, context) {
 			typesPicker.hide();
 		});
 		typesPicker.onDidHide(() => {
+			typesPicker.wtdClosed = true;
 			resolve("");
 			typesPicker.dispose();
 		});
@@ -4509,6 +4527,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			updateActivePicker(null);
 		}
@@ -4797,6 +4816,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 	});
 
 	quickPick.onDidHide(() => {
+		quickPick.wtdClosed = true;
 		if (activePicker === quickPick) {
 			activePicker = null;
 			setWtdContext(false);

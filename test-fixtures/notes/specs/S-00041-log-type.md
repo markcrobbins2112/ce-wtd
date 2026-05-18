@@ -16,7 +16,7 @@ tags:
 	- other logs are runtime and found in {notes dir}/_logs
 - [x] NEW: Log Types
 	- AI Log (ailog)
-		- icon ðŸ¤–
+		- icon 🤖
 		- prefix A
 		- item files are named ailog.md
 		- AI automatically logs the items it processes newest at top
@@ -24,7 +24,7 @@ tags:
 			- ## YYYY.MM.DD.HH.MM.SS
 			- {ai log details showing links to items processed, reasoning, considerations, etc}
 	- Bug Log (buglog)
-		- icon ðŸž
+		- icon 🐞
 		- prefix B
 		- item files are named buglog-YYYY.MM.DD.md
 		- when actions happen by user, code logs internals here
@@ -32,23 +32,23 @@ tags:
 		- ## YYYY.MM.DD.HH
 		- {actions, link to code zdots, etc}
 	- Daily Log (dailylog)
-		- icon â˜€ï¸
+		- icon ☀️
 		- prefix D
 		- item files are named dailylog-YYYY.MM.DD.md
 	- Weekly Log (weeklylog)
-		- icon ðŸ“…
+		- icon 📅
 		- prefix W
 		- item files are named weeklylog-YYYY-{week number zero padded}-MM.DD.md
 	- Monthly Log (monthlylog)
-    	- icon ðŸ“†
+    	- icon 📆
     	- prefix M
     	- item files are named monthlylog-YYYY.MM.md
 	- Quarterly Log (quarterlylog)
-		- icon ðŸ—“ï¸
+		- icon 🗓️
 		- prefix Q
 		- item files are named quarterlylog-YYYY-{quarter number zero padded}.md
 	- Yearly Log (yearlylog)
-		- icon ðŸ““
+		- icon 📓
 		- prefix Y
 		- item files are named yearlylog-YYYY.md
 

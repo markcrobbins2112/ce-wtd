@@ -1,4 +1,4 @@
-// Version: 0.0.56
+﻿// Version: 0.0.56
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -12,7 +12,7 @@ let SPECS = [];
 let STATUSES = [];
 let PRIORITIES = [];
 let EMOJI_DATA = [];
-let EMOJI_ICONS = {};
+let EMO = {};
 let INTERNAL_TEMPLATES = {};
 
 function loadJsonc(context, fileName) {
@@ -29,40 +29,12 @@ function loadJsonc(context, fileName) {
 	}
 }
 
-let ICON_DONE = "", ICON_TODO = "", ICON_NA = "", ICON_CLOSED = "", ICON_CURSOR = "", CLEAR_SPACER = " ", DEAD_CURSOR = "  ", ICON_CHILDREN = "";
-let ICON_T = ""; // Text editor
-let ICON_TP = ""; // Text editor and preview
-let ICON_P = ""; // Preview
-let ICON_PM = ""; // Preview and markdown editor
-let ICON_M = ""; // Markdown editor
-let ICON_MT = ""; // Markdown editor and text editor
-let ICON_TPM = ""; // All three
-let ICON_PRIO = "", ICON_STAT = "", ICON_TAG = "", ICON_ALL = "", ICON_ASSOC = "", ICON_INFO = "";
+let CLEAR_SPACER = " ";
+let DEAD_CURSOR = "  ";
 let DETAIL_SPACER = "    ";
 
 function applyEmojiIcons(icons) {
-	EMOJI_ICONS = icons || {};
-	ICON_DONE = EMOJI_ICONS.done || "?";
-	ICON_TODO = EMOJI_ICONS.todo || "??";
-	ICON_NA = EMOJI_ICONS.na || "??";
-	ICON_CLOSED = EMOJI_ICONS.closed || "?";
-	ICON_CURSOR = EMOJI_ICONS.cursor || "??";
-	CLEAR_SPACER = EMOJI_ICONS.spacer || "?";
-	DEAD_CURSOR = EMOJI_ICONS.dead_cursor || `${CLEAR_SPACER}${CLEAR_SPACER}`;
-	ICON_CHILDREN = EMOJI_ICONS.children || "??";
-	ICON_T = EMOJI_ICONS.t || "??";
-	ICON_TP = EMOJI_ICONS.tp || "??";
-	ICON_P = EMOJI_ICONS.p || "??";
-	ICON_PM = EMOJI_ICONS.pm || "??";
-	ICON_M = EMOJI_ICONS.m || "??";
-	ICON_MT = EMOJI_ICONS.mt || "??";
-	ICON_TPM = EMOJI_ICONS.tpm || "??";
-	ICON_PRIO = EMOJI_ICONS.priority || "?";
-	ICON_STAT = EMOJI_ICONS.status || "??";
-	ICON_TAG = EMOJI_ICONS.tag || "???";
-	ICON_ALL = EMOJI_ICONS.all || "??";
-	ICON_ASSOC = EMOJI_ICONS.assoc || "??";
-	ICON_INFO = EMOJI_ICONS.info || "?";
+	EMO = icons || {};
 	DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 }
 
@@ -181,7 +153,7 @@ function setWtdContext(visible) {
 // ==========================
 // ZDOT UTILITIES
 // ==========================
-async function showEmojiPicker(context, initialEmoji = ICON_TAG) {
+async function showEmojiPicker(context, initialEmoji = EMO.tag) {
 	const quickPick = vscode.window.createQuickPick();
 	quickPick.items = EMOJI_DATA;
 	quickPick.placeholder = `Select Tag Icon (Current: ${initialEmoji})`;
@@ -287,13 +259,13 @@ function writeRuntimeLogEntry(type, lines) {
 function getLogInfo() {
 	const { fixtureLogsDir, runtimeLogsDir } = getLogDirs();
 	const defs = [
-		{ name: 'AI Log', key: 'ailog', icon: '🤖', prefix: 'A', files: ['ailog.md'] },
-		{ name: 'Bug Log', key: 'buglog', icon: '🐞', prefix: 'B', pattern: /^buglog-\d{4}\.\d{2}\.\d{2}\.md$/i },
-		{ name: 'Daily Log', key: 'dailylog', icon: '☀️', prefix: 'D', pattern: /^dailylog-\d{4}\.\d{2}\.\d{2}\.md$/i },
-		{ name: 'Weekly Log', key: 'weeklylog', icon: '📆', prefix: 'W', pattern: /^weeklylog-\d{4}-\d{2}-\d{2}\.\d{2}\.md$/i },
-		{ name: 'Monthly Log', key: 'monthlylog', icon: '📆', prefix: 'M', pattern: /^monthlylog-\d{4}\.\d{2}\.md$/i },
-		{ name: 'Quarterly Log', key: 'quarterlylog', icon: '🗓️', prefix: 'Q', pattern: /^quarterlylog-\d{4}-\d{2}\.md$/i },
-		{ name: 'Yearly Log', key: 'yearlylog', icon: '📓', prefix: 'Y', pattern: /^yearlylog-\d{4}\.md$/i }
+		{ name: 'AI Log', key: 'ailog', icon: 'ðŸ¤–', prefix: 'A', files: ['ailog.md'] },
+		{ name: 'Bug Log', key: 'buglog', icon: 'ðŸž', prefix: 'B', pattern: /^buglog-\d{4}\.\d{2}\.\d{2}\.md$/i },
+		{ name: 'Daily Log', key: 'dailylog', icon: 'â˜€ï¸', prefix: 'D', pattern: /^dailylog-\d{4}\.\d{2}\.\d{2}\.md$/i },
+		{ name: 'Weekly Log', key: 'weeklylog', icon: 'ðŸ“†', prefix: 'W', pattern: /^weeklylog-\d{4}-\d{2}-\d{2}\.\d{2}\.md$/i },
+		{ name: 'Monthly Log', key: 'monthlylog', icon: 'ðŸ“†', prefix: 'M', pattern: /^monthlylog-\d{4}\.\d{2}\.md$/i },
+		{ name: 'Quarterly Log', key: 'quarterlylog', icon: 'ðŸ—“ï¸', prefix: 'Q', pattern: /^quarterlylog-\d{4}-\d{2}\.md$/i },
+		{ name: 'Yearly Log', key: 'yearlylog', icon: 'ðŸ““', prefix: 'Y', pattern: /^yearlylog-\d{4}\.md$/i }
 	];
 	const dirs = [fixtureLogsDir, runtimeLogsDir].filter(d => d && fs.existsSync(d));
 	const files = [];
@@ -391,22 +363,22 @@ class Formatter {
 			const fp = d.f || d.fullPath;
 			if (!fp) return;
 			const icon = getFileOpenIcon(fp, appState);
-			if (icon === ICON_T) st.t++;
-			else if (icon === ICON_TP) st.tp++;
-			else if (icon === ICON_P) st.p++;
-			else if (icon === ICON_PM) st.pm++;
-			else if (icon === ICON_M) st.m++;
-			else if (icon === ICON_MT) st.mt++;
-			else if (icon === ICON_TPM) st.tpm++;
+			if (icon === EMO.t) st.t++;
+			else if (icon === EMO.tp) st.tp++;
+			else if (icon === EMO.p) st.p++;
+			else if (icon === EMO.pm) st.pm++;
+			else if (icon === EMO.m) st.m++;
+			else if (icon === EMO.mt) st.mt++;
+			else if (icon === EMO.tpm) st.tpm++;
 		});
 		let s = "";
-		if (st.t > 0) s += `${ICON_T}${st.t}`;
-		if (st.tp > 0) s += `${ICON_TP}${st.tp}`;
-		if (st.p > 0) s += `${ICON_P}${st.p}`;
-		if (st.pm > 0) s += `${ICON_PM}${st.pm}`;
-		if (st.m > 0) s += `${ICON_M}${st.m}`;
-		if (st.mt > 0) s += `${ICON_MT}${st.mt}`;
-		if (st.tpm > 0) s += `${ICON_TPM}${st.tpm}`;
+		if (st.t > 0) s += `${EMO.t}${st.t}`;
+		if (st.tp > 0) s += `${EMO.tp}${st.tp}`;
+		if (st.p > 0) s += `${EMO.p}${st.p}`;
+		if (st.pm > 0) s += `${EMO.pm}${st.pm}`;
+		if (st.m > 0) s += `${EMO.m}${st.m}`;
+		if (st.mt > 0) s += `${EMO.mt}${st.mt}`;
+		if (st.tpm > 0) s += `${EMO.tpm}${st.tpm}`;
 		return s;
 	}
 
@@ -437,7 +409,7 @@ class Formatter {
 		return {
 			label: `${t.yaml.icon || '#'}${t.yaml.title || t.id}`,
 			description: "",
-			detail: `${ICON_ALL}${t.usage.total}${typeStats}`,
+			detail: `${EMO.all}${t.usage.total}${typeStats}`,
 			tagId: t.id,
 			tag: t,
 			fullPath: tagPath,
@@ -448,7 +420,7 @@ class Formatter {
 	static getPrioSep(fileData, prioStats) {
 		const prioSepCount = prioStats.filter(p => !['none', 'undetermined'].includes(p.name.toLowerCase())).reduce((acc, p) => acc + p.count, 0);
 		const prioSepItems = prioStats.filter(p => p.count > 0 && !['none', 'undetermined'].includes(p.name.toLowerCase())).map(p => `${p.icon}${p.count}`).join('');
-		return `${ICON_PRIO}${fileData.length}${prioSepCount}${prioSepItems}`;
+		return `${EMO.priority}${fileData.length}${prioSepCount}${prioSepItems}`;
 	}
 
 	static getStatSep(fileData, statStats, appState, doneStatIcon) {
@@ -456,7 +428,7 @@ class Formatter {
 		const statDone = fileData.filter(d => d.stats.completed).length;
 		const statNA = fileData.filter(d => d.stats.isNA).length;
 		const statOpenStr = this.getOpenStr(fileData, appState);
-		return `${ICON_STAT}${fileData.length}${ICON_TODO}${statTodo}${doneStatIcon}${statDone}${ICON_NA}${statNA}${statOpenStr}`;
+		return `${EMO.status}${fileData.length}${EMO.todo}${statTodo}${doneStatIcon}${statDone}${EMO.na}${statNA}${statOpenStr}`;
 	}
 
 	static getTagSep(taggedFileData, appState, doneStatIcon) {
@@ -464,15 +436,7 @@ class Formatter {
 		const tagsDone = taggedFileData.filter(d => d.stats.completed).length;
 		const tagsNA = taggedFileData.filter(d => d.stats.isNA).length;
 		const tagsOpenStr = this.getOpenStr(taggedFileData, appState);
-		return `${ICON_TAG}${taggedFileData.length}${ICON_TODO}${tagsTodo}${doneStatIcon}${tagsDone}${ICON_NA}${tagsNA}${tagsOpenStr}`;
-	}
-
-	static getAssocSep(assocData, appState, doneStatIcon) {
-		const assocTodo = assocData.filter(d => !d.stats.completed && !d.stats.isNA).length;
-		const assocDone = assocData.filter(d => d.stats.completed).length;
-		const assocNA = assocData.filter(d => d.stats.isNA).length;
-		const assocOpenStr = this.getOpenStr(assocData, appState);
-		return `${ICON_ASSOC}${assocData.length}${ICON_TODO}${assocTodo}${doneStatIcon}${assocDone}${ICON_NA}${assocNA}${assocOpenStr}`;
+		return `${EMO.tag}${taggedFileData.length}${EMO.todo}${tagsTodo}${doneStatIcon}${tagsDone}${EMO.na}${tagsNA}${tagsOpenStr}`;
 	}
 
 	static getAllSep(fileData, allTagsCount, appState, doneStatIcon) {
@@ -480,7 +444,7 @@ class Formatter {
 		const allDone = fileData.filter(d => d.stats.completed).length;
 		const allNA = fileData.filter(d => d.stats.isNA).length;
 		const allOpenStr = this.getOpenStr(fileData, appState);
-		return `${ICON_ALL}${fileData.length} ${ICON_TAG}${allTagsCount}${ICON_TODO}${allTodo}${doneStatIcon}${allDone}${ICON_NA}${allNA}${allOpenStr}`;
+		return `${EMO.all}${fileData.length} ${EMO.tag}${allTagsCount}${EMO.todo}${allTodo}${doneStatIcon}${allDone}${EMO.na}${allNA}${allOpenStr}`;
 	}
 
 	static getTypeSep(spec, tData, appState, doneStatIcon) {
@@ -488,7 +452,7 @@ class Formatter {
 		const tDone = tData.filter(d => d.stats.completed).length;
 		const tNA = tData.filter(d => d.stats.isNA).length;
 		const tOpenStr = this.getOpenStr(tData, appState);
-		return `${spec.icon}${tData.length}${ICON_TODO}${tTodo}${doneStatIcon}${tDone}${ICON_NA}${tNA}${tOpenStr}`;
+		return `${spec.icon}${tData.length}${EMO.todo}${tTodo}${doneStatIcon}${tDone}${EMO.na}${tNA}${tOpenStr}`;
 	}
 }
 
@@ -847,8 +811,8 @@ function getFileStats(filePath) {
 			created: yaml.created || 'N/A',
 			completed: completedState === 'done',
 			isNA: completedState === 'na',
-			status: yaml.status || 'undetermined ⬜',
-			priority: yaml.priority || 'undetermined 🤍',
+			status: yaml.status || 'undetermined â¬œ',
+			priority: yaml.priority || 'undetermined ðŸ¤',
 			prioritynum: parseInt(yaml.prioritynum) || -1,
 			tags: uniqueTags,
 			zdot: yaml.zdot || null,
@@ -867,14 +831,14 @@ function getFileOpenIcon(fp, appState) {
 	const prev = appState.previewPaths.has(fp);
 	const edit = appState.editorPaths.has(fp);
 
-	if (text && prev && edit) return ICON_TPM;
-	if (text && prev) return ICON_TP;
-	if (text && edit) return ICON_MT;
-	if (prev && edit) return ICON_PM;
-	if (text) return ICON_T;
-	if (prev) return ICON_P;
-	if (edit) return ICON_M;
-	return ICON_CLOSED;
+	if (text && prev && edit) return EMO.tpm;
+	if (text && prev) return EMO.tp;
+	if (text && edit) return EMO.mt;
+	if (prev && edit) return EMO.pm;
+	if (text) return EMO.t;
+	if (prev) return EMO.p;
+	if (edit) return EMO.m;
+	return EMO.closed;
 }
 
 function getFileItemDetail(info, stats, allFiles, appState = null) {
@@ -919,15 +883,15 @@ function getFileItemDetail(info, stats, allFiles, appState = null) {
 	const typeIcons = Object.entries(typeStats).map(([p, s]) => {
 		const spec = SPECS.find(sp => sp.prefix === p);
 		const icon = spec ? spec.icon : p;
-		let text = `${icon}${s.total}${ICON_DONE}${s.done}${ICON_TODO}${s.todo}`;
-		if (s.na > 0) text += `${ICON_NA}${s.na}`;
-		if (s.open > 0) text += `${ICON_T}${s.open}`;
-		if (s.preview > 0) text += `${ICON_P}${s.preview}`;
-		if (s.editor > 0) text += `${ICON_M}${s.editor}`;
-		if (s.tp > 0) text += `${ICON_TP}${s.tp}`;
-		if (s.pm > 0) text += `${ICON_PM}${s.pm}`;
-		if (s.mt > 0) text += `${ICON_MT}${s.mt}`;
-		if (s.tpm > 0) text += `${ICON_TPM}${s.tpm}`;
+		let text = `${icon}${s.total}${EMO.done}${s.done}${EMO.todo}${s.todo}`;
+		if (s.na > 0) text += `${EMO.na}${s.na}`;
+		if (s.open > 0) text += `${EMO.t}${s.open}`;
+		if (s.preview > 0) text += `${EMO.p}${s.preview}`;
+		if (s.editor > 0) text += `${EMO.m}${s.editor}`;
+		if (s.tp > 0) text += `${EMO.tp}${s.tp}`;
+		if (s.pm > 0) text += `${EMO.pm}${s.pm}`;
+		if (s.mt > 0) text += `${EMO.mt}${s.mt}`;
+		if (s.tpm > 0) text += `${EMO.tpm}${s.tpm}`;
 		return text;
 	}).join(" ");
 
@@ -935,9 +899,9 @@ function getFileItemDetail(info, stats, allFiles, appState = null) {
 	if (children.length > 0) {
 		const pct = Math.round((cDone / children.length) * 100);
 		const filled = Math.floor(pct / 20); // 100 / 5 = 20
-		// Phase 1d: Completed = 🔲, Todo = ◼️ (Reduced to 5 units)
-		const gauge = "🔲".repeat(filled) + "◼️".repeat(5 - filled);
-		gaugeText = ` ${ICON_CHILDREN}${children.length} ${typeIcons} ${gauge} ${pct}%`;
+		// Phase 1d: Completed = ðŸ”², Todo = â—¼ï¸ (Reduced to 5 units)
+		const gauge = "ðŸ”²".repeat(filled) + "â—¼ï¸".repeat(5 - filled);
+		gaugeText = ` ${EMO.children}${children.length} ${typeIcons} ${gauge} ${pct}%`;
 	}
 
 	return {
@@ -988,7 +952,7 @@ class MdFile {
 	renderInternalGauge() {
 		const pct = this.stats.internalPct;
 		const filled = Math.floor(pct / 20);
-		const gauge = "🔲".repeat(filled) + "◼️".repeat(5 - filled);
+		const gauge = "ðŸ”²".repeat(filled) + "â—¼ï¸".repeat(5 - filled);
 		return `${gauge} ${pct}%`;
 	}
 
@@ -1083,100 +1047,81 @@ class ActionsMenu {
 			items.push({ label: `Actions for: ${label}${this.useVisible ? ' (Visible Items)' : ''}`, kind: vscode.QuickPickItemKind.Separator });
 			filteredTargets.forEach(i => items.push({ label: " ", description: i.label, detail: i.detail, alwaysShow: true }));
 		}
+		const actionMenuFor = (menuType) => {
+ 			// Types Items SubItems Tags TagItems
+			items.push({ label: "Actions Ⓜ️ Files", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: "❇️🔵 Open in Text Editor...", action: 'open', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "❇️🔴 Open in Markdown Editor...", action: 'openMarkdownEditor', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "❇️🟡 Open in Preview...", action: 'preview', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "❇️🟤 Open All Editors...", action: 'openAll', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "💢🔵 Close in Text Editor...", action: 'close', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "💢🔴 Close in Markdown Editor...", action: 'closeMarkdownEditor', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "💢🟡 Close in Preview...", action: 'closePreview', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "💢⚫ Close All Editors...", action: 'closeAll', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "📋⛓️ Copy Wikilinks...", action: 'copyLink', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "💉⛓️ Inject Wikilinks by Level...", action: 'injectLink', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "⚡✅ Complete...", action: 'complete', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "⚡☑️ Uncomplete...", action: 'uncomplete', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "📃❇️ List Opened...", action: 'listOpen', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "📃✅ List Done...", action: 'listDone', targetType: 'files', isMultiLevel: false });
+			items.push({ label: "📃☑️ List Todo...", action: 'listTodo', targetType: 'files', isMultiLevel: false });
 
-		if (this.menuType === 'Types') {
-			items.push({ label: "Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵📶 Open Files by Level...", action: 'open', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "❇️🏷️📶 Open Tags by Level...", action: 'open', targetType: 'tags', isMultiLevel: true });
-			items.push({ label: "💢⚫📶 Close Files by Level...", action: 'close', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "💢🏷️📶 Close Tags by Level...", action: 'close', targetType: 'tags', isMultiLevel: true });
-			items.push({ label: "📋⛓️📶 Copy Files Wikilinks by Level...", action: 'copyLink', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "💉⛓️📶 Inject Files Wikilinks by Level...", action: 'injectLink', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "⚡✅📶 Complete Files by Level...", action: 'complete', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "⚡☑️📶 Uncomplete Files by Level...", action: 'uncomplete', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📃🔵📶 List Opened Files by Level...", action: 'listOpen', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📃✅📶 List Done Files by Level...", action: 'listDone', targetType: 'files', isMultiLevel: true });
-			items.push({ label: "📃☑️📶 List Todo Files by Level...", action: 'listTodo', targetType: 'files', isMultiLevel: true });
 
-			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
-			items.push({ label: "💢⚫🏷️ Close Files by Tags...", action: 'close', isByTag: true });
-			items.push({ label: "📋⛓️🏷️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
-			items.push({ label: "💉⛓️🏷️ Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
-			items.push({ label: "⚡✅🏷️ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
-			items.push({ label: "⚡☑️🏷️ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
-			items.push({ label: "📃✅🏷️ List Done Items by Tags...", action: 'listDone', isByTag: true });
-			items.push({ label: "📃☑️🏷️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
-			items.push({ label: "⚡🚦🏷️ Set Priority by Tags...", action: 'setPriority', isByTag: true });
-			items.push({ label: "⚡⚡🏷️ Set Status by Tags...", action: 'setStatus', isByTag: true });
+			items.push({ label: "Actions 🏷️ Tags", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: "❇️🔵 Open in Text Editor...", action: 'open', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "❇️🔴 Open in Markdown Editor...", action: 'openMarkdownEditor', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "❇️🟡 Open in Preview...", action: 'preview', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "❇️🟤 Open All Editors...", action: 'openAll', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "💢🔵 Close in Text Editor...", action: 'close', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "💢🔴 Close in Markdown Editor...", action: 'closeMarkdownEditor', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "💢🟡 Close in Preview...", action: 'closePreview', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "💢⚫ Close All Editors...", action: 'closeAll', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "📋⛓️ Copy Wikilinks...", action: 'copyLink', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "💉⛓️ Inject Wikilinks...", action: 'injectLink', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "⚡✅ Complete...", action: 'complete', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "⚡☑️ Uncomplete...", action: 'uncomplete', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "📃❇️ List Opened...", action: 'listOpen', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "📃✅ List Done...", action: 'listDone', targetType: 'tags', isMultiLevel: false });
+			items.push({ label: "📃☑️ List Todo...", action: 'listTodo', targetType: 'tags', isMultiLevel: false });
 
-			items.push({ label: "WTD Commands", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🏷️ Manage Tags", action: 'manageTags' });
-		} else if (this.menuType === 'Items' || this.menuType === 'TagItems' || this.menuType === 'SubItems') {
-			items.push({ label: "Selection Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵 Open Files", action: 'open' });
-			items.push({ label: "❇️🔴 Open in Markdown Editor (Alt+Shift+F2)", action: 'openMarkdownEditor' });
-			items.push({ label: "👁️📖 Preview Files (Shift+F2)", action: 'preview' });
-			items.push({ label: "💢⚫ Close Files", action: 'close' });
-			items.push({ label: "💢🔴 Close Markdown Editor (Alt+Shift+F4)", action: 'closeMarkdownEditor' });
-			items.push({ label: "💢👁️ Close Preview (Shift+F4)", action: 'closePreview' });
-			items.push({ label: "📋⛓️ Copy Wikilinks", action: 'copyLink' });
-			items.push({ label: "💉⛓️ Inject Wikilinks", action: 'injectLink' });
-			items.push({ label: "⚡✅ Mark as Done", action: 'markDone' });
-			items.push({ label: "⚡☑️ Mark as Todo", action: 'markTodo' });
-			items.push({ label: "📃✅ List Done Items of Type", action: 'listDone' });
-			items.push({ label: "📃☑️ List Todo Items of Type", action: 'listTodo' });
-			items.push({ label: "⚡🚦 Set Priority", action: 'setPriority' });
-			items.push({ label: "⚡⚡ Set Status", action: 'setStatus' });
 
-			items.push({ label: "Level Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵📶 Open Selected Files by Level...", action: 'open', isMultiLevel: true, targetType: 'files' });
-			items.push({ label: "💢⚫📶 Close Selected Files by Level...", action: 'close', isMultiLevel: true, targetType: 'files' });
-			items.push({ label: "⚡🚦📶 Set Priority of Selected Items by Level...", action: 'setPriority', isMultiLevel: true, targetType: 'files' });
-			items.push({ label: "⚡⚡📶 Set Status of Selected Items by Level...", action: 'setStatus', isMultiLevel: true, targetType: 'files' });
+			items.push({ label: "Actions Ⓜ️ Files by Level 📶", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: "❇️🔵 Open in Text Editor...", action: 'open', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "❇️🔴 Open in Markdown Editor...", action: 'openMarkdownEditor', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "❇️🟡 Open in Preview...", action: 'preview', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "❇️🟤 Open All Editors...", action: 'openAll', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💢🔵 Close in Text Editor...", action: 'close', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💢🔴 Close in Markdown Editor...", action: 'closeMarkdownEditor', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💢🟡 Close in Preview...", action: 'closePreview', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💢⚫ Close All Editors...", action: 'closeAll', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📋⛓️ Copy Wikilinks...", action: 'copyLink', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "💉⛓️ Inject Wikilinks by Level...", action: 'injectLink', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "⚡✅ Complete...", action: 'complete', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "⚡☑️ Uncomplete...", action: 'uncomplete', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📃❇️ List Opened...", action: 'listOpen', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📃✅ List Done...", action: 'listDone', targetType: 'files', isMultiLevel: true });
+			items.push({ label: "📃☑️ List Todo...", action: 'listTodo', targetType: 'files', isMultiLevel: true });
 
-			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
-			items.push({ label: "💢⚫🏷️ Close Files by Tags...", action: 'close', isByTag: true });
-			items.push({ label: "📋⛓️🏷️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
-			items.push({ label: "💉💉🏷️ Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
-			items.push({ label: "⚡⚡🏷️ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
-			items.push({ label: "⚡☑️🏷️ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
-			items.push({ label: "⚡✅🏷️ List Done Items by Tags...", action: 'listDone', isByTag: true });
-			items.push({ label: "📃☑️🏷️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
-			items.push({ label: "📃🚦🏷️ Set Priority of Selected Items by Tags...", action: 'setPriority', isByTag: true });
-			items.push({ label: "📃⚡🏷️ Set Status of Selected Items by Tags...", action: 'setStatus', isByTag: true });
-
-			items.push({ label: "WTD Commands", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "🏷️ Tags", action: 'manageTags' });
-			if (this.menuType === 'Items' && fileItems.length === 1) items.push({ label: "🔻 New Subitem", action: 'newSubitemQuery' });
-			if (this.menuType === 'SubItems') items.push({ label: "🔻 New Subitem under this", action: 'newSubitemQuery' });
-		} else if (this.menuType === 'Tags') {
-			items.push({ label: "Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵 Open Selected Tags", action: 'open', targetType: 'tags' });
-			items.push({ label: "❇️🔴 Open in Markdown Editor (Alt+Shift+F2)", action: 'openMarkdownEditor', targetType: 'tags' });
-			items.push({ label: "👁️📖 Preview Tags (Shift+F2)", action: 'preview', targetType: 'tags' });
-			items.push({ label: "💢⚫ Close Selected Tags", action: 'close', targetType: 'tags' });
-			items.push({ label: "💢🔴 Close Markdown Editor (Alt+Shift+F4)", action: 'closeMarkdownEditor', targetType: 'tags' });
-			items.push({ label: "💢👁️ Close Preview (Shift+F4)", action: 'closePreview', targetType: 'tags' });
-			items.push({ label: "⚡✅ Mark Done (Ctrl+F8)", action: 'markDone', targetType: 'tags' });
-			items.push({ label: "⚡☑️ Mark Todo (Ctrl+F7)", action: 'markTodo', targetType: 'tags' });
-			items.push({ label: "⚡🚦 Set Priority (F5)", action: 'setPriority', targetType: 'tags' });
-			items.push({ label: "⚡⚡ Set Status (F11)", action: 'setStatus', targetType: 'tags' });
-			items.push({ label: "🗑️ Delete Selected Tags", action: 'deleteTags', targetType: 'tags' });
-
-			items.push({ label: "Tag Batch Actions", kind: vscode.QuickPickItemKind.Separator });
-			items.push({ label: "❇️🔵🏷️ Open Files by Tags...", action: 'open', isByTag: true });
-			items.push({ label: "💢⚫🏷️ Close Files by Tags...", action: 'close', isByTag: true });
-			items.push({ label: "📋⛓️🏷️ Copy Wikilinks by Tags...", action: 'copyLink', isByTag: true });
-			items.push({ label: "💉💉🏷️ Inject Wikilinks by Tags...", action: 'injectLink', isByTag: true });
-			items.push({ label: "⚡✅🏷️ Mark as Done Files by Tags...", action: 'markDone', isByTag: true });
-			items.push({ label: "⚡☑️🏷️ Mark as Todo Files by Tags...", action: 'markTodo', isByTag: true });
-			items.push({ label: "📃✅🏷️ List Done Items by Tags...", action: 'listDone', isByTag: true });
-			items.push({ label: "📃☑️🏷️ List Todo Items by Tags...", action: 'listTodo', isByTag: true });
-			items.push({ label: "⚡🚦🏷️ Set Priority by Tags...", action: 'setPriority', isByTag: true });
-			items.push({ label: "⚡⚡🏷️ Set Status by Tags...", action: 'setStatus', isByTag: true });
-		}
+			items.push({ label: "Actions 🏷️ Tags by Level 📶", kind: vscode.QuickPickItemKind.Separator });
+			items.push({ label: "❇️🔵 Open in Text Editor...", action: 'open', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "❇️🔴 Open in Markdown Editor...", action: 'openMarkdownEditor', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "❇️🟡 Open in Preview...", action: 'preview', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "❇️🟤 Open All Editors...", action: 'openAll', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "💢🔵 Close in Text Editor...", action: 'close', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "💢🔴 Close in Markdown Editor...", action: 'closeMarkdownEditor', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "💢🟡 Close in Preview...", action: 'closePreview', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "💢⚫ Close All Editors...", action: 'closeAll', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "📋⛓️ Copy Wikilinks...", action: 'copyLink', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "💉⛓️ Inject Wikilinks...", action: 'injectLink', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "⚡✅ Complete...", action: 'complete', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "⚡☑️ Uncomplete...", action: 'uncomplete', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "📃❇️ List Opened...", action: 'listOpen', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "📃✅ List Done...", action: 'listDone', targetType: 'tags', isMultiLevel: true });
+			items.push({ label: "📃☑️ List Todo...", action: 'listTodo', targetType: 'tags', isMultiLevel: true });
+			if (menuType === 'Items' && fileItems.length === 1) items.push({ label: "🔻 New Subitem", action: 'newSubitemQuery' });
+			if (menuType === 'SubItems') items.push({ label: "🔻 New Subitem under this", action: 'newSubitemQuery' });
+		};
+		actionMenuFor(this.menuType);
 
 		return items;
 	}
@@ -1207,7 +1152,7 @@ class ActionsMenu {
 				const icon = spec ? spec.icon : '';
 				detailArr.push(`${icon}${count}`);
 			}
-			return { label: `📶${lv}`, description: "Level", value: lv, detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "" };
+			return { label: `ðŸ“¶${lv}`, description: "Level", value: lv, detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "" };
 		});
 
 		if (levels.length === 0) {
@@ -1215,7 +1160,7 @@ class ActionsMenu {
 			return;
 		}
 
-		levels.push({ label: "📶*", description: "ALL Levels", value: -1, detail: DETAIL_SPACER + "Perform action on all matching items" });
+		levels.push({ label: "ðŸ“¶*", description: "ALL Levels", value: -1, detail: DETAIL_SPACER + "Perform action on all matching items" });
 
 		const picks = await vscode.window.showQuickPick(levels, { canPickMany: true, placeHolder: "Select Levels" });
 		if (picks && picks.length > 0) {
@@ -1242,7 +1187,7 @@ class ActionsMenu {
 
 		const tagPicks = Array.from(tagCounts.entries()).sort((a, b) => b[1].count - a[1].count).map(([id, data]) => {
 			return {
-				label: `${data.yaml.icon || ICON_TAG}${id}`,
+				label: `${data.yaml.icon || EMO.tag}${id}`,
 				description: data.yaml.title || "",
 				detail: DETAIL_SPACER + `Found in ${data.count} items`,
 				value: id
@@ -1250,7 +1195,7 @@ class ActionsMenu {
 		});
 
 		if (tagPicks.length === 0) {
-			tagPicks.push({ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator });
+			tagPicks.push({ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator });
 			tagPicks.push({ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true });
 		}
 
@@ -1671,7 +1616,7 @@ class ActionsMenu {
 			return;
 		}
 		this.picker.hide();
-		showTypePicker({ name: title, prefix: "LIST", icon: "🔍" }, this.context, getOpenPaths(), true, null, files);
+		showTypePicker({ name: title, prefix: "LIST", icon: "ðŸ”" }, this.context, getOpenPaths(), true, null, files);
 	}
 }
 
@@ -1715,7 +1660,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 			quickPick.placeholder = "Filter a Type";
 
 			const count = focused.tag ? focused.tag.usage.total : 0;
-			quickPick.prompt = `Show ${ICON_TAG} ${count} items of ${title}`;
+			quickPick.prompt = `Show ${EMO.tag} ${count} items of ${title}`;
 
 			promptTimer = setTimeout(() => {
 				quickPick.title = initialTitle;
@@ -1772,7 +1717,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 			let sepLabel = "";
 			if (groupKey === "All") {
 				const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
-				sepLabel = `${ICON_TAG}${groupTags.length} ${ICON_ALL}${useCount}`;
+				sepLabel = `${EMO.tag}${groupTags.length} ${EMO.all}${useCount}`;
 			} else {
 				sepLabel = groupKey.split('').map(p => {
 					const spec = SPECS.find(s => s.prefix === p);
@@ -1790,7 +1735,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 		const tagStats = { total: tags.length, withTags: tags.filter(t => t.usage.total > 0).length };
 		const openStr = Formatter.getOpenStr(tags.filter(t => t.usage.total > 0), appState);
 
-		initialPrompt = `🏷️${tagStats.total}${tagStats.withTags}${openStr}`;
+		initialPrompt = `ðŸ·ï¸${tagStats.total}${tagStats.withTags}${openStr}`;
 		quickPick.prompt = initialPrompt;
 
 		quickPick.canSelectMany = multiSelect;
@@ -1813,7 +1758,7 @@ async function showTagsListMode(context, selectedTagId = null) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
@@ -1919,7 +1864,7 @@ async function showTagItemsPicker(tag, context) {
 	const allFiles = getSpecFiles(noteDir);
 	const taggedFiles = allFiles.filter(f => getFileStats(f).tags.includes(tag.id));
 
-	const title = `${tag.yaml.icon || ICON_TAG} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
+	const title = `${tag.yaml.icon || EMO.tag} ${tag.yaml.title || tag.id}${tag.yaml.description ? ' ' + tag.yaml.description : ''}`;
 
 	const inline = new Inline([
 		{ label: "Tag Items Help", kind: vscode.QuickPickItemKind.Separator },
@@ -1933,7 +1878,7 @@ async function showTagItemsPicker(tag, context) {
 		{ label: "ctrl+backspace", description: "Go back to tags list" }
 	]);
 
-	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || ICON_TAG }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
+	showTypePicker({ name: "Tag Results", prefix: "TAG", icon: tag.yaml.icon || EMO.tag }, context, getOpenPaths(), true, null, taggedFiles, title, tag.id, inline);
 }
 
 async function showMainMenu(context, initialFocus = null) {
@@ -2103,7 +2048,7 @@ async function showMainMenu(context, initialFocus = null) {
 		});
 
 		const doneStat = STATUSES.find(s => s.name.toLowerCase() === 'done');
-		const doneStatIcon = doneStat ? doneStat.icon : ICON_DONE;
+		const doneStatIcon = doneStat ? doneStat.icon : EMO.done;
 
 		const prioSep = Formatter.getPrioSep(fileData, prioStats);
 		const prioDetail = Formatter.getTypeDetail(fileData, 'prio');
@@ -2115,60 +2060,52 @@ async function showMainMenu(context, initialFocus = null) {
 		const tagSep = Formatter.getTagSep(taggedFileData, appState, doneStatIcon);
 		const tagDetail = Formatter.getTypeDetail(taggedFileData, 'tag');
 
-		const assocData = fileData.filter(d => d.info?.prefix === 'A');
-		const assocSep = Formatter.getAssocSep(assocData, appState, doneStatIcon);
-		const assocDetail = Formatter.getTypeDetail(assocData);
-
 		const allTagsCount = fileData.reduce((acc, d) => acc + d.stats.tags.length, 0);
 		const allSep = Formatter.getAllSep(fileData, allTagsCount, appState, doneStatIcon);
 		const allDetail = Formatter.getTypeDetail(fileData);
 
 		const items = [];
+		const logIcos = (() => {
+				const li = getLogInfo();
+				const typeBits = li.types.filter(t => t.count > 0).map(t => `${t.icon}${t.count}`).join(' ');
+				return `XXX ${li.total}${typeBits ? ` ${typeBits}` : ''}`;
+		})();
+		items.push({ label: `${EMO.log}${logIcos}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		items.push({
+			label: `${EMO.log}.`,
+			description: "Log",
+			detail: logIcos,
+			isLogType: true,
+			alwaysShow: true
+		});
 		// Completed Item
 		const complPercentage = (globalStats.done + globalStats.todo) > 0 ? Math.round((globalStats.done / (globalStats.done + globalStats.todo)) * 100) : 0;
-		items.push({ label: `${ICON_DONE}${globalStats.done}${ICON_TODO}${globalStats.todo}${ICON_NA}${globalStats.na}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		items.push({ label: `${EMO.done}${globalStats.done}${EMO.todo}${globalStats.todo}${EMO.na}${globalStats.na}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		items.push({
-			label: `${EMOJI_ICONS.completed}-`,
+			label: `${EMO.completed}-`,
 			description: "Completed",
 			detail: `Completed ${complPercentage}%`,
 			isCompletedType: true,
 			alwaysShow: true
 		});
-		items.push({
-			label: `${EMOJI_ICONS.status}\``,
-			description: "Log",
-			detail: (() => {
-				const li = getLogInfo();
-				const typeBits = li.types.filter(t => t.count > 0).map(t => `${t.icon}${t.count}`).join(' ');
-				return `🕒${li.total}${typeBits ? ` ${typeBits}` : ''}`;
-			})(),
-			isLogType: true,
-			alwaysShow: true
-		});
 
 		// Priority List item
 		items.push({ label: prioSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `${ICON_PRIO}!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
+		items.push({ label: `${EMO.priority}!`, description: "Priorities", detail: prioDetail ? DETAIL_SPACER + prioDetail : "", isPriority: true });
 
 		// Status List item
 		items.push({ label: statSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `${ICON_STAT}@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
+		items.push({ label: `${EMO.status}@`, description: "Statuses", detail: statDetail ? DETAIL_SPACER + statDetail : "", isStatus: true });
 
 		// Tags List item
 		items.push({ label: tagSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `${ICON_TAG}#`, description: "Tags", detail: tagDetail ? DETAIL_SPACER + tagDetail : "", isTags: true });
+		items.push({ label: `${EMO.tag}#`, description: "Tags", detail: tagDetail ? DETAIL_SPACER + tagDetail : "", isTags: true });
 
 
 		// All Items item
 		items.push({ label: allSep, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `${ICON_ALL} 0`, description: "All Items", detail: allDetail ? DETAIL_SPACER + allDetail : "", isAll: true });
+		items.push({ label: `${EMO.all} 0`, description: "All Items", detail: allDetail ? DETAIL_SPACER + allDetail : "", isAll: true });
 
-		// Associates Item (Prefix A)
-		// const associatesSpec = SPECS.find(s => s.prefix === 'A');
-		// if (associatesSpec) {
-		// 	items.push({ label: assocSep, kind: vscode.QuickPickItemKind.Separator });
-		// 	items.push({ label: `${ICON_ASSOC}A`, description: "Associates", detail: assocDetail ? DETAIL_SPACER + assocDetail : "", spec: associatesSpec });
-		// }
 		SPECS.forEach(s => {
 			const tData = fileData.filter(d => d.info?.prefix === s.prefix);
 			const tSep = Formatter.getTypeSep(s, tData, appState, doneStatIcon);
@@ -2205,7 +2142,7 @@ async function showMainMenu(context, initialFocus = null) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2295,7 +2232,7 @@ async function showMainMenu(context, initialFocus = null) {
 			else if (pick.isStatus) { showStatusListMode(context); }
 			else if (pick.isAll) {
 				const title = `${pick.label} ${pick.description}`;
-				showTypePicker({ name: "All", icon: "🌐", prefix: "*" }, context, openPaths, true, null, null, title);
+				showTypePicker({ name: "All", icon: "ðŸŒ", prefix: "*" }, context, openPaths, true, null, null, title);
 			}
 			else if (pick.spec) {
 				const title = `${pick.label} ${pick.description}`;
@@ -2341,7 +2278,7 @@ async function showPriorityListMode(context) {
 			if (promptTimer) clearTimeout(promptTimer);
 
 			const title = focused.description || initialTitle;
-			const icon = focused.priority?.icon || "❗";
+			const icon = focused.priority?.icon || "â—";
 			quickPick.title = title;
 			quickPick.placeholder = "Filter a Type";
 
@@ -2418,7 +2355,7 @@ async function showPriorityListMode(context) {
 					const spec = SPECS.find(sp => sp.prefix === pref);
 					const icon = spec ? spec.icon : pref;
 					let detailText = `${icon}${s.total}`;
-					if (s.done > 0) detailText += `${ICON_DONE}${s.done}`;
+					if (s.done > 0) detailText += `${EMO.done}${s.done}`;
 					detailArr.push(detailText);
 				}
 			});
@@ -2460,7 +2397,7 @@ async function showPriorityListMode(context) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2555,7 +2492,7 @@ async function showStatusListMode(context) {
 			if (promptTimer) clearTimeout(promptTimer);
 
 			const title = focused.description || initialTitle;
-			const icon = focused.status?.icon || "🕒";
+			const icon = focused.status?.icon || "ðŸ•’";
 			quickPick.title = title;
 			quickPick.placeholder = "Filter a Type";
 
@@ -2630,7 +2567,7 @@ async function showStatusListMode(context) {
 					const spec = SPECS.find(sp => sp.prefix === pref);
 					const icon = spec ? spec.icon : pref;
 					let detailText = `${icon}${st.total}`;
-					if (st.done > 0) detailText += `${ICON_DONE}${st.done}`;
+					if (st.done > 0) detailText += `${EMO.done}${st.done}`;
 					detailArr.push(detailText);
 				}
 			});
@@ -2672,7 +2609,7 @@ async function showStatusListMode(context) {
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -2892,7 +2829,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 					const info = parseFile(path.basename(f));
 					return info && info.prefix === spec.prefix;
 				}).length;
-				items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+				items.push({ label: 'âš¡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 				items.push({
 					label: `$(plus) "${userInput}"`,
 					description: `add new ${spec.name}${spec.icon}${typeGlobalCount} in ${spec.icon}${spec.name}`,
@@ -2904,14 +2841,14 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			}
 
 			typeFiles.forEach(f => {
-				const itemStatIcon = STATUSES.find(s => f.stats.status && f.stats.status.includes(s.icon))?.icon || '⬜';
-				const itemPrioIcon = PRIORITIES.find(p => f.stats.priority && f.stats.priority.includes(p.icon))?.icon || '🤍';
-				const currentSep = `${f.info.spec.name}${f.info.spec.icon} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}`;
+				const itemStatIcon = STATUSES.find(s => f.stats.status && f.stats.status.includes(s.icon))?.icon || 'â¬œ';
+				const itemPrioIcon = PRIORITIES.find(p => f.stats.priority && f.stats.priority.includes(p.icon))?.icon || 'ðŸ¤';
+				const currentSep = `${f.info.spec.name}${f.info.spec.icon} ðŸš¦:${itemPrioIcon} âš¡:${itemStatIcon}`;
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator });
 
-				let complIcon = ICON_TODO;
-				if (f.stats.isNA) complIcon = ICON_NA;
-				else if (f.stats.completed) complIcon = ICON_DONE;
+				let complIcon = EMO.todo;
+				if (f.stats.isNA) complIcon = EMO.na;
+				else if (f.stats.completed) complIcon = EMO.done;
 
 				const openIcon = getFileOpenIcon(f.path, appState);
 
@@ -2948,7 +2885,7 @@ async function showTypePicker(spec, context, openPaths, isAllMode, initialFocusI
 			if (!anyMatch) {
 				quickPick.items = [
 					...finalItems.filter(i => i.alwaysShow),
-					{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+					{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 					{ label: "", description: "No Items were found", detail: !isAllMode ? "Try Again or Enter a New Item" : "Try Again", alwaysShow: true }
 				];
 			} else {
@@ -3132,13 +3069,13 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			else st.todo++;
 
 			const icon = getFileOpenIcon(f, appState);
-			if (icon === ICON_T) st.t++;
-			else if (icon === ICON_TP) st.tp++;
-			else if (icon === ICON_P) st.p++;
-			else if (icon === ICON_PM) st.pm++;
-			else if (icon === ICON_M) st.m++;
-			else if (icon === ICON_MT) st.mt++;
-			else if (icon === ICON_TPM) st.tpm++;
+			if (icon === EMO.t) st.t++;
+			else if (icon === EMO.tp) st.tp++;
+			else if (icon === EMO.p) st.p++;
+			else if (icon === EMO.pm) st.pm++;
+			else if (icon === EMO.m) st.m++;
+			else if (icon === EMO.mt) st.mt++;
+			else if (icon === EMO.tpm) st.tpm++;
 
 			const status = STATUSES.find(s => fs.status && fs.status.includes(s.icon));
 			if (status) {
@@ -3150,8 +3087,8 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		const parentPath = allFiles.find(f => path.basename(f) === parentInfo.fullName);
 		const parentMdFile = parentPath ? new MdFile(parentPath) : null;
 		items.push({
-			label: ICON_CURSOR + CLEAR_SPACER,
-			description: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
+			label: EMO.cursor + CLEAR_SPACER,
+			description: `âœ¨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath}`,
 			detail: parentMdFile ? parentMdFile.renderDetail(allFiles, appState, availableTags) : "",
 			isParent: true,
 			alwaysShow: true
@@ -3169,9 +3106,9 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 					const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0, statuses: {} };
 
 					const complDetail = [
-						st.todo > 0 ? `T${ICON_TODO}${st.todo}` : '',
-						st.done > 0 ? `D${ICON_DONE}${st.done}` : '',
-						st.na > 0 ? `N${ICON_NA}${st.na}` : ''
+						st.todo > 0 ? `T${EMO.todo}${st.todo}` : '',
+						st.done > 0 ? `D${EMO.done}${st.done}` : '',
+						st.na > 0 ? `N${EMO.na}${st.na}` : ''
 					].filter(x => x).join(' ');
 
 					const statusDetail = STATUSES.map(stat => {
@@ -3199,21 +3136,21 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 			const st = typeDetailInfo[s.prefix] || { done: 0, todo: 0, na: 0, t: 0, tp: 0, p: 0, pm: 0, m: 0, mt: 0, tpm: 0, statuses: {} };
 
 			let openStr = "";
-			if (st.t > 0) openStr += ` ${ICON_T}${st.t}`;
-			if (st.p > 0) openStr += ` ${ICON_P}${st.p}`;
-			if (st.m > 0) openStr += ` ${ICON_M}${st.m}`;
-			if (st.tp > 0) openStr += ` ${ICON_TP}${st.tp}`;
-			if (st.pm > 0) openStr += ` ${ICON_PM}${st.pm}`;
-			if (st.mt > 0) openStr += ` ${ICON_MT}${st.mt}`;
-			if (st.tpm > 0) openStr += ` ${ICON_TPM}${st.tpm}`;
+			if (st.t > 0) openStr += ` ${EMO.t}${st.t}`;
+			if (st.p > 0) openStr += ` ${EMO.p}${st.p}`;
+			if (st.m > 0) openStr += ` ${EMO.m}${st.m}`;
+			if (st.tp > 0) openStr += ` ${EMO.tp}${st.tp}`;
+			if (st.pm > 0) openStr += ` ${EMO.pm}${st.pm}`;
+			if (st.mt > 0) openStr += ` ${EMO.mt}${st.mt}`;
+			if (st.tpm > 0) openStr += ` ${EMO.tpm}${st.tpm}`;
 
-			const sepLabel = `${s.icon}${count} 🏷️${tagUsages} ${ICON_TODO}${st.todo} ${ICON_DONE}${st.done} ${ICON_NA}${st.na}${openStr}`;
+			const sepLabel = `${s.icon}${count} ðŸ·ï¸${tagUsages} ${EMO.todo}${st.todo} ${EMO.done}${st.done} ${EMO.na}${st.na}${openStr}`;
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 			const complDetail = [
-				st.todo > 0 ? `T${ICON_TODO}${st.todo}` : '',
-				st.done > 0 ? `D${ICON_DONE}${st.done}` : '',
-				st.na > 0 ? `N${ICON_NA}${st.na}` : ''
+				st.todo > 0 ? `T${EMO.todo}${st.todo}` : '',
+				st.done > 0 ? `D${EMO.done}${st.done}` : '',
+				st.na > 0 ? `N${EMO.na}${st.na}` : ''
 			].filter(x => x).join(' ');
 
 			const statusDetail = STATUSES.map(stat => {
@@ -3249,7 +3186,7 @@ async function showSubitemTypePicker(parentInfo, context, openPaths, initialQuer
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -3356,20 +3293,20 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 			const parentTypeName = parentSpec ? parentSpec.name : parentInfo.prefix;
 			const parentTypeIcon = parentSpec ? parentSpec.icon : '';
 
-			let complIcon = ICON_TODO;
-			if (parentMdFile.stats.isNA) complIcon = ICON_NA;
-			else if (parentMdFile.stats.completed) complIcon = ICON_DONE;
+			let complIcon = EMO.todo;
+			if (parentMdFile.stats.isNA) complIcon = EMO.na;
+			else if (parentMdFile.stats.completed) complIcon = EMO.done;
 
 			const openIcon = getFileOpenIcon(parentPath, appState);
-			const prioIcon = PRIORITIES.find(p => parentMdFile.stats.priority && parentMdFile.stats.priority.includes(p.icon))?.icon || '🤍';
-			const statIcon = STATUSES.find(s => parentMdFile.stats.status && parentMdFile.stats.status.includes(s.icon))?.icon || '⬜';
+			const prioIcon = PRIORITIES.find(p => parentMdFile.stats.priority && parentMdFile.stats.priority.includes(p.icon))?.icon || 'ðŸ¤';
+			const statIcon = STATUSES.find(s => parentMdFile.stats.status && parentMdFile.stats.status.includes(s.icon))?.icon || 'â¬œ';
 			const tagIcons = parentMdFile.renderTags(availableTags);
 
 			quickPick.title = `SubItems: ${parentTypeName}${parentTypeIcon} ${complIcon}${openIcon} ${prioIcon} ${statIcon}${parentMdFile.title} ${tagIcons}`;
 		}
 
 		if (userInput) {
-			items.push({ label: '⚡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+			items.push({ label: 'âš¡Action', kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 			const parentSpec = parentInfo.spec || SPECS.find(s => s.prefix === parentInfo.prefix);
 			const parentTypeStr = parentSpec ? `${parentSpec.icon}${parentSpec.name}` : parentInfo.prefix;
@@ -3425,7 +3362,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		}
 
 		const parentDetail = parentMdFile ? parentMdFile.renderDetail(allFiles, appState, availableTags) : "";
-		items.push({ label: `✨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		items.push({ label: `âœ¨ ${parentInfo.prefix} ${parentInfo.slug || parentInfo.idPath} ${parentDetail}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
 		const children = parentMdFile ? parentMdFile.getChildren(allFiles).map(f => {
 			const mdFile = new MdFile(f);
@@ -3452,14 +3389,14 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 
 		if (typeChildren.length > 0) {
 			typeChildren.forEach(c => {
-				const itemStatIcon = STATUSES.find(s => c.stats.status && c.stats.status.includes(s.icon))?.icon || '⬜';
-				const itemPrioIcon = PRIORITIES.find(p => c.stats.priority && c.stats.priority.includes(p.icon))?.icon || '🤍';
-				const currentSep = `${spec ? spec.name : c.info.spec.name}${spec ? spec.icon : c.info.spec.icon} 🚦:${itemPrioIcon} ⚡:${itemStatIcon}`;
+				const itemStatIcon = STATUSES.find(s => c.stats.status && c.stats.status.includes(s.icon))?.icon || 'â¬œ';
+				const itemPrioIcon = PRIORITIES.find(p => c.stats.priority && c.stats.priority.includes(p.icon))?.icon || 'ðŸ¤';
+				const currentSep = `${spec ? spec.name : c.info.spec.name}${spec ? spec.icon : c.info.spec.icon} ðŸš¦:${itemPrioIcon} âš¡:${itemStatIcon}`;
 				items.push({ label: currentSep, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 
-				let complIcon = ICON_TODO;
-				if (c.stats.isNA) complIcon = ICON_NA;
-				else if (c.stats.completed) complIcon = ICON_DONE;
+				let complIcon = EMO.todo;
+				if (c.stats.isNA) complIcon = EMO.na;
+				else if (c.stats.completed) complIcon = EMO.done;
 
 				const openIcon = getFileOpenIcon(c.path, appState);
 
@@ -3488,9 +3425,9 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 				const cSpec = SPECS.find(s => s.prefix === prefix) || { icon: prefix, name: prefix };
 				items.push({ label: `${cSpec.name}${cSpec.icon}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 				grouped[prefix].forEach(c => {
-					let complIcon = ICON_TODO;
-					if (c.stats.isNA) complIcon = ICON_NA;
-					else if (c.stats.completed) complIcon = ICON_DONE;
+					let complIcon = EMO.todo;
+					if (c.stats.isNA) complIcon = EMO.na;
+					else if (c.stats.completed) complIcon = EMO.done;
 
 					const openIcon = getFileOpenIcon(c.path, appState);
 
@@ -3529,7 +3466,7 @@ async function showSubitemNamePicker(spec, parentInfo, context, openPaths, initi
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again or Enter a New Item", alwaysShow: true }
 			];
 		} else {
@@ -3754,7 +3691,7 @@ async function showRecentPicker(context) {
 		vscode.window.showInformationMessage("WTD: No recent markdown files.");
 		return;
 	}
-	const spec = { name: "Recent Items", prefix: "REC", icon: "🕒" };
+	const spec = { name: "Recent Items", prefix: "REC", icon: "ðŸ•’" };
 	showTypePicker(spec, context, getOpenPaths(), true, null, existingRecents);
 }
 
@@ -3817,25 +3754,25 @@ async function showCompletedPicker(context, parentPicker) {
 	const complPercentage = (stats.done + stats.todo) > 0 ? Math.round((stats.done / (stats.done + stats.todo)) * 100) : 0;
 
 	const items = [
-		{ label: `Completed ${ICON_DONE} ${complPercentage}%`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `Completed ${EMO.done} ${complPercentage}%`, kind: vscode.QuickPickItemKind.Separator },
 		{
-			label: `${ICON_DONE}D`,
+			label: `${EMO.done}D`,
 			description: "Done",
-			detail: `${ICON_DONE}${stats.done}`,
+			detail: `${EMO.done}${stats.done}`,
 			complType: 'done',
 			alwaysShow: true
 		},
 		{
-			label: `${ICON_TODO}T`,
+			label: `${EMO.todo}T`,
 			description: "Todo",
-			detail: `${ICON_TODO}${stats.todo}`,
+			detail: `${EMO.todo}${stats.todo}`,
 			complType: 'todo',
 			alwaysShow: true
 		},
 		{
-			label: `${ICON_NA}N`,
+			label: `${EMO.na}N`,
 			description: "Not a Task",
-			detail: `${ICON_NA}${stats.na}`,
+			detail: `${EMO.na}${stats.na}`,
 			complType: 'na',
 			alwaysShow: true
 		}
@@ -3865,7 +3802,7 @@ async function showCompletedPicker(context, parentPicker) {
 		});
 		quickPick.hide();
 		showTypePicker(
-			{ name: `Completed: ${pick.description}`, prefix: "COM", icon: ICON_DONE },
+			{ name: `Completed: ${pick.description}`, prefix: "COM", icon: EMO.done },
 			context,
 			getOpenPaths(),
 			true,
@@ -3899,12 +3836,12 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			const first = i;
 			const firstStats = getFileStats(first.fullPath);
 			const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-			const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+			const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
 			const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
 			const sepLabel = `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}`;
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			items.push({
-				label: EMOJI_ICONS.chosen,
+				label: EMO.chosen,
 				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
@@ -3935,7 +3872,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 
 		const isNone = p.name.toLowerCase() === 'none';
 		const todo = total - done;
-		const separatorLabel = isNone ? `Priority ${p.icon}` : `Priority ${p.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
+		const separatorLabel = isNone ? `Priority ${p.icon}` : `Priority ${p.icon} ${total}${EMO.done}${done}${EMO.todo}${todo}`;
 		items.push({ label: separatorLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		const detailArr = [];
@@ -3945,7 +3882,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 					const spec = SPECS.find(sp => sp.prefix === pref);
 					const icon = spec ? spec.icon : pref;
 					let detailText = `${pref}${icon}${s.total}`;
-					if (s.done > 0) detailText += `${ICON_DONE}${s.done}`;
+					if (s.done > 0) detailText += `${EMO.done}${s.done}`;
 					detailArr.push(detailText);
 				}
 			});
@@ -3967,7 +3904,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const gauge = mdFile.renderGauge(allFiles, getAppState());
 		const stats = getFileStats(i.fullPath);
 		const spec = SPECS.find(s => s.prefix === i.info?.prefix);
-		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		const complIcon = stats.isNA ? EMO.na : (stats.completed ? EMO.done : EMO.todo);
 		const openIcon = getFileOpenIcon(i.fullPath, getAppState());
 		menuTitle = `Set Priority for: ${spec ? spec.icon : ""}${i.label} ${gauge}`;
 	} else {
@@ -3979,7 +3916,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			else if (s.completed) done++;
 			else todo++;
 		});
-		menuTitle = `Set Priority for ${total} Items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
+		menuTitle = `Set Priority for ${total} Items: ${EMO.done}${done}${EMO.todo}${todo}${EMO.na}${na}`;
 	}
 
 	const menu = vscode.window.createQuickPick();
@@ -3995,7 +3932,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		const first = fileItems[0];
 		const firstStats = getFileStats(first.fullPath);
 		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-		const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+		const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
 		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
 
 		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} Items`;
@@ -4005,7 +3942,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			const mdFile = new MdFile(i.fullPath);
 			const iStats = getFileStats(i.fullPath);
 			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
-			const iComplIcon = iStats.isNA ? ICON_NA : (iStats.completed ? ICON_DONE : ICON_TODO);
+			const iComplIcon = iStats.isNA ? EMO.na : (iStats.completed ? EMO.done : EMO.todo);
 			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
 
 			items.splice(1, 0, {
@@ -4045,11 +3982,11 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			return true;
 		});
 		const priorityMatches = matches.filter(i => i.priority);
-		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith('🔸 ')));
+		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith('ðŸ”¸ ')));
 		if (priorityMatches.length === 0) {
 			menu.items = [
 				...chosenRows,
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 			return;
@@ -4103,7 +4040,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 
 		const isNone = s.name.toLowerCase() === 'none';
 		const todo = total - done;
-		const separatorLabel = isNone ? `Status ${s.icon}` : `Status ${s.icon} ${total}${ICON_DONE}${done}${ICON_TODO}${todo}`;
+		const separatorLabel = isNone ? `Status ${s.icon}` : `Status ${s.icon} ${total}${EMO.done}${done}${EMO.todo}${todo}`;
 		items.push({ label: separatorLabel, kind: vscode.QuickPickItemKind.Separator });
 
 		const detailArr = [];
@@ -4113,7 +4050,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 					const spec = SPECS.find(sp => sp.prefix === pref);
 					const icon = spec ? spec.icon : pref;
 					let detailText = `${pref}${icon}${st.total}`;
-					if (st.done > 0) detailText += `${ICON_DONE}${st.done}`;
+					if (st.done > 0) detailText += `${EMO.done}${st.done}`;
 					detailArr.push(detailText);
 				}
 			});
@@ -4135,7 +4072,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		const gauge = mdFile.renderGauge(allFiles, getAppState());
 		const stats = getFileStats(i.fullPath);
 		const spec = SPECS.find(s => s.prefix === i.info?.prefix);
-		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		const complIcon = stats.isNA ? EMO.na : (stats.completed ? EMO.done : EMO.todo);
 		const openIcon = getFileOpenIcon(i.fullPath, getAppState());
 		menuTitle = `Set Status for: ${spec ? spec.icon : ""}${i.label} ${gauge}`;
 	} else {
@@ -4147,7 +4084,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			else if (s.completed) done++;
 			else todo++;
 		});
-		menuTitle = `Set Status for ${total} Items: ${ICON_DONE}${done}${ICON_TODO}${todo}${ICON_NA}${na}`;
+		menuTitle = `Set Status for ${total} Items: ${EMO.done}${done}${EMO.todo}${todo}${EMO.na}${na}`;
 	}
 
 	const menu = vscode.window.createQuickPick();
@@ -4165,17 +4102,17 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			const first = i
 			const firstStats = getFileStats(first.fullPath);
 			const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-			const firstComplIcon = firstStats.isNA ? ICON_NA : (firstStats.completed ? ICON_DONE : ICON_TODO);
+			const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
 			const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
 
 			const sepLabel = `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}`;
 			const iStats = getFileStats(i.fullPath);
 			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
-			const iComplIcon = iStats.isNA ? ICON_NA : (iStats.completed ? ICON_DONE : ICON_TODO);
+			const iComplIcon = iStats.isNA ? EMO.na : (iStats.completed ? EMO.done : EMO.todo);
 			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			items.splice(1, 0, {
-				label: EMOJI_ICONS.chosen,
+				label: EMO.chosen,
 				description: i.label,
 				detail: mdFile.renderDetail(allFiles, appState, getTags()),
 				alwaysShow: true
@@ -4211,11 +4148,11 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			return true;
 		});
 		const statusMatches = matches.filter(i => i.status);
-		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith('🔸 ')));
+		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith('ðŸ”¸ ')));
 		if (statusMatches.length === 0) {
 			menu.items = [
 				...chosenRows,
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 			return;
@@ -4284,7 +4221,7 @@ async function createNewTagFlow(initialName, context) {
 	}
 
 	const desc = await vscode.window.showInputBox({ prompt: "Tag Description", ignoreFocusOut: true });
-	const icon = await showEmojiPicker(context, ICON_TAG);
+	const icon = await showEmojiPicker(context, EMO.tag);
 
 	// Multi-select for types
 	const typesData = loadJsonc(context, 'types.jsonc');
@@ -4330,7 +4267,7 @@ async function createNewTagFlow(initialName, context) {
 	const zdot = generateZdotValue();
 	const content = `---
 title: ${title}
-icon: ${icon || ICON_TAG}
+icon: ${icon || EMO.tag}
 description: ${desc || ''}
 types: ${types}
 completed: n/a
@@ -4401,7 +4338,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 			const doneCount = groupTags.reduce((acc, t) => acc + t.usage.done, 0);
 			const naCount = groupTags.reduce((acc, t) => acc + t.usage.na, 0);
 
-			const sepLabel = `🏷️${useCount}${ICON_TODO}${todoCount}${ICON_DONE}${doneCount}${ICON_NA}${naCount}`;
+			const sepLabel = `ðŸ·ï¸${useCount}${EMO.todo}${todoCount}${EMO.done}${doneCount}${EMO.na}${naCount}`;
 			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 			groupedTags[groupKey].forEach(t => {
 				const tagPath = path.join(getNoteDir(), '_tags', `${t.id}.md`);
@@ -4411,12 +4348,12 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 				}).filter(x => x).join('');
 
 				const stats = getFileStats(tagPath);
-				const completedIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+				const completedIcon = stats.isNA ? EMO.na : (stats.completed ? EMO.done : EMO.todo);
 				const label = `${completedIcon}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 				items.push({
 					label: label,
 					description: "",
-					detail: `${ICON_ALL}${t.usage.total}${typeStats}`,
+					detail: `${EMO.all}${t.usage.total}${typeStats}`,
 					tagId: t.id,
 					tag: t,
 					isFile: true,
@@ -4443,7 +4380,7 @@ async function showTagManager(refreshParent, parentPicker, context, selectedTagI
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -4652,7 +4589,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 			let sepLabel = "";
 			if (groupKey === "All") {
 				const useCount = groupTags.reduce((acc, t) => acc + t.usage.total, 0);
-				sepLabel = `🏷️${useCount}`;
+				sepLabel = `ðŸ·ï¸${useCount}`;
 			} else {
 				sepLabel = groupKey.split('').map(p => {
 					const spec = SPECS.find(s => s.prefix === p);
@@ -4687,7 +4624,7 @@ async function showItemTagPicker(fileItems, refreshParent, parentPicker, context
 		if (!anyMatch) {
 			quickPick.items = [
 				...finalItems.filter(i => i.alwaysShow),
-				{ label: `${ICON_INFO}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
 		} else {
@@ -4865,12 +4802,12 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 	};
 
 	const stateItems = [
-		{ label: `${ICON_DONE}${typeDone}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `${ICON_DONE}D`, val: 'done', description: 'Done', detail: getDetail(doneStats), alwaysShow: true },
-		{ label: `${ICON_TODO}${typeTodo}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `${ICON_TODO}T`, val: 'todo', description: 'Todo', detail: getDetail(todoStats), alwaysShow: true },
-		{ label: `${ICON_NA}${typeNA}`, kind: vscode.QuickPickItemKind.Separator },
-		{ label: `${ICON_NA}N`, val: 'n/a', description: 'Not a Task', detail: getDetail(naStats), alwaysShow: true }
+		{ label: `${EMO.done}${typeDone}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${EMO.done}D`, val: 'done', description: 'Done', detail: getDetail(doneStats), alwaysShow: true },
+		{ label: `${EMO.todo}${typeTodo}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${EMO.todo}T`, val: 'todo', description: 'Todo', detail: getDetail(todoStats), alwaysShow: true },
+		{ label: `${EMO.na}${typeNA}`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `${EMO.na}N`, val: 'n/a', description: 'Not a Task', detail: getDetail(naStats), alwaysShow: true }
 	];
 
 	const statePick = await vscode.window.showQuickPick(stateItems, { placeHolder: "Select Completed State" });
@@ -4898,13 +4835,13 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 		}).filter(x => x).join('');
 
 		const stats = getFileStats(tagPath);
-		const completedIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		const completedIcon = stats.isNA ? EMO.na : (stats.completed ? EMO.done : EMO.todo);
 		const label = `${completedIcon}${getFileOpenIcon(tagPath, appState)}${t.yaml.icon || '#'}${t.yaml.title || t.id}`;
 
 		return {
 			label: label,
 			description: "",
-			detail: `${ICON_ALL}${t.usage.total}${typeStats}`,
+			detail: `${EMO.all}${t.usage.total}${typeStats}`,
 			tagId: t.id
 		};
 	};
@@ -4957,7 +4894,7 @@ async function showCreationWizard(spec, name, parent = null, context = null) {
 		const doneCount = groupTags.reduce((acc, t) => acc + t.usage.done, 0);
 		const naCount = groupTags.reduce((acc, t) => acc + t.usage.na, 0);
 
-		const sepLabel = `🏷️${useCount}${ICON_TODO}${todoCount}${ICON_DONE}${doneCount}${ICON_NA}${naCount}`;
+		const sepLabel = `ðŸ·ï¸${useCount}${EMO.todo}${todoCount}${EMO.done}${doneCount}${EMO.na}${naCount}`;
 		tagItems.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
 		availGrouped[groupKey].forEach(t => {
 			const item = getTagPickItem(t, appState);
@@ -5258,7 +5195,7 @@ function activate(context) {
 		const stats = getFileStats(fp);
 		const mdFile = new MdFile(fp);
 
-		const complIcon = stats.isNA ? ICON_NA : (stats.completed ? ICON_DONE : ICON_TODO);
+		const complIcon = stats.isNA ? EMO.na : (stats.completed ? EMO.done : EMO.todo);
 		const openIcon = getFileOpenIcon(fp, appState);
 
 		const fileItem = {
@@ -5568,7 +5505,7 @@ function activate(context) {
 				vscode.window.showInformationMessage(`WTD: No references found for ${zdash}`);
 			} else {
 				if (p.hide) p.hide();
-				showTypePicker({ name: `References: ${zdash}`, prefix: "REF", icon: "🔍" }, context, new Set(), true, null, matched);
+				showTypePicker({ name: `References: ${zdash}`, prefix: "REF", icon: "ðŸ”" }, context, new Set(), true, null, matched);
 			}
 		}]
 	];

@@ -18,9 +18,9 @@ tags:
 
 ### Completed Items
 - [x] FAIL: Back Action does not work
-  - gets into a activation loop that cannot be existed
+  - [x] NEW: gets into a activation loop that cannot be existed
 - [x] FAIL: Escape Action does not work
-  - gets into a activation loop that cannot be existed
+  - [x] NEW: gets into a activation loop that cannot be existed
 - [x] FAIL: Completed Item Format
   - if done
     - [x] NEW: separator: Completed {completed icon}{done icon}{done percentage = done/ done+todo}
@@ -40,7 +40,7 @@ tags:
 
 ### Completed Listing Items
 - [x] FAIL: Back Action does not work
-  - Back returns to Types List, should return to Completed Items
+  - [x] NEW: Back returns to Types List, should return to Completed Items
 
 
 

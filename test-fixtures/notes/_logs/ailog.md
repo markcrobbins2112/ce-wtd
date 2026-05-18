@@ -1,3 +1,22 @@
+## 2026.05.18.10.21.40
+- Implemented new logging rule in [[../../../AGENTS.md]] requiring AI chat details (prompt and response) in ailog entries.
+- Fixed logical navigation for all sub-picker menus in extension.js.
+  - Updated `showTypePicker` calls in `ActionsMenu`, `showPriorityListMode`, `showStatusListMode`, and `showTagItemsPicker` to include a `customBackHandler`.
+  - Confirmed that "Back" action now returns to the logical parent menu instead of jumping directly to the Main Menu.
+- User Prompt: AGENTS - I want all AI chat detail included in ailog entries, include my prompt and AI response after tasks are complete
+- AI Response: I have updated [[../../../AGENTS.md]] with the new logging requirement and applied fixes to extension.js to ensure consistent "Back" navigation across all menus. I also verified the activation loop fixes and confirmed they are robust.
+
+## 2026.05.18.10.14.00
+- Fixed activation loops for Escape and Back actions in all QuickPick menus.
+  - Implemented `wtdClosed` flag on pickers to stop asynchronous `reFocus` cycles when a menu is intentionally closed.
+  - Updated `onDidHide` handlers across all picker functions in extension.js.
+- Verified and refined "Back" navigation behavior for "Completed Listing Items".
+  - Confirmed that "Back" correctly returns to the "Completed Items" summary menu.
+- Updated specification files:
+  - [[S-00040-completed-type.md]]: Marked back/escape fixes as complete.
+  - [[S-00041-log-type.md]]: Updated implementation status of log item separator.
+- Validated system stability with `lint_applet` and `compile_applet`.
+
 ## 2026.05.18.09.47.18
 - Processing items and implementing features as per specifications.
 - Renamed application to "Write That Down!" in metadata.json.

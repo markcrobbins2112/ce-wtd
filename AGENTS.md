@@ -20,6 +20,7 @@
 - Parent bullets must be verified and checked independently; never auto-check a parent item only because its sub-bullets were checked.
 
 ## Implementation Guidelines
+- **Logging**: All AI chat detail must be included in `ailog.md` entries. Include the user's prompt and the AI's response in the log entry after tasks are complete.
 - **Emoji Management**: Never use literal emoji in `extension.js`. Always add them to `emoji.jsonc` and access them via the `EMO` object.
 - **extension.js**: This is the primary entry point and is very large. Favor multiple small `edit_file` calls over single large replacements to avoid "target content not found" errors.
 - **Encoding Safety**: Preserve UTF-8 encoding and avoid bulk read/write rewrites of `extension.js` (or other icon-heavy files) that can corrupt emoji/icon literals (mojibake). Prefer small targeted patches, and after icon-related edits run lint and quickly verify shared icon constants still render correctly.

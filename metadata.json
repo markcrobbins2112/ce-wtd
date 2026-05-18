@@ -1,6 +1,6 @@
 {
-  "name": "Write That Down! (VS Code Extension)",
-  "description": "A VS Code extension for structured markdown note-taking with types, hierarchy, and status tracking.",
+  "name": "Write That Down!",
+  "description": "A high-velocity structured note-taking system for Visual Studio Code.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

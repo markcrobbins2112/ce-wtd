@@ -1,4 +1,4 @@
-﻿---
+---
 title: Set Status
 description:
 zdot: z.202605160701420520
@@ -19,7 +19,7 @@ tags:
 - [X] OK: Items should have a separator of {Chosen {the usual separator}}
 - [X] OK: Items should have a {selected icon = 🔸} prefix on the normal label of item
 - [X] OK: prompt: Set Item Status to ...
-- [ ] FAIL: When query does not match any status item, hide all status items and put a no items match at bottom
+- [x] FAIL: When query does not match any status item, hide all status items and put a no items match at bottom
 ### Status Item Format
 - [X] OK: separator: Status {status icon, file items count at this status excluding 'none', and done and todo}
 - [X] OK: label: {status icon}{status prefix - uppercase first letter of status title}

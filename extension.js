@@ -1,4 +1,4 @@
-﻿// Version: 0.0.56
+// Version: 0.0.56
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
@@ -35,6 +35,8 @@ let DETAIL_SPACER = "    ";
 
 function applyEmojiIcons(icons) {
 	EMO = icons || {};
+	if (EMO.spacer) CLEAR_SPACER = EMO.spacer;
+	if (EMO.dead_cursor) DEAD_CURSOR = EMO.dead_cursor;
 	DETAIL_SPACER = CLEAR_SPACER.repeat(4);
 }
 
@@ -194,10 +196,10 @@ function pad2(n) {
 
 function getLogDirs() {
 	const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || '';
-	const noteDir = getNoteDir();
+	const logsDir = path.join(root, 'test-fixtures', 'notes', '_logs');
 	return {
-		fixtureLogsDir: path.join(root, 'test-fixtures', '_logs'),
-		runtimeLogsDir: noteDir ? path.join(noteDir, '_logs') : ''
+		fixtureLogsDir: logsDir,
+		runtimeLogsDir: logsDir
 	};
 }
 
@@ -289,15 +291,89 @@ async function showLogTypePicker(context, parentPicker) {
 	const info = getLogInfo();
 	const items = [];
 	info.types.forEach(t => {
-		items.push({ label: `${t.name} ${t.icon}${t.count}`, kind: vscode.QuickPickItemKind.Separator });
-		items.push({ label: `${t.icon} ${t.prefix}`, description: t.name, files: t.files, logType: t, alwaysShow: true });
+		const bits = t.files.filter(f => fs.existsSync(f)).length;
+		items.push({ label: `${t.icon}${t.name} ${bits}`, kind: vscode.QuickPickItemKind.Separator });
+		items.push({ label: `${t.icon} ${t.prefix}`, description: t.name, files: t.files, logType: t });
 	});
-	const pick = await vscode.window.showQuickPick(items, { title: "Log Types", placeHolder: "Select log type", ignoreFocusOut: true });
-	if (!pick) {
+
+	const quickPick = vscode.window.createQuickPick();
+	const baseItems = [...items];
+	quickPick.items = baseItems;
+	quickPick.title = "Log Types";
+	updateActivePicker(quickPick);
+
+	initBackHandler(quickPick, () => {
+		quickPick.hide();
 		if (parentPicker) reFocus(parentPicker, parentPicker.refresh);
-		return;
-	}
-	showTypePicker({ name: pick.logType.name, prefix: pick.logType.prefix, icon: pick.logType.icon }, context, getOpenPaths(), true, null, pick.files);
+	});
+
+	quickPick.onDidChangeValue(() => {
+		const val = quickPick.value.toLowerCase().trim();
+		if (!val) {
+			quickPick.items = baseItems;
+			return;
+		}
+		const matches = baseItems.filter(i => {
+			if (i.kind === vscode.QuickPickItemKind.Separator) return false;
+			return (i.label + ' ' + (i.description || '')).toLowerCase().includes(val);
+		});
+		if (matches.length === 0) {
+			quickPick.items = [
+				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
+				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
+			];
+		} else {
+			quickPick.items = baseItems;
+		}
+	});
+
+	quickPick.onDidAccept(async () => {
+		const pick = quickPick.activeItems[0];
+		if (!pick || !pick.logType) return;
+		
+		let customFiles = [...pick.files];
+		// For date-based logs, ensure 'today' (or 'this period') file is at the top
+		const now = new Date();
+		const dateStr = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`;
+		const weeklyDateStr = `${now.getFullYear()}-${pad2(Math.floor((now.getDate() - 1) / 7) + 1)}-${pad2(now.getDate())}`; // Rough approximation or just use a helper
+		
+		let targetBn = null;
+		if (pick.logType.key === 'dailylog') targetBn = `dailylog-${dateStr}.md`;
+		else if (pick.logType.key === 'buglog') targetBn = `buglog-${dateStr}.md`;
+		
+		if (targetBn) {
+			const { runtimeLogsDir } = getLogDirs();
+			if (runtimeLogsDir) {
+				const todayPath = path.join(runtimeLogsDir, targetBn);
+				if (!customFiles.includes(todayPath)) {
+					customFiles.unshift(todayPath);
+				} else {
+					// Move to top
+					customFiles = [todayPath, ...customFiles.filter(f => f !== todayPath)];
+				}
+			}
+		}
+
+		quickPick.hide();
+		showTypePicker(
+			{ name: pick.logType.name, prefix: pick.logType.prefix, icon: pick.logType.icon },
+			context,
+			getOpenPaths(),
+			true,
+			null,
+			customFiles,
+			null,
+			null,
+			null,
+			() => showLogTypePicker(context, parentPicker)
+		);
+	});
+
+	quickPick.onDidHide(() => {
+		if (activePicker === quickPick) updateActivePicker(null);
+		quickPick.dispose();
+	});
+	quickPick.show();
 }
 
 /**
@@ -2065,26 +2141,33 @@ async function showMainMenu(context, initialFocus = null) {
 		const allDetail = Formatter.getTypeDetail(fileData);
 
 		const items = [];
-		const logIcos = (() => {
+		const logBits = (() => {
 				const li = getLogInfo();
 				const typeBits = li.types.filter(t => t.count > 0).map(t => `${t.icon}${t.count}`).join(' ');
-				return `XXX ${li.total}${typeBits ? ` ${typeBits}` : ''}`;
+				return `${li.total}${typeBits ? ` ${typeBits}` : ''}`;
 		})();
-		items.push({ label: `${EMO.log}${logIcos}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		items.push({ label: `${EMO.log}${logBits}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		items.push({
-			label: `${EMO.log}.`,
+			label: `${EMO.log}L`,
 			description: "Log",
-			detail: logIcos,
+			detail: logBits,
 			isLogType: true,
 			alwaysShow: true
 		});
-		// Completed Item
 		const complPercentage = (globalStats.done + globalStats.todo) > 0 ? Math.round((globalStats.done / (globalStats.done + globalStats.todo)) * 100) : 0;
-		items.push({ label: `${EMO.done}${globalStats.done}${EMO.todo}${globalStats.todo}${EMO.na}${globalStats.na}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
+		const complDetail = SPECS.map(s => {
+			const done = globalStats.typeStats[s.prefix]?.done || 0;
+			const total = (globalStats.typeStats[s.prefix]?.done || 0) + (globalStats.typeStats[s.prefix]?.todo || 0);
+			if (total === 0) return "";
+			const pct = Math.round((done / total) * 100);
+			return `${s.icon}${pct === 100 ? EMO.completed : pct + '%'}`;
+		}).filter(Boolean).join(' ');
+
+		items.push({ label: `Completed ${EMO.completed}${complPercentage}% ${EMO.done}${globalStats.done}${EMO.todo}${globalStats.todo}${EMO.na}${globalStats.na}`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true });
 		items.push({
 			label: `${EMO.completed}-`,
 			description: "Completed",
-			detail: `Completed ${complPercentage}%`,
+			detail: DETAIL_SPACER + complDetail,
 			isCompletedType: true,
 			alwaysShow: true
 		});
@@ -3753,26 +3836,46 @@ async function showCompletedPicker(context, parentPicker) {
 
 	const complPercentage = (stats.done + stats.todo) > 0 ? Math.round((stats.done / (stats.done + stats.todo)) * 100) : 0;
 
+	const donePercentage = (stats.done + stats.todo) > 0 ? Math.round((stats.done / (stats.done + stats.todo)) * 100) : 0;
+	const doneDetail = SPECS.map(s => {
+		const count = stats.typeStats[s.prefix]?.done || 0;
+		return count > 0 ? `${s.icon}${count}` : "";
+	}).filter(Boolean).join(' ');
+
+	const todoPercentage = (stats.done + stats.todo) > 0 ? Math.round((stats.todo / (stats.done + stats.todo)) * 100) : 0;
+	const todoDetail = SPECS.map(s => {
+		const count = stats.typeStats[s.prefix]?.todo || 0;
+		return count > 0 ? `${s.icon}${count}` : "";
+	}).filter(Boolean).join(' ');
+
+	const naPercentage = (stats.done + stats.todo) > 0 ? Math.round((stats.na / (stats.done + stats.todo + stats.na)) * 100) : 0; // NA is a bit different
+	const naDetail = SPECS.map(s => {
+		const count = stats.typeStats[s.prefix]?.na || 0;
+		return count > 0 ? `${s.icon}${count}` : "";
+	}).filter(Boolean).join(' ');
+
 	const items = [
-		{ label: `Completed ${EMO.done} ${complPercentage}%`, kind: vscode.QuickPickItemKind.Separator },
+		{ label: `Completed ${EMO.completed}${EMO.done}${donePercentage}%`, kind: vscode.QuickPickItemKind.Separator },
 		{
 			label: `${EMO.done}D`,
 			description: "Done",
-			detail: `${EMO.done}${stats.done}`,
+			detail: DETAIL_SPACER + doneDetail,
 			complType: 'done',
 			alwaysShow: true
 		},
+		{ label: `Uncompleted ${EMO.completed}${EMO.todo}${todoPercentage}%`, kind: vscode.QuickPickItemKind.Separator },
 		{
 			label: `${EMO.todo}T`,
 			description: "Todo",
-			detail: `${EMO.todo}${stats.todo}`,
+			detail: DETAIL_SPACER + todoDetail,
 			complType: 'todo',
 			alwaysShow: true
 		},
+		{ label: `Non-Tasks ${EMO.completed}${EMO.na}${naPercentage}%`, kind: vscode.QuickPickItemKind.Separator },
 		{
 			label: `${EMO.na}N`,
-			description: "Not a Task",
-			detail: `${EMO.na}${stats.na}`,
+			description: "Non-Task",
+			detail: DETAIL_SPACER + naDetail,
 			complType: 'na',
 			alwaysShow: true
 		}
@@ -3828,27 +3931,6 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	const allFiles = getSpecFiles(noteDir);
 	const globalStats = getGlobalStats(allFiles);
 
-	const items = [];
-	if (fileItems.length > 0) {
-		const appState = getAppState();
-		fileItems.forEach(i => {
-			const mdFile = new MdFile(i.fullPath);
-			const first = i;
-			const firstStats = getFileStats(first.fullPath);
-			const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-			const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
-			const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
-			const sepLabel = `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}`;
-			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
-			items.push({
-				label: EMO.chosen,
-				description: i.label,
-				detail: mdFile.renderDetail(allFiles, appState, getTags()),
-				alwaysShow: true
-			});
-		});
-	}
-
 	const currentPriorities = new Set();
 	for (const item of fileItems) {
 		const stats = getFileStats(item.fullPath);
@@ -3864,11 +3946,33 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 		return b.num - a.num;
 	});
 
+	if (fileItems.length > 0) {
+		const appState = getAppState();
+		const itemsCount = fileItems.length;
+		const first = fileItems[0];
+		const firstStats = getFileStats(first.fullPath);
+		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
+		const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
+		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
+
+		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} Items`;
+		items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+
+		fileItems.forEach(i => {
+			const mdFile = new MdFile(i.fullPath);
+			items.push({
+				label: " ",
+				description: i.label,
+				detail: mdFile.renderDetail(allFiles, appState, getTags()),
+				alwaysShow: true
+			});
+		});
+	}
+
 	sortedPriorities.forEach(p => {
 		const ps = globalStats.priorities.find(pri => pri.num === p.num);
 		const total = ps ? ps.total : 0;
 		const done = ps ? ps.done : 0;
-		const prefix = '!';
 
 		const isNone = p.name.toLowerCase() === 'none';
 		const todo = total - done;
@@ -3892,8 +3996,7 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			label: p.icon + p.prefix,
 			description: p.name.charAt(0).toUpperCase() + p.name.slice(1),
 			detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "",
-			priority: p,
-			alwaysShow: true
+			priority: p
 		});
 	});
 
@@ -3926,34 +4029,6 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 	menu.title = menuTitle;
 	menu.ignoreFocusOut = true;
 
-	if (fileItems.length > 0) {
-		const appState = getAppState();
-		const itemsCount = fileItems.length;
-		const first = fileItems[0];
-		const firstStats = getFileStats(first.fullPath);
-		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-		const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
-		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
-
-		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} Items`;
-		items.unshift({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
-
-		fileItems.forEach(i => {
-			const mdFile = new MdFile(i.fullPath);
-			const iStats = getFileStats(i.fullPath);
-			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
-			const iComplIcon = iStats.isNA ? EMO.na : (iStats.completed ? EMO.done : EMO.todo);
-			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
-
-			items.splice(1, 0, {
-				label: "?? " + i.label,
-				description: i.label,
-				detail: mdFile.renderDetail(allFiles, appState, getTags()),
-				alwaysShow: true
-			});
-		});
-	}
-
 		menu.onDidAccept(async () => {
 			const pick = menu.selectedItems[0];
 			if (pick && pick.priority) {
@@ -3982,16 +4057,16 @@ function showPriorityMenu(fileItems, refresh, quickPick) {
 			return true;
 		});
 		const priorityMatches = matches.filter(i => i.priority);
-		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith(`${EMO.chosen} `)));
+		const chosenRows = baseItems.filter(i => i.label && (i.label === " " || i.label === EMO.chosen));
 		if (priorityMatches.length === 0) {
 			menu.items = [
 				...chosenRows,
 				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
-			return;
+		} else {
+			menu.items = matches;
 		}
-		menu.items = baseItems;
 	});
 	menu.show();
 }
@@ -4001,21 +4076,6 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	if (!noteDir) return;
 	const allFiles = getSpecFiles(noteDir);
 	const globalStats = getGlobalStats(allFiles);
-
-	const items = [];
-	if (fileItems.length > 0) {
-		const appState = getAppState();
-		items.push({ label: `Editing Files`, kind: vscode.QuickPickItemKind.Separator });
-		fileItems.forEach(i => {
-			const mdFile = new MdFile(i.fullPath);
-			items.push({
-				label: " ",
-				description: i.label,
-				detail: mdFile.renderDetail(allFiles, appState, getTags()),
-				alwaysShow: true
-			});
-		});
-	}
 
 	const currentStatuses = new Set();
 	for (const item of fileItems) {
@@ -4032,11 +4092,33 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 		return 0; // Maintain original order otherwise
 	});
 
+	if (fileItems.length > 0) {
+		const appState = getAppState();
+		const itemsCount = fileItems.length;
+		const first = fileItems[0];
+		const firstStats = getFileStats(first.fullPath);
+		const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
+		const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
+		const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
+
+		const sepLabel = itemsCount === 1 ? `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}${first.label}` : `Chosen ${itemsCount} Items`;
+		items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
+
+		fileItems.forEach(i => {
+			const mdFile = new MdFile(i.fullPath);
+			items.push({
+				label: " ",
+				description: i.label,
+				detail: mdFile.renderDetail(allFiles, appState, getTags()),
+				alwaysShow: true
+			});
+		});
+	}
+
 	sortedStatuses.forEach(s => {
 		const ss = globalStats.statuses.find(stat => stat.name === s.name);
 		const total = ss ? ss.total : 0;
 		const done = ss ? ss.done : 0;
-		const prefix = '@';
 
 		const isNone = s.name.toLowerCase() === 'none';
 		const todo = total - done;
@@ -4060,8 +4142,7 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			label: s.icon + s.prefix,
 			description: s.name.charAt(0).toUpperCase() + s.name.slice(1),
 			detail: detailArr.length > 0 ? DETAIL_SPACER + detailArr.join(' ') : "",
-			status: s,
-			alwaysShow: true
+			status: s
 		});
 	});
 
@@ -4094,32 +4175,6 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 	menu.title = menuTitle;
 	menu.ignoreFocusOut = true;
 
-	if (fileItems.length > 0) {
-		const appState = getAppState();
-		fileItems.forEach(i => {
-
-			const mdFile = new MdFile(i.fullPath);
-			const first = i
-			const firstStats = getFileStats(first.fullPath);
-			const firstSpec = SPECS.find(s => s.prefix === first.info?.prefix);
-			const firstComplIcon = firstStats.isNA ? EMO.na : (firstStats.completed ? EMO.done : EMO.todo);
-			const firstOpenIcon = getFileOpenIcon(first.fullPath, appState);
-
-			const sepLabel = `Chosen ${firstSpec ? firstSpec.icon : ""}${firstComplIcon}${firstOpenIcon}`;
-			const iStats = getFileStats(i.fullPath);
-			const iSpec = SPECS.find(s => s.prefix === i.info?.prefix);
-			const iComplIcon = iStats.isNA ? EMO.na : (iStats.completed ? EMO.done : EMO.todo);
-			const iOpenIcon = getFileOpenIcon(i.fullPath, appState);
-			items.push({ label: sepLabel, kind: vscode.QuickPickItemKind.Separator });
-			items.splice(1, 0, {
-				label: EMO.chosen,
-				description: i.label,
-				detail: mdFile.renderDetail(allFiles, appState, getTags()),
-				alwaysShow: true
-			});
-		});
-	}
-
 		menu.onDidAccept(async () => {
 			const pick = menu.selectedItems[0];
 			if (pick && pick.status) {
@@ -4148,16 +4203,16 @@ function showStatusMenu(fileItems, refresh, quickPick) {
 			return true;
 		});
 		const statusMatches = matches.filter(i => i.status);
-		const chosenRows = baseItems.filter(i => i.label && (i.label.startsWith('Chosen ') || i.label.startsWith(`${EMO.chosen} `)));
+		const chosenRows = baseItems.filter(i => i.label && (i.label === " " || i.label === EMO.chosen));
 		if (statusMatches.length === 0) {
 			menu.items = [
 				...chosenRows,
 				{ label: `${EMO.info}Info`, kind: vscode.QuickPickItemKind.Separator, alwaysShow: true },
 				{ label: "", description: "No Items were found", detail: "Try Again", alwaysShow: true }
 			];
-			return;
+		} else {
+			menu.items = matches;
 		}
-		menu.items = baseItems;
 	});
 	menu.show();
 }

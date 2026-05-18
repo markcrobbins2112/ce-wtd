@@ -1,4 +1,4 @@
-﻿---
+---
 title: Set Priority
 description:
 zdot: z.202605160650362049
@@ -20,7 +20,7 @@ tags:
 - [X] OK: Items should have a {selected icon = 🔸} prefix on the normal label of item
 the normal label of item
 - [X] OK: prompt: Set Item Priority to ...
-- [ ] FAIL: When query does not match any status item, hide all status items and put a no items match at bottom
+- [x] FAIL: When query does not match any status item, hide all status items and put a no items match at bottom
 
 ### Priority Item Format
 - [X] OK: separator: Priority {priority icon, file items count at this priority excluding 'none', and done, and todo}

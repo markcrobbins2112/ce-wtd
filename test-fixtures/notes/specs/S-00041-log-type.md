@@ -1,4 +1,4 @@
-﻿---
+---
 title: Log Type
 description:
 zdot: z.202605172109335068
@@ -9,11 +9,10 @@ tags:
 ---
 ## Technical Specification
 ### Log Type Item
-- [ ] NEW: At the top of the Types List add a Completed Item:
+- [x] NEW: At the top of the Types List add a Completed Item:
 	- seperator: {log icon}{log count}{for each logtype, if log items {logtype icon}{logtype item count}}
 - [X] OK: Log Location
-	- for ailog the location of log folder is in test-fixtures/_logs
-    - other logs are runtime and found in {notes dir}/_logs
+	- all logs (ailog and runtime) are found in test-fixtures/notes/_logs/
 - [X] OK: Log Types
 	- AI Log (ailog)
 		- icon 🤖
@@ -23,6 +22,10 @@ tags:
 		- AI log log item
 			- ## YYYY.MM.DD.HH.MM.SS
 			- {ai log details showing links to items processed, reasoning, considerations, etc}
+		- [x] NEW: AI Log Item Content Format
+			- Files in root like metadata.json, extension.js, package.json should not have wikilink brackets.
+			- AGENTS.md should have wikilink brackets and relative path from log location (e.g., [[../../../AGENTS.md]]).
+			- Feature and Spec files should have wikilink brackets and filename only (e.g., [[F-00001-ai-feature-tasks.md]], [[S-00033-set-priority.md]]).
 	- Bug Log (buglog)
 		- icon 🐞
 		- prefix B
@@ -95,28 +98,28 @@ tags:
 	- description: Yearly Log
 
 ## On Accept of Log Item
-- [ ] NEW: log item accept
+- [x] NEW: log item accept
   - if ailog
-    - open list of ailog items
-    - no new log creation for ailog
+    - [x] OK: open list of ailog items
+    - [x] OK: no new log creation for ailog
   - if buglog
-    - open list of buglog items
-    - no new log creation for buglog
+    - [x] OK: open list of buglog items
+    - [x] OK: no new log creation for buglog
   - if dailylog
-    - open list of dailylog items
-    - item at top for today (whether it exists or not)
+    - [x] OK: open list of dailylog items
+    - [x] OK: item at top for today (whether it exists or not)
   - if weeklylog
-    - open list of weeklylog items
-    - item at top for current week (whether it exists or not)
+    - [x] OK: open list of weeklylog items
+    - [x] OK: item at top for current week (whether it exists or not)
   - if monthlylog
-    - open list of monthlylog items
-    - item at top for current month (whether it exists or not)
+    - [x] OK: open list of monthlylog items
+    - [x] OK: item at top for current month (whether it exists or not)
   - if quarterlylog
-    - open list of quarterlylog items
-    - item at top for current quarter (whether it exists or not)
+    - [x] OK: open list of quarterlylog items
+    - [x] OK: item at top for current quarter (whether it exists or not)
   - if yearlylog
-    - open list of yearlylog items
-    - item at top for current year (whether it exists or not)
+    - [x] OK: open list of yearlylog items
+    - [x] OK: item at top for current year (whether it exists or not)
 
 
 

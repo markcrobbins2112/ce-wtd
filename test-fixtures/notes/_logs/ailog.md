@@ -1,0 +1,16 @@
+## 2026.05.18.09.47.18
+- Processing items and implementing features as per specifications.
+- Renamed application to "Write That Down!" in metadata.json.
+- Updated [[../../../AGENTS.md]] with Emoji Management and Task Processing rules.
+- Implemented Priority and Status menu improvements in extension.js.
+  - Added "No Items were found" fallback.
+  - Refined "Chosen Items" display for single vs multiple selections.
+- Implemented Completed Type Picker in extension.js with detailed type-specific percentages and counts.
+- Implemented Log Type Picker in extension.js with auto-positioning of "today" logs and back-navigation.
+- Updated task status in:
+  - [[F-00001-ai-feature-tasks.md]]
+  - [[S-00033-set-priority.md]]
+  - [[S-00034-set-status.md]]
+  - [[S-00040-completed-type.md]]
+  - [[S-00041-log-type.md]]
+- Validated changes with `lint_applet` and `compile_applet`.

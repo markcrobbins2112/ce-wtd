@@ -15,12 +15,12 @@
 - **Never change the label part** of the task (e.g., do not change FIX: to FIXED: or OK: when checking the box). Leave the original label as is.
 - **NEW:** and **MORE:** are basically the same and must be processed as tasks.
 - A task marked with `[x]` is considered complete, even if its status label is something like `FAIL:` or `FIX:`.
-- When processing an item, read and apply all subitem bullets even when they do not have checkboxes; when completing a subitem without a checkbox, add a checkbox with `[x]` and keep `NEW:` in the subitem text.
+- When processing an item, read and apply all subitem bullets even when they do not have checkboxes; when you process a bullet subitem that does not have a checkbox, then add a checkbox with a lowercase **'x'** and **NEW:** tag, keeping existing text.
 - When processing an item with a wikilink, follow the wikilink target and process the bullet items found there as part of that item.
 - Parent bullets must be verified and checked independently; never auto-check a parent item only because its sub-bullets were checked.
 
 ## Implementation Guidelines
-- Keep emoji out of extension.js and to put them in emoji.jsonc and use them that way
+- **Emoji Management**: Never use literal emoji in `extension.js`. Always add them to `emoji.jsonc` and access them via the `EMO` object.
 - **extension.js**: This is the primary entry point and is very large. Favor multiple small `edit_file` calls over single large replacements to avoid "target content not found" errors.
 - **Encoding Safety**: Preserve UTF-8 encoding and avoid bulk read/write rewrites of `extension.js` (or other icon-heavy files) that can corrupt emoji/icon literals (mojibake). Prefer small targeted patches, and after icon-related edits run lint and quickly verify shared icon constants still render correctly.
 - **Metadata**: Application metadata (Zdots) are stored in `.zdot` directories. Paths should always be resolved using the `resolveZdotDir()` function.

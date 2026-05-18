@@ -9,12 +9,12 @@ tags:
 ---
 ## Technical Specification
 ### Log Type Item
-- [x] NEW: At the top of the Types List add a Completed Item:
+- [ ] NEW: At the top of the Types List add a Completed Item:
 	- seperator: {log icon}{log count}{for each logtype, if log items {logtype icon}{logtype item count}}
-- [x] NEW: Log Location
+- [X] OK: Log Location
 	- for ailog the location of log folder is in test-fixtures/_logs
-	- other logs are runtime and found in {notes dir}/_logs
-- [x] NEW: Log Types
+    - other logs are runtime and found in {notes dir}/_logs
+- [X] OK: Log Types
 	- AI Log (ailog)
 		- icon 🤖
 		- prefix A
@@ -53,43 +53,74 @@ tags:
 		- item files are named yearlylog-YYYY.md
 
 ### Log Items AI Log
-- [x] Format
+- [X] OK: Format
   - separator: AI Log {icon}{log entry count}
   - label: {icon} {prefix}
   - description: AI Log
 
 ### Log Items Bug Log
-- [x] Format
+- [X] OK: Format
 	- separator: Bug Log {icon}{debuglog count}
 	- label: {icon} {prefix}
 	- description: Bug Log
 
 ### Log Items Dialy Log
-- [x] Format
+- [X] OK: Format
 	- separator: Daily Log {icon}{dailylog count}
 	- label: {icon} {prefix}
 	- description: Daily Log
 
 ### Log Items Weekly Log
-- [x] Format
+- [X] OK: Format
 	- separator: Weekly Log {icon}{weeklylog count}
 	- label: {icon} {prefix}
 	- description: Weekly Log
 
 ### Log Items Monthly Log
-- [x] Format
+- [X] OK: Format
 	- separator: Monthly Log {icon}{monthlylog count}
 	- label: {icon} {prefix}
 	- description: Monthly Log
 
 ### Log Items Quarterly Log
-- [x] Format
+- [X] OK: Format
 	- separator: Quarterly Log {icon}{quarterlylog count}
 	- label: {icon} {prefix}
 	- description: Quarterly Log
 
 ### Log Items Yearly Log
-- [x] Format
+- [X] OK: Format
 	- separator: Yearly Log {icon}{yearlylog count}
 	- label: {icon} {prefix}
 	- description: Yearly Log
+
+## On Accept of Log Item
+- [ ] NEW: log item accept
+  - if ailog
+    - open list of ailog items
+    - no new log creation for ailog
+  - if buglog
+    - open list of buglog items
+    - no new log creation for buglog
+  - if dailylog
+    - open list of dailylog items
+    - item at top for today (whether it exists or not)
+  - if weeklylog
+    - open list of weeklylog items
+    - item at top for current week (whether it exists or not)
+  - if monthlylog
+    - open list of monthlylog items
+    - item at top for current month (whether it exists or not)
+  - if quarterlylog
+    - open list of quarterlylog items
+    - item at top for current quarter (whether it exists or not)
+  - if yearlylog
+    - open list of yearlylog items
+    - item at top for current year (whether it exists or not)
+
+
+
+
+## Infrastructure
+
+## Performance Requirements

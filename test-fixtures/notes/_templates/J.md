@@ -1,3 +1,11 @@
+---
+title: J
+
+
+---
+
+# J
+
 ## Job Details
 
 - Type: (Cron, Queue, Batch)

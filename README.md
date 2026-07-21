@@ -1,4 +1,8 @@
-# Write That Down! (WTD) 📝
+---
+title: README
+---
+
+# README
 
 **Write That Down!** is a high-velocity structured note-taking system for Visual Studio Code. It organizes your project intelligence into an A-Z classification system—from **Associates** to **Zones**—using a logical hierarchical ID pattern (`Prefix-ID-Slug.md`).
 

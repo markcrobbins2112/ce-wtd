@@ -1,12 +1,17 @@
 ---
-title: Completed Type
+title: S-00040-completed-type
 description:
 zdot: z.202605171224264273
 created: 2026-05-17 16:24
 updated: 2026-05-17 16:24
 completed:
 tags:
+
+
 ---
+
+# S-00040-completed-type
+
 ## Technical Specification
 
 ### Completed Type Item

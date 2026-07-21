@@ -1,12 +1,17 @@
 ---
-title: Type Item Repos
+title: S-00022-type-item-repos
 description:
 zdot: z.202605160126282630
 created: 2026-05-16 05:26
 updated: 2026-05-16 05:26
 completed: n/a
 tags:
+
+
 ---
+
+# S-00022-type-item-repos
+
 ## Picker
 - Item Focus
   - title: {type title}

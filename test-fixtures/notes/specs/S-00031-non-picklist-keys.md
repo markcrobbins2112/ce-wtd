@@ -1,12 +1,17 @@
 ---
 tags: new-tag-2
-title: Non Picklist Keys
+title: S-00031-non-picklist-keys
 description:
 zdot: z.202605160433372720
 created: 2026-05-16 08:33
 updated: 2026-05-16 08:33
 completed: 2026-05-18 00:48
+
+
 ---
+
+# S-00031-non-picklist-keys
+
 ## Current Keys
 These keys do not require a when:
 These keys are not written to keybindings.js:

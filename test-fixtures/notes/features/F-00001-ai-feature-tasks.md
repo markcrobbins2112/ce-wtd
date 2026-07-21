@@ -1,12 +1,17 @@
 ---
-title: AI Feature Tasks
+title: F-00001-ai-feature-tasks
 description:
 zdot: z.202605160448394854
 created: 2026-05-16 08:48
 updated: 2026-05-16 08:48
 completed: n/a
 tags:
+
+
 ---
+
+# F-00001-ai-feature-tasks
+
 ## Feature Idea
 
 ## Problem Solved

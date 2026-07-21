@@ -1,12 +1,17 @@
 ---
-title: Type Item Hacks
+title: S-00012-type-item-hacks
 description:
 zdot: z.202605160118523040
 created: 2026-05-16 05:18
 updated: 2026-05-16 05:18
 completed: n/a
 tags:
+
+
 ---
+
+# S-00012-type-item-hacks
+
 ## Picker
 - Item Focus
   - title: {type title}

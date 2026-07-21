@@ -1,5 +1,5 @@
 ---
-title: Type Item Usecases
+title: S-00025-type-item-usecases
 description:
 zdot: z.202605160129497222
 created: 2026-05-16 05:29
@@ -16,7 +16,12 @@ tags:
 - description: {usecase title}
 - detail: {type icon, type usecase use count for each type}
 
+
+
 ---
+
+# S-00025-type-item-usecases
+
 ## Technical Specification
 
 ## Infrastructure

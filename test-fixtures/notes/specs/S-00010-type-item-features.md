@@ -1,12 +1,17 @@
 ---
-title: Type Item Features
+title: S-00010-type-item-features
 description:
 zdot: z.202605160117222238
 created: 2026-05-16 05:17
 updated: 2026-05-16 05:17
 completed: n/a
 tags:
+
+
 ---
+
+# S-00010-type-item-features
+
 ## Picker
 - Item Focus
   - title: {type title}

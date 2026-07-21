@@ -1,12 +1,17 @@
 ---
-title: Type Item Nexts
+title: S-00018-type-item-nexts
 description:
 zdot: z.202605160123361571
 created: 2026-05-16 05:23
 updated: 2026-05-16 05:23
 completed: n/a
 tags:
+
+
 ---
+
+# S-00018-type-item-nexts
+
 ## Picker
 - Item Focus
   - title: {type title}

@@ -1,5 +1,5 @@
 ---
-title: Set Status
+title: S-00034-set-status
 description:
 zdot: z.202605160701420520
 created: 2026-05-16 11:01
@@ -7,7 +7,7 @@ updated: 2026-05-16 11:01
 completed:
 tags:
 ---
-# Set Status
+# S-00034-set-status
 ## Technical Specification
 ### Picker
 - [X] OK: selected items should appear at the top of list

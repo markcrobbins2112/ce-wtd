@@ -1,12 +1,17 @@
 ---
-title: Type Item Tasks
+title: S-00024-type-item-tasks
 description:
 zdot: z.202605160129094410
 created: 2026-05-16 05:29
 updated: 2026-05-16 05:29
 completed: n/a
 tags:
+
+
 ---
+
+# S-00024-type-item-tasks
+
 ## Picker
 - Item Focus
   - title: {type title}

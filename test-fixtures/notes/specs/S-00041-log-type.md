@@ -1,12 +1,17 @@
 ---
-title: Log Type
+title: S-00041-log-type
 description:
 zdot: z.202605172109335068
 created: 2026-05-18 01:09
 updated: 2026-05-18 01:09
 completed:
 tags:
+
+
 ---
+
+# S-00041-log-type
+
 ## Technical Specification
 ### Log Type Item
 - [x] NEW: At the top of the Types List add a Completed Item:

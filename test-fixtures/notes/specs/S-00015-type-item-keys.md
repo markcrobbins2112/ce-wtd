@@ -1,12 +1,17 @@
 ---
-title: Type Item Keys
+title: S-00015-type-item-keys
 description:
 zdot: z.202605160121222066
 created: 2026-05-16 05:21
 updated: 2026-05-16 05:21
 completed: n/a
 tags:
+
+
 ---
+
+# S-00015-type-item-keys
+
 ## Picker
 - Item Focus
   - title: {type title}

@@ -1,12 +1,17 @@
 ---
-title: Type Item Specs
+title: S-00023-type-item-specs
 description:
 zdot: z.202605160128135847
 created: 2026-05-16 05:28
 updated: 2026-05-16 05:28
 completed: n/a
 tags:
+
+
 ---
+
+# S-00023-type-item-specs
+
 ## Picker
 - Item Focus
   - title: {type title}

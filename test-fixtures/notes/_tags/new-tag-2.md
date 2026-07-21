@@ -1,10 +1,13 @@
 ---
 completed: n/a
-title: New tag 2
+title: new-tag-2
 icon: 📦
 description: ddd
-types: 
+types:
 status: none
 priority: None
 zdot: z.202605151401363403
+
+
 ---
+# new-tag-2

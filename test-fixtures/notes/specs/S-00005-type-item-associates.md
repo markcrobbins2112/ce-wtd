@@ -1,12 +1,17 @@
 ---
-title: Type Item Associates
+title: S-00005-type-item-associates
 description:
 zdot: z.202605152241102060
 created: 2026-05-16 02:41
 updated: 2026-05-16 02:41
 completed: n/a
 tags:
+
+
 ---
+
+# S-00005-type-item-associates
+
 ## Picker
 - Item Focus
   - title: {type title}

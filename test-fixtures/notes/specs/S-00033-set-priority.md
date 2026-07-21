@@ -1,14 +1,14 @@
 ---
-title: Set Priority
+title: S-00033-set-priority
 description:
 zdot: z.202605160650362049
 created: 2026-05-16 10:50
 updated: 2026-05-17 14:02
 prioritynum: 5
-priority: top â¤ï¸
+priority: "top â¤ï¸"
 tags:
 ---
-# Set Priority
+# S-00033-set-priority
 ## Technical Specification
 - [X] OK: selected items should appear at the top of list
   - [X] OK: The selected item(s) at the top comes from the focused item(s) when the command was invoked

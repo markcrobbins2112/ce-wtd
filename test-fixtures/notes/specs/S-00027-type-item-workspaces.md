@@ -1,12 +1,17 @@
 ---
-title: Type Item Workspaces
+title: S-00027-type-item-workspaces
 description:
 zdot: z.202605160131048577
 created: 2026-05-16 05:31
 updated: 2026-05-16 05:31
 completed: n/a
 tags:
+
+
 ---
+
+# S-00027-type-item-workspaces
+
 ## Picker
 - Item Focus
   - title: {type title}

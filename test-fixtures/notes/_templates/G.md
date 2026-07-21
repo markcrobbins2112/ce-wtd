@@ -1,3 +1,11 @@
+---
+title: G
+
+
+---
+
+# G
+
 ## Assumption Details
 
 - Context:

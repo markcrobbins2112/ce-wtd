@@ -1,12 +1,17 @@
 ---
-title: Type Item Epics
+title: S-00009-type-item-epics
 description:
 zdot: z.202605160116095542
 created: 2026-05-16 05:16
 updated: 2026-05-16 05:16
 completed: n/a
 tags:
+
+
 ---
+
+# S-00009-type-item-epics
+
 ## Picker
 - Item Focus
   - title: {type title}

@@ -1,12 +1,17 @@
 ---
-title: Type Item Classes
+title: S-00007-type-item-classes
 description:
 zdot: z.202605152311350089
 created: 2026-05-16 03:11
 updated: 2026-05-16 03:11
 completed: n/a
 tags:
+
+
 ---
+
+# S-00007-type-item-classes
+
 ## Picker
 - Item Focus
   - title: {type title}

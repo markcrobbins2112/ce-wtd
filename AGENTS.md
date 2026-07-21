@@ -1,4 +1,8 @@
-# Project Instructions
+---
+title: AGENTS
+---
+
+# AGENTS
 
 ## Coding Style
 - **Indentation**: Use tabs for indentation.

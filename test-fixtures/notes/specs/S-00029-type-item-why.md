@@ -1,12 +1,17 @@
 ---
-title: Type Item Why
+title: S-00029-type-item-why
 description:
 zdot: z.202605160132209323
 created: 2026-05-16 05:32
 updated: 2026-05-16 05:32
 completed: n/a
 tags:
+
+
 ---
+
+# S-00029-type-item-why
+
 ## Picker
 - Item Focus
   - title: {type title}

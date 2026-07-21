@@ -1,12 +1,17 @@
 ---
-title: Type Item Objects
+title: S-00019-type-item-objects
 description:
 zdot: z.202605160124153332
 created: 2026-05-16 05:24
 updated: 2026-05-16 05:24
 completed: n/a
 tags:
+
+
 ---
+
+# S-00019-type-item-objects
+
 ## Picker
 - Item Focus
   - title: {type title}

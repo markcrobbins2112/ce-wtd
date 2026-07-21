@@ -1,12 +1,17 @@
 ---
-title: Type Item Docs
+title: S-00008-type-item-docs
 description:
 zdot: z.202605160115051031
 created: 2026-05-16 05:15
 updated: 2026-05-16 05:15
 completed: n/a
 tags:
+
+
 ---
+
+# S-00008-type-item-docs
+
 ## Picker
 - Item Focus
   - title: {type title}

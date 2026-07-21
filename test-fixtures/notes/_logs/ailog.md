@@ -1,3 +1,11 @@
+---
+title: ailog
+
+
+---
+
+# ailog
+
 ## 2026.05.18.10.21.40
 - Implemented new logging rule in [[../../../AGENTS.md]] requiring AI chat details (prompt and response) in ailog entries.
 - Fixed logical navigation for all sub-picker menus in extension.js.

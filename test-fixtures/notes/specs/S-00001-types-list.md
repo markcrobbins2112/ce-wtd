@@ -1,5 +1,5 @@
 ---
-title: Types List
+title: S-00001-types-list
 description:
 zdot: z.202605152216275897
 created: 2026-05-16 02:16
@@ -9,7 +9,12 @@ prioritynum: 3
 priority: normal 💛
 completed: n/a
 tags:
+
+
 ---
+
+# S-00001-types-list
+
 ## Picker
 - Initial
   - title: WTD: Types

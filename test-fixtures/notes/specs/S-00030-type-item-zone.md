@@ -1,12 +1,17 @@
 ---
-title: Type Item Zone
+title: S-00030-type-item-zone
 description:
 zdot: z.202605160132538854
 created: 2026-05-16 05:32
 updated: 2026-05-16 05:32
 completed: n/a
 tags:
+
+
 ---
+
+# S-00030-type-item-zone
+
 ## Picker
 - Item Focus
   - title: {type title}
